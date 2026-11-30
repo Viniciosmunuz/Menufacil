@@ -69,11 +69,27 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
   // O atendente automático no cardápio, se o dono ligou a chave deste
   // restaurante. Desligado, nada disso chega ao navegador.
   const comIa = await iaNoCardapioLigada(r.id);
-  const taxaAnunciada = areas.length
-    ? `Entrega a partir de ${formatCents(Math.min(...areas.map((a) => a.feeCents)))}`
-    : r.deliveryFeeCents > 0
-      ? `Entrega ${formatCents(r.deliveryFeeCents)}`
-      : "Entrega grátis";
+  /**
+   * O que o selo da entrega diz, em poucas palavras.
+   *
+   * Com bairros cadastrados a taxa deixa de ser uma só. Antes isso
+   * virava "Entrega a partir de R$ 3,00", que é comprido e ainda esconde
+   * o teto: quem mora longe descobria o valor de verdade só no fim do
+   * pedido. Agora vai a faixa inteira -- "Entrega R$ 3,00 a R$ 10,00" --,
+   * que cabe na linha da logo e não esconde nada.
+   *
+   * Com os bairros todos no mesmo preço, as duas pontas são iguais e o
+   * selo volta a ser um valor só.
+   */
+  const taxas = areas.map((a) => a.feeCents);
+  const menorTaxa = taxas.length ? Math.min(...taxas) : r.deliveryFeeCents;
+  const maiorTaxa = taxas.length ? Math.max(...taxas) : r.deliveryFeeCents;
+  const taxaAnunciada =
+    menorTaxa === 0 && maiorTaxa === 0
+      ? "Entrega grátis"
+      : menorTaxa === maiorTaxa
+        ? `Entrega ${formatCents(menorTaxa)}`
+        : `Entrega ${formatCents(menorTaxa)} a ${formatCents(maiorTaxa)}`;
   // o selo "Mais pedido" dos pratos que mais saíram no mês
   const campeoes = await maisPedidos(r.id);
   // a seção "Mais pedidos": o sistema escolhe pelas vendas do mês, e os
@@ -168,7 +184,30 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                 {/* Sem o botão de compartilhar: saiu em 27/11/2026, a
                     pedido dele. Quem quer mandar o cardápio para alguém
                     copia o endereço da barra. */}
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                  {/* O aberto/fechado em cima da capa.
+                      
+                      Ele morava no fim da linha da logo. Subiu em
+                      30/11/2026 porque ele achou mais organizado assim
+                      -- e é: embaixo, disputava a linha com a entrega,
+                      a retirada e os dois botões, e aqui ocupa o canto
+                      que o botão de compartilhar desocupou.
+                      
+                      Fundo com desfoque atrás: o selo pousa em cima de
+                      foto, e foto clara comia o texto claro. */}
+                  <span
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold backdrop-blur",
+                      open ? "bg-success/90 text-white" : "bg-bg/85 text-muted",
+                    )}
+                  >
+                    <span
+                      className={cn("size-2 rounded-full", open ? "animate-pulse bg-white" : "bg-faint")}
+                      aria-hidden="true"
+                    />
+                    {open ? "Aberto" : "Fechado"}
+                    {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
+                  </span>
                   {!standalone && <FavoriteButton slug={r.slug} name={r.name} />}
                 </div>
               </div>
@@ -223,23 +262,6 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   hoje: h.weekday === today,
                 }))}
               />
-                  {/* O aberto/fechado fica no lugar de sempre, no fim da
-                      linha da logo: é ali que o cliente procura. Fora da
-                      parte que rola de lado, para não sumir num celular
-                      estreito. */}
-                  <span
-                    className={cn(
-                      "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold",
-                      open ? "bg-success/15 text-success ring-1 ring-success/30" : "bg-surface-2 text-muted ring-1 ring-line",
-                    )}
-                  >
-                    <span
-                      className={cn("size-2 rounded-full", open ? "animate-pulse bg-success" : "bg-faint")}
-                      aria-hidden="true"
-                    />
-                    {open ? "Aberto" : "Fechado"}
-                    {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
-                  </span>
                 </span>
               </div>
 
