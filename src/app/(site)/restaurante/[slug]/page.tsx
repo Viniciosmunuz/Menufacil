@@ -86,10 +86,10 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
   const maiorTaxa = taxas.length ? Math.max(...taxas) : r.deliveryFeeCents;
   const taxaAnunciada =
     menorTaxa === 0 && maiorTaxa === 0
-      ? "Entrega grátis"
+      ? "Grátis"
       : menorTaxa === maiorTaxa
-        ? `Entrega ${formatCents(menorTaxa)}`
-        : `Entrega ${formatCents(menorTaxa)} a ${formatCents(maiorTaxa)}`;
+        ? formatCents(menorTaxa)
+        : `${formatCents(menorTaxa)} a ${formatCents(maiorTaxa)}`;
   // o selo "Mais pedido" dos pratos que mais saíram no mês
   const campeoes = await maisPedidos(r.id);
   // a seção "Mais pedidos": o sistema escolhe pelas vendas do mês, e os
@@ -252,7 +252,15 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                         cabe o essencial, e o resto está a um toque nas
                         bolinhas do lado. */}
                     {r.deliveryEnabled && !entregaPausada && (
-                      <Chip icon={Bike}>{taxaAnunciada}</Chip>
+                      <Chip icon={Bike}>
+                        {/* Só a motinha e o valor: a palavra "Entrega"
+                            é o que o desenho da moto já diz, e numa
+                            linha disputada ela custava espaço sem
+                            acrescentar nada. Fica para quem ouve a
+                            tela, que não vê o ícone. */}
+                        <span className="sr-only">Entrega </span>
+                        {taxaAnunciada}
+                      </Chip>
                     )}
                     {r.pickupEnabled && <Chip icon={ShoppingBag}>Retirada</Chip>}
                   </>
