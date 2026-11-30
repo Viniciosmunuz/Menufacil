@@ -22,6 +22,7 @@ export function InfoDoRestaurante({
   pagamento,
   instagram,
   horarios,
+  naLinha = false,
 }: {
   /** os selos que já estavam na fileira: tempo, entrega, retirada, mínimo */
   selos: ReactNode;
@@ -29,6 +30,14 @@ export function InfoDoRestaurante({
   pagamento: string;
   instagram: string | null;
   horarios: { dia: string; texto: string; hoje: boolean }[];
+  /**
+   * Encaixada na linha da logo, e não ocupando a largura toda.
+   *
+   * Solta, ela sangra para as bordas (`-mx-4`) porque é uma faixa
+   * própria. Dentro da linha da logo isso jogaria os selos para debaixo
+   * da logo -- ali ela é um bloco entre outros, e fica no seu espaço.
+   */
+  naLinha?: boolean;
 }) {
   const [aberto, setAberto] = useState<Painel>(null);
   const alternar = (p: Exclude<Painel, null>) => setAberto((atual) => (atual === p ? null : p));
@@ -51,7 +60,12 @@ export function InfoDoRestaurante({
 
   return (
     <>
-      <div className="-mx-4 mt-2 flex items-center gap-x-3 gap-y-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+      <div
+        className={cn(
+          "flex items-center gap-x-3 gap-y-1 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap",
+          naLinha ? "justify-end" : "-mx-4 mt-2 px-4 sm:mx-0 sm:px-0",
+        )}
+      >
         {selos}
         {/* as bolinhas juntas, no fim da fileira: são as únicas que se tocam */}
         <span className="ml-auto flex shrink-0 gap-1.5 pl-1">

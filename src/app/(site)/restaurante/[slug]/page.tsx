@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { Bike, Eye } from "lucide-react";
+import { Bike, Eye, ShoppingBag } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -168,26 +168,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                 {/* Sem o botão de compartilhar: saiu em 27/11/2026, a
                     pedido dele. Quem quer mandar o cardápio para alguém
                     copia o endereço da barra. */}
-                <div className="flex items-center gap-2">
-                  {/* O aberto/fechado subiu para cá em 30/11/2026.
-                      Embaixo ele dividia a linha com a logo e deixava um
-                      vão branco no meio; aqui ocupa o canto que o botão
-                      de compartilhar desocupou. E é a primeira coisa que
-                      o cliente procura: saber se está aberto vem antes
-                      de qualquer outra. */}
-                  <span
-                    className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold backdrop-blur",
-                      open ? "bg-success/90 text-white" : "bg-bg/85 text-muted",
-                    )}
-                  >
-                    <span
-                      className={cn("size-2 rounded-full", open ? "animate-pulse bg-white" : "bg-faint")}
-                      aria-hidden="true"
-                    />
-                    {open ? "Aberto" : "Fechado"}
-                    {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
-                  </span>
+                <div className="flex gap-2">
                   {!standalone && <FavoriteButton slug={r.slug} name={r.name} />}
                 </div>
               </div>
@@ -212,18 +193,20 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                     logo. Juntando, o cardápio sobe uma linha inteira --
                     e na primeira tela de celular isso é um prato a mais
                     à mostra. */}
-                <span className="mb-1 flex min-w-0 flex-1 justify-end">
+                <span className="mb-1 flex min-w-0 flex-1 items-center justify-end gap-2">
               <InfoDoRestaurante
+                naLinha
                 selos={
                   <>
-                    {/* Só a motinha e o valor, a pedido dele em
-                        30/11/2026. O tempo, a retirada e o mínimo
-                        saíram: quem abre o link quer saber quanto custa
-                        a entrega, e o resto está a um toque nas
+                    {/* Só a motinha com o valor, e a retirada. O tempo
+                        de entrega e o pedido mínimo saíram em
+                        30/11/2026, a pedido dele: nesta linha agora
+                        cabe o essencial, e o resto está a um toque nas
                         bolinhas do lado. */}
                     {r.deliveryEnabled && !entregaPausada && (
                       <Chip icon={Bike}>{taxaAnunciada}</Chip>
                     )}
+                    {r.pickupEnabled && <Chip icon={ShoppingBag}>Retirada</Chip>}
                   </>
                 }
                 endereco={place || null}
@@ -240,6 +223,23 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   hoje: h.weekday === today,
                 }))}
               />
+                  {/* O aberto/fechado fica no lugar de sempre, no fim da
+                      linha da logo: é ali que o cliente procura. Fora da
+                      parte que rola de lado, para não sumir num celular
+                      estreito. */}
+                  <span
+                    className={cn(
+                      "inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold",
+                      open ? "bg-success/15 text-success ring-1 ring-success/30" : "bg-surface-2 text-muted ring-1 ring-line",
+                    )}
+                  >
+                    <span
+                      className={cn("size-2 rounded-full", open ? "animate-pulse bg-success" : "bg-faint")}
+                      aria-hidden="true"
+                    />
+                    {open ? "Aberto" : "Fechado"}
+                    {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
+                  </span>
                 </span>
               </div>
 
