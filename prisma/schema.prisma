@@ -156,6 +156,18 @@ model Restaurant {
   description String?
   logoUrl     String?
   coverUrl    String?
+
+  /// O enquadramento da foto de capa, escolhido pelo dono.
+  ///
+  /// A faixa da capa e muito mais larga que alta, entao a foto chega
+  /// cortada em cima e embaixo -- e o que o dono queria mostrar quase
+  /// sempre esta justo na parte que some. Com estes tres numeros ele
+  /// ajeita sem precisar recortar a foto por fora.
+  ///
+  /// capaEscala em %, 100 = foto inteira. foco em %, 50 = centro.
+  capaEscala  Int @default(100)
+  capaFocoX   Int @default(50)
+  capaFocoY   Int @default(50)
   /// A seção Destaques do cardápio: os banners que passam sozinhos,
   /// logo abaixo das abas. Desligada, ela some e o cardápio começa pelos
   /// mais pedidos -- e é assim que todo restaurante nasce.

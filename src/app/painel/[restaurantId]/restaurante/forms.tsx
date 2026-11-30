@@ -4,6 +4,8 @@ import { Bike, ClipboardList, Clock, CreditCard, Map as MapIcon, MapPin, Phone, 
 import { memo, useCallback, useState } from "react";
 
 import { ImageField } from "@/components/panel/image-field";
+
+import { AjusteDaCapa } from "./enquadrar-capa";
 import { SectionForm, type SectionState } from "@/components/panel/section-form";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,9 @@ export type RestaurantFormData = {
   description: string | null;
   logoUrl: string | null;
   coverUrl: string | null;
+  capaEscala: number;
+  capaFocoX: number;
+  capaFocoY: number;
   whatsapp: string | null;
   phone: string | null;
   email: string | null;
@@ -138,7 +143,28 @@ export function InfoSection({ r }: { r: RestaurantFormData }) {
               </Field>
               <ImageField name="logo" removeName="removeLogo" label="Logo" currentUrl={r.logoUrl} shape="round" maxSide={800} />
             </div>
-            <ImageField name="cover" removeName="removeCover" label="Foto de capa" currentUrl={r.coverUrl} />
+            <div className="flex flex-col gap-3">
+              <ImageField
+                name="cover"
+                removeName="removeCover"
+                label="Foto de capa"
+                currentUrl={r.coverUrl}
+                hint="1600 x 460 pixels (7:2) preenche a faixa inteira."
+              />
+              {/* O ajuste fica fora do formulário de propósito: ele
+                  grava sozinho ao soltar o controle, e passar pelo
+                  Salvar faria cada arrasto regravar nome, descrição e
+                  as duas fotos. */}
+              <AjusteDaCapa
+                // foto nova, ajuste novo: a `key` remonta o controle
+                key={r.coverUrl ?? "sem-capa"}
+                restaurantId={r.id}
+                coverUrl={r.coverUrl}
+                logoUrl={r.logoUrl}
+                nome={r.name}
+                inicial={{ escala: r.capaEscala, focoX: r.capaFocoX, focoY: r.capaFocoY }}
+              />
+            </div>
           </div>
 
           {/* A Lia lê isto para responder "vocês são o quê?", e o cardápio

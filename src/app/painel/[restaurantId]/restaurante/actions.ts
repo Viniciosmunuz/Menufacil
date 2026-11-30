@@ -448,3 +448,37 @@ export async function savePizza(_prev: SectionState, formData: FormData): Promis
   await panelAudit(acc, "restaurant.pizza", { sabores: max, categorias: categorias.length });
   return saved(acc);
 }
+
+/**
+ * O enquadramento da foto de capa: aproximar e mover.
+ *
+ * A faixa da capa é muito mais larga que alta, então a foto chega
+ * cortada em cima e embaixo -- e o que o dono queria mostrar quase
+ * sempre está justo na parte que some. Era o mesmo problema dos banners
+ * (ver `enquadrarBanner`), e a saída é a mesma: ele ajeita olhando a
+ * prévia, sem precisar recortar a foto por fora.
+ *
+ * Fica numa ação à parte, e não dentro do `saveInfo`: o ajuste é um
+ * arrasto que grava ao soltar, e passar pelo formulário inteiro faria
+ * cada movimento regravar nome, descrição e fotos.
+ */
+export async function enquadrarCapa(formData: FormData) {
+  const acc = await access(formData);
+
+  const preso = (nome: string, minimo: number, maximo: number, padrao: number) => {
+    const n = Number(formData.get(nome));
+    return Number.isFinite(n) ? Math.min(maximo, Math.max(minimo, Math.round(n))) : padrao;
+  };
+
+  await db.restaurant.update({
+    where: { id: acc.restaurant.id },
+    data: {
+      capaEscala: preso("escala", 100, 200, 100),
+      capaFocoX: preso("focoX", 0, 100, 50),
+      capaFocoY: preso("focoY", 0, 100, 50),
+    },
+  });
+
+  await derrubarCardapio(acc.restaurant.slug);
+  refresh();
+}

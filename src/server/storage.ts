@@ -23,7 +23,13 @@ const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "
 
 const presets: Record<ImageKind, (img: Sharp) => Sharp> = {
   logo: (img) => img.resize(512, 512, { fit: "cover" }),
-  cover: (img) => img.resize(1600, 900, { fit: "cover" }),
+  // A capa sobe inteira, e quem corta é o enquadramento do painel.
+  //
+  // Era `fit: "cover"` em 1600x900: a foto já chegava cortada no
+  // servidor, e os controles de aproximar e mover só podiam andar
+  // dentro do que tinha sobrado. Quem mandasse uma foto em pé perdia o
+  // alto e o pé antes de ver a prévia.
+  cover: (img) => img.resize(1600, 1600, { fit: "inside", withoutEnlargement: true }),
   // O banner não é cortado ao subir. Antes saía em 16:9 à força, e um
   // cartaz quadrado perdia o alto e o pé antes de o dono poder fazer
   // nada; agora ele chega inteiro e o dono enquadra no painel, olhando.

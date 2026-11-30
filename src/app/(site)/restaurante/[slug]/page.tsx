@@ -14,6 +14,7 @@ import { BackButton } from "@/components/site/restaurant-actions";
 import { InfoDoRestaurante } from "@/components/site/info-do-restaurante";
 import { RestaurantMenu } from "@/components/site/restaurant-menu";
 import { cn } from "@/lib/cn";
+import { enquadramentoDaCapa } from "@/lib/enquadrar-capa";
 import { formatCents } from "@/lib/format";
 import { soRetirada } from "@/lib/opening-hours";
 import { WEEKDAYS, localClock, openStatusLabel } from "@/lib/opening-hours";
@@ -149,7 +150,15 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                 tela. */}
             <div className="relative aspect-[7/2] overflow-hidden bg-surface-2 sm:aspect-auto sm:h-40 lg:h-48 lg:rounded-card lg:border lg:border-line">
               {r.coverUrl ? (
-                <Image src={r.coverUrl} alt="" fill priority sizes="(min-width: 1024px) 60rem, 100vw" className="object-cover" />
+                <Image
+                  src={r.coverUrl}
+                  alt=""
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 60rem, 100vw"
+                  className="object-cover"
+                  style={enquadramentoDaCapa(r)}
+                />
               ) : (
                 <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_70%_30%,rgb(249_104_11/0.25),transparent_60%)]">
                   <LogoIcon className="h-16 opacity-50" />
