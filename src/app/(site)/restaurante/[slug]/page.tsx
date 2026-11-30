@@ -197,16 +197,25 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                       foto, e foto clara comia o texto claro. */}
                   <span
                     className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold backdrop-blur",
-                      open ? "bg-success/90 text-white" : "bg-bg/85 text-muted",
+                      // Miúdo: 22px de altura e letra de 11px. Pousado na
+                      // capa ele não precisa gritar -- quem olha a foto
+                      // vê o verde ou o cinza antes de ler a palavra.
+                      "inline-flex h-[1.375rem] items-center gap-1 rounded-full pr-2.5 pl-2 text-[0.69rem] font-bold shadow-sm backdrop-blur-sm",
+                      open ? "bg-success/90 text-white" : "bg-bg/80 text-muted ring-1 ring-black/5",
                     )}
                   >
                     <span
-                      className={cn("size-2 rounded-full", open ? "animate-pulse bg-white" : "bg-faint")}
+                      className={cn("size-1.5 rounded-full", open ? "animate-pulse bg-white" : "bg-faint")}
                       aria-hidden="true"
                     />
                     {open ? "Aberto" : "Fechado"}
-                    {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
+                    {/* O "abre às 18:00" só na tela grande: no celular
+                        ele dobrava a largura do selo em cima da foto, e
+                        o horário inteiro está a um toque na bolinha do
+                        calendário. */}
+                    {status.detail && (
+                      <span className="hidden font-semibold opacity-75 sm:inline">· {status.detail}</span>
+                    )}
                   </span>
                   {!standalone && <FavoriteButton slug={r.slug} name={r.name} />}
                 </div>
