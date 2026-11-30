@@ -231,8 +231,21 @@ function OptionGroupPicker({
             group.minSelect > 0 && count < group.minSelect ? "bg-brand-soft text-brand" : "bg-surface-2 text-muted",
           )}
         >
-          {group.minSelect > 0 ? "Obrigatório" : "Opcional"}
-          {half ? " · meio a meio: até 2" : max > 1 ? ` · até ${max}` : ""}
+          {/* O selo diz o número quando há número a dizer.
+
+              Era "Obrigatório · até 5" para um grupo que pede de 1 a 5
+              e para um que pede 5 exatos -- a mesma frase para duas
+              regras diferentes, e o cliente só descobria a diferença ao
+              tentar fechar o pedido e ser barrado. */}
+          {half
+            ? "Obrigatório · meio a meio: até 2"
+            : group.minSelect === 0
+              ? max > 1
+                ? `Opcional · até ${max}`
+                : "Opcional"
+              : group.minSelect === max
+                ? `Escolha ${max}`
+                : `Escolha de ${group.minSelect} a ${max}`}
         </span>
       </legend>
       {half && count < 2 && <p className="-mt-1 text-sm text-muted">Quer meio a meio? Marque 2 sabores. Vale o preço do mais caro.</p>}

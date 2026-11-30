@@ -66,7 +66,7 @@ export default async function EditProductPage({ params }: PageProps<"/painel/[re
             return {
               id: g.id,
               name: g.name,
-              required: g.minSelect > 0,
+              min: g.minSelect,
               max: g.maxSelect,
               half: g.halfHalf,
               halfFrom: g.halfHalf && group >= 0 ? { group, option } : null,

@@ -167,7 +167,8 @@ const optionSchema = z.object({
 const groupSchema = z.object({
   id: z.string().max(40).optional(),
   name: text("Dê um nome para cada grupo de opções (ex.: Tamanho).", 40),
-  required: z.boolean(),
+  /** 0 = opcional; 1 ou mais = quantas o cliente tem de escolher */
+  min: z.number().int().min(0).max(20),
   max: z.number().int().min(1).max(20),
   half: z.boolean().optional().default(false),
   halfFrom: z.object({ group: z.number().int().min(0), option: z.number().int().min(0) }).nullable().optional().default(null),
@@ -207,7 +208,11 @@ function parseOptionGroups(raw: FormDataEntryValue | null): { groups: ParsedGrou
       options.push({ id: o.id, name: o.name, priceCents, available: o.available });
     }
     const maxSelect = Math.min(g.max, options.length);
-    groups.push({ id: g.id, name: g.name, minSelect: g.required ? 1 : 0, maxSelect, halfHalf: g.half, halfFrom: g.half ? g.halfFrom : null, options });
+    // O mínimo não passa do máximo: pedir cinco sabores num grupo que
+    // só deixa escolher três seria uma tela que nunca deixa fechar o
+    // pedido, e o cliente não teria como sair dela.
+    const minSelect = Math.min(g.min, maxSelect);
+    groups.push({ id: g.id, name: g.name, minSelect, maxSelect, halfHalf: g.half, halfFrom: g.half ? g.halfFrom : null, options });
   }
   // o "a partir de" precisa apontar para uma opção de outro grupo que existe
   for (const [index, g] of groups.entries()) {

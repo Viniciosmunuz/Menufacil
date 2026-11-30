@@ -15,7 +15,8 @@ export type EditableOption = { id?: string; name: string; price: string; availab
 export type EditableGroup = {
   id?: string;
   name: string;
-  required: boolean;
+  /** 0 = opcional; 1 ou mais = quantas o cliente tem de escolher */
+  min: number;
   max: number;
   /** meio a meio: aceita 2 opções, cobrando a mais cara */
   half: boolean;
@@ -25,19 +26,19 @@ export type EditableGroup = {
 };
 
 const newOption = (): EditableOption => ({ name: "", price: "", available: true });
-const newGroup = (): EditableGroup => ({ name: "", required: true, max: 1, half: false, halfFrom: null, options: [newOption(), newOption()] });
+const newGroup = (): EditableGroup => ({ name: "", min: 1, max: 1, half: false, halfFrom: null, options: [newOption(), newOption()] });
 
 // modelos comuns para começar mais rápido
 const TEMPLATES: { label: string; group: () => EditableGroup }[] = [
   {
     label: "Meia / Inteira",
-    group: () => ({ name: "Porção", required: true, max: 1, half: false, halfFrom: null, options: [{ name: "Meia", price: "0,00", available: true }, { name: "Inteira", price: "", available: true }] }),
+    group: () => ({ name: "Porção", min: 1, max: 1, half: false, halfFrom: null, options: [{ name: "Meia", price: "0,00", available: true }, { name: "Inteira", price: "", available: true }] }),
   },
   {
     label: "Tamanho P / M / G",
     group: () => ({
       name: "Tamanho",
-      required: true,
+      min: 1,
       max: 1,
       half: false,
       halfFrom: null,
@@ -48,10 +49,10 @@ const TEMPLATES: { label: string; group: () => EditableGroup }[] = [
       ],
     }),
   },
-  { label: "Adicionais", group: () => ({ name: "Adicionais", required: false, max: 5, half: false, halfFrom: null, options: [newOption()] }) },
+  { label: "Adicionais", group: () => ({ name: "Adicionais", min: 0, max: 5, half: false, halfFrom: null, options: [newOption()] }) },
   {
     label: "Sabores (meio a meio)",
-    group: () => ({ name: "Sabor", required: true, max: 1, half: true, halfFrom: null, options: [newOption(), newOption()] }),
+    group: () => ({ name: "Sabor", min: 1, max: 1, half: true, halfFrom: null, options: [newOption(), newOption()] }),
   },
 ];
 
@@ -109,22 +110,54 @@ export function OptionGroupsEditor({ initial, error }: { initial: EditableGroup[
             </Button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
-            <label className="flex items-center gap-2 font-semibold">
-              <input type="checkbox" checked={g.required} onChange={(e) => updateGroup(gi, { required: e.target.checked })} className="size-4 accent-brand" />
-              Obrigatório escolher
-            </label>
-            <label className="flex items-center gap-2 font-semibold">
-              Pode escolher até
+          {/* Quantas o cliente escolhe: de tantas até tantas.
+
+              Era uma caixinha de "obrigatório" mais um "até": dava para
+              dizer "escolhe uma" ou "escolhe até cinco", mas não "escolhe
+              de uma a cinco". A barca de sorvete do Papaléguas é isso --
+              o dono quer deixar levar de 1 a 5 sabores, e com a caixinha
+              ele só conseguia prender em 5 na marra.
+
+              O zero no mínimo é o que era a caixinha desmarcada: pode
+              passar direto sem escolher nada. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold">
+            <span>O cliente escolhe de</span>
+            {/* A largura vem do invólucro, não do campo: o `w-full` da
+                base do Input vence qualquer `w-20` posto aqui, e os
+                dois números ficavam ocupando uma linha cada. */}
+            <span className="w-20 shrink-0">
+              <Input
+                type="number"
+                min={0}
+                max={20}
+                value={g.min}
+                aria-label="Mínimo de opções"
+                onChange={(e) =>
+                  updateGroup(gi, { min: Math.max(0, Math.min(20, Number(e.target.value) || 0)) })
+                }
+                className="h-10 px-3 text-center"
+              />
+            </span>
+            <span>até</span>
+            <span className="w-20 shrink-0">
               <Input
                 type="number"
                 min={1}
                 max={20}
                 value={g.max}
-                onChange={(e) => updateGroup(gi, { max: Math.max(1, Math.min(20, Number(e.target.value) || 1)) })}
-                className="h-10 w-20"
+                aria-label="Máximo de opções"
+                onChange={(e) => {
+                  const max = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                  // o mínimo acompanha o máximo para baixo: deixar "de 5
+                  // até 3" salvo seria um prato que o cliente não fecha
+                  updateGroup(gi, { max, min: Math.min(g.min, max) });
+                }}
+                className="h-10 px-3 text-center"
               />
-            </label>
+            </span>
+            <span className="font-normal text-faint">
+              {g.min === 0 ? "pode passar sem escolher" : g.min === g.max ? `exatamente ${g.min}` : null}
+            </span>
           </div>
 
           <div className="flex flex-col gap-2 rounded-control border border-dashed border-line p-3 text-sm">
