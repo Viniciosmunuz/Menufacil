@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 
-import { Bike, Clock, Eye, ShoppingBag, Wallet } from "lucide-react";
+import { Bike, Eye } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 
 import { LogoIcon } from "@/components/brand/logo";
-import { deliveryTimeLabel } from "@/components/public/restaurant-card";
 import { CartPanel } from "@/components/site/cart-panel";
 import { ChatIa } from "@/components/site/chat-ia";
 import { FavoriteButton } from "@/components/site/favorites";
@@ -46,7 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/restaurante/[slug
  * sem contorno. Com a bolinha em volta parecia botão, e não é -- o contorno
  * fica só para o que se toca, as bolinhas de endereço e horários.
  */
-function Chip({ icon: Icon, children }: { icon: typeof Clock; children: React.ReactNode }) {
+function Chip({ icon: Icon, children }: { icon: typeof Bike; children: React.ReactNode }) {
   return (
     <span className="inline-flex h-7 shrink-0 items-center gap-1 text-[0.8rem] font-semibold text-ink/80">
       <Icon className="size-3.5 text-brand" aria-hidden="true" />
@@ -87,7 +86,6 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
   const place = [r.street && `${r.street}${r.number ? `, ${r.number}` : ""}`, r.neighborhood, [r.city, r.state].filter(Boolean).join(" - ")]
     .filter(Boolean)
     .join(" · ");
-  const time = deliveryTimeLabel(r.deliveryTimeMin, r.deliveryTimeMax);
   const today = localClock().weekday;
   // as categorias de sabores de pizza não aparecem soltas: elas são o
   // catálogo que o cliente escolhe dentro da pizza montada
@@ -170,7 +168,26 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                 {/* Sem o botão de compartilhar: saiu em 27/11/2026, a
                     pedido dele. Quem quer mandar o cardápio para alguém
                     copia o endereço da barra. */}
-                <div className="flex gap-2">
+                <div className="flex items-center gap-2">
+                  {/* O aberto/fechado subiu para cá em 30/11/2026.
+                      Embaixo ele dividia a linha com a logo e deixava um
+                      vão branco no meio; aqui ocupa o canto que o botão
+                      de compartilhar desocupou. E é a primeira coisa que
+                      o cliente procura: saber se está aberto vem antes
+                      de qualquer outra. */}
+                  <span
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold backdrop-blur",
+                      open ? "bg-success/90 text-white" : "bg-bg/85 text-muted",
+                    )}
+                  >
+                    <span
+                      className={cn("size-2 rounded-full", open ? "animate-pulse bg-white" : "bg-faint")}
+                      aria-hidden="true"
+                    />
+                    {open ? "Aberto" : "Fechado"}
+                    {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
+                  </span>
                   {!standalone && <FavoriteButton slug={r.slug} name={r.name} />}
                 </div>
               </div>
@@ -188,33 +205,25 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                     <LogoIcon className="h-11" />
                   )}
                 </span>
-                {/* 28px de altura, a mesma dos selos e das bolinhas de
-                    endereço e horário: tudo o que é redondinho no topo
-                    tem um tamanho só. */}
-                <span
-                  className={cn(
-                    "mb-1 inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[0.78rem] font-extrabold",
-                    open ? "bg-success/15 text-success ring-1 ring-success/30" : "bg-surface-2 text-muted ring-1 ring-line",
-                  )}
-                >
-                  <span className={cn("size-2 rounded-full", open ? "animate-pulse bg-success" : "bg-faint")} aria-hidden="true" />
-                  {open ? "Aberto" : "Fechado"}
-                  {status.detail && <span className="font-bold opacity-80">· {status.detail}</span>}
-                </span>
-              </div>
+                {/* A entrega e as bolinhas na mesma linha da logo.
 
-              <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-tight sm:text-4xl">{r.name}</h1>
-
-              {/* os selos de entrega e, do lado, as bolinhas de endereço e horários */}
+                    Era uma linha própria, abaixo do nome, enquanto aqui
+                    sobrava um vão branco do tamanho dela ao lado da
+                    logo. Juntando, o cardápio sobe uma linha inteira --
+                    e na primeira tela de celular isso é um prato a mais
+                    à mostra. */}
+                <span className="mb-1 flex min-w-0 flex-1 justify-end">
               <InfoDoRestaurante
                 selos={
                   <>
-                    {time && <Chip icon={Clock}>{time}</Chip>}
+                    {/* Só a motinha e o valor, a pedido dele em
+                        30/11/2026. O tempo, a retirada e o mínimo
+                        saíram: quem abre o link quer saber quanto custa
+                        a entrega, e o resto está a um toque nas
+                        bolinhas do lado. */}
                     {r.deliveryEnabled && !entregaPausada && (
                       <Chip icon={Bike}>{taxaAnunciada}</Chip>
                     )}
-                    {r.pickupEnabled && <Chip icon={ShoppingBag}>Retirada</Chip>}
-                    {r.minOrderCents > 0 && <Chip icon={Wallet}>Mínimo {formatCents(r.minOrderCents)}</Chip>}
                   </>
                 }
                 endereco={place || null}
@@ -231,6 +240,10 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   hoje: h.weekday === today,
                 }))}
               />
+                </span>
+              </div>
+
+              <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-tight sm:text-4xl">{r.name}</h1>
 
               {/* junto do aberto/fechado, que é onde o cliente olha para
                   saber se dá para pedir agora */}
