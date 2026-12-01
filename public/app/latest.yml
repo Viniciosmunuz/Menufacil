@@ -1,8 +1,8 @@
-version: 1.6.2
+version: 1.6.3
 files:
-  - url: MenuFacil-Setup-1.6.2.exe
-    sha512: fn6stYV93HAizpsLFpvDtdAVG1kBFIiEHBcdyaCxnR9AuGox9pUG8JhvCbNHZ/oUBswm/OrIQosl3iKGBG1jcg==
-    size: 102892053
-path: MenuFacil-Setup-1.6.2.exe
-sha512: fn6stYV93HAizpsLFpvDtdAVG1kBFIiEHBcdyaCxnR9AuGox9pUG8JhvCbNHZ/oUBswm/OrIQosl3iKGBG1jcg==
-releaseDate: '2026-11-27T01:16:26.563Z'
+  - url: MenuFacil-Setup-1.6.3.exe
+    sha512: HYpsId9ii/UV40oOwgHY67YMWVmANMHhQge4FXPTmEljXTxGUIEfOSDhUgEjVvqpXHe4PRxAPFYWUqjq3f8R4w==
+    size: 102893024
+path: MenuFacil-Setup-1.6.3.exe
+sha512: HYpsId9ii/UV40oOwgHY67YMWVmANMHhQge4FXPTmEljXTxGUIEfOSDhUgEjVvqpXHe4PRxAPFYWUqjq3f8R4w==
+releaseDate: '2026-12-01T03:35:23.229Z'
