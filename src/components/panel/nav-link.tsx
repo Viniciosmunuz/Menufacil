@@ -17,7 +17,12 @@ import { cn } from "@/lib/cn";
  *
  * Aqui o que separa a seção aberta das outras não é mais a cor do
  * ícone, e sim o fundo: a aberta ganha o véu laranja e o filete na
- * borda. As formas vêm de `icones-do-menu`.
+ * borda.
+ *
+ * As formas chegaram a ser desenhadas à mão, na régua da folha. Ele
+ * olhou e preferiu as de sempre: "quero os antigos, só que com a cor
+ * nova". Eram as do lucide, e voltaram -- o que ficou da rodada foi o
+ * laranja.
  */
 
 export type NavItem = {

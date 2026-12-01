@@ -1,11 +1,8 @@
+import { Bike, BookOpen, ClipboardList, Headset, LayoutGrid, MessageCircle, MonitorCheck, Settings, Store, UtensilsCrossed, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EntregaPausada, SeloDePedidos } from "@/components/panel/barra-de-baixo";
-import {
-  IconeAjustes, IconeCardapio, IconeEntregadores, IconeIa, IconeInicio, IconePagamentos,
-  IconePedidos, IconeRestaurante, IconeSalao, IconeSuporte, IconeTotem,
-} from "@/components/panel/icones-do-menu";
 import { ImpressaoDoSalao } from "@/components/panel/impressao-do-salao";
 import { LembraATela } from "@/components/panel/lembra-a-tela";
 import { PanelShell } from "@/components/panel/panel-shell";
@@ -95,30 +92,30 @@ export default async function RestaurantPanelLayout({
       // libera (salão, entregadores, totem) entram no primeiro, porque são
       // movimento, e não cadastro.
       nav={[
-        { href: base, label: "Início", icon: <IconeInicio />, exact: true, grupo: PRINCIPAL },
-        { href: `${base}/pedidos`, label: "Pedidos", icon: <IconePedidos />, grupo: PRINCIPAL },
+        { href: base, label: "Início", icon: <LayoutGrid />, exact: true, grupo: PRINCIPAL },
+        { href: `${base}/pedidos`, label: "Pedidos", icon: <ClipboardList />, grupo: PRINCIPAL },
         // Salão logo abaixo de Pedidos: é a mesma pergunta -- o que está
         // acontecendo agora --, só que nas mesas em vez da entrega
-        ...(noAr("salaoEnabled") && restaurant.salaoEnabled ? [{ href: `${base}/salao`, label: "Salão", icon: <IconeSalao />, grupo: PRINCIPAL }] : []),
+        ...(noAr("salaoEnabled") && restaurant.salaoEnabled ? [{ href: `${base}/salao`, label: "Salão", icon: <UtensilsCrossed />, grupo: PRINCIPAL }] : []),
         // Entregadores logo depois do que acontece agora: quem leva o
         // pedido é assunto do movimento, não do cadastro
         ...(noAr("entregadorEnabled") && restaurant.entregadorEnabled
-          ? [{ href: `${base}/entregadores`, label: "Entregadores", icon: <IconeEntregadores />, grupo: PRINCIPAL }]
+          ? [{ href: `${base}/entregadores`, label: "Entregadores", icon: <Bike />, grupo: PRINCIPAL }]
           : []),
-        { href: `${base}/cardapio`, label: "Cardápio", icon: <IconeCardapio />, grupo: PRINCIPAL },
-        { href: `${base}/restaurante`, label: "Restaurante", icon: <IconeRestaurante />, grupo: PRINCIPAL },
+        { href: `${base}/cardapio`, label: "Cardápio", icon: <BookOpen />, grupo: PRINCIPAL },
+        { href: `${base}/restaurante`, label: "Restaurante", icon: <Store />, grupo: PRINCIPAL },
         // Totem de autoatendimento: modulo isolado, so para quem o admin liberou
-        ...(restaurant.totemEnabled ? [{ href: `${base}/totem`, label: "Totem", icon: <IconeTotem />, grupo: PRINCIPAL }] : []),
+        ...(restaurant.totemEnabled ? [{ href: `${base}/totem`, label: "Totem", icon: <MonitorCheck />, grupo: PRINCIPAL }] : []),
         // "Pagamentos": é ali que o restaurante conecta a conta do Mercado
         // Pago. Já se chamou "Entrega" e "Mercado Pago"; ninguém achava
         // procurando por uma bicicleta, e o nome do banco não diz o assunto.
-        ...(restaurant.fullDeliveryEnabled ? [{ href: `${base}/entrega`, label: "Pagamentos", icon: <IconePagamentos />, grupo: GESTAO }] : []),
+        ...(restaurant.fullDeliveryEnabled ? [{ href: `${base}/entrega`, label: "Pagamentos", icon: <Wallet />, grupo: GESTAO }] : []),
         // "WhatsApp IA", e não um robô: o dono procura pelo lugar onde a
         // Lia atende, que é o WhatsApp dele
-        ...(ia !== null ? [{ href: `${base}/ia`, label: "WhatsApp IA", icon: <IconeIa />, grupo: GESTAO }] : []),
-        { href: `${base}/configuracoes`, label: "Ajustes", icon: <IconeAjustes />, grupo: GESTAO },
+        ...(ia !== null ? [{ href: `${base}/ia`, label: "WhatsApp IA", icon: <MessageCircle />, grupo: GESTAO }] : []),
+        { href: `${base}/configuracoes`, label: "Ajustes", icon: <Settings />, grupo: GESTAO },
         // por último, e para todos: é a porta de quando algo não vai bem
-        { href: `${base}/suporte`, label: "Suporte", icon: <IconeSuporte />, grupo: GESTAO },
+        { href: `${base}/suporte`, label: "Suporte", icon: <Headset />, grupo: GESTAO },
       ]}
       // o Sair mora em Configurações; o menu lateral fica só com as seções
       semRodape
