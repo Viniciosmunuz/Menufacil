@@ -84,7 +84,9 @@ export function WeekChart({ dias, titulo, descricao }: { dias: DiaDaSemana[]; ti
     <Card className="flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="shrink-0 text-faint">
+          {/* uva, como o cabeçalho de Desempenho: os dois falam de
+              número ao longo do tempo */}
+          <span className="shrink-0 text-uva">
             <LineChart className="size-5" aria-hidden="true" />
           </span>
           <div className="min-w-0">

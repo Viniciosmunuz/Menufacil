@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import type { ReactNode, Ref } from "react";
 
 import { cn } from "@/lib/cn";
+import { TOM_DO_ICONE, type Tom } from "@/lib/tons";
 
 // Seção que abre e fecha, para configuração que não precisa ficar à vista
 // o tempo todo (credencial, ajuste técnico).
@@ -16,6 +17,7 @@ export function Gaveta({
   titulo,
   resumo,
   icone,
+  tom,
   selo,
   aberta = false,
   flutuante = false,
@@ -38,6 +40,8 @@ export function Gaveta({
   /** uma linha dizendo o que tem dentro, visível com a gaveta fechada */
   resumo?: string;
   icone?: ReactNode;
+  /** a cor do ícone; sem ela, o cinza de sempre */
+  tom?: Tom;
   /** estado curto à direita do título ("Cadastrado", "Falta a chave") */
   selo?: ReactNode;
   aberta?: boolean;
@@ -71,7 +75,7 @@ export function Gaveta({
       )}
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-card px-4 py-4 hover:bg-surface-2/60 sm:px-5 [&::-webkit-details-marker]:hidden">
-        {icone && <span className="shrink-0 text-faint [&_svg]:size-5">{icone}</span>}
+        {icone && <span className={cn("shrink-0 [&_svg]:size-5", tom ? TOM_DO_ICONE[tom] : "text-faint")}>{icone}</span>}
         <span className="min-w-0 flex-1">
           <span className="block font-extrabold">{titulo}</span>
           {resumo && <span className="block truncate text-sm text-muted">{resumo}</span>}

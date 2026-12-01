@@ -24,7 +24,9 @@ export function MesDaLia({ dados, href }: { dados: MesDaLia; href: string }) {
   return (
     <Card className="flex flex-col gap-3">
       <p className="flex items-center gap-2 text-sm font-extrabold tracking-wide text-muted uppercase">
-        <Sparkles className="size-4 shrink-0 text-faint" aria-hidden="true" />
+        {/* uva: a Lia é a única coisa do painel que não é nem dinheiro
+            nem estado, e a cor sem recado serve justamente para isso */}
+        <Sparkles className="size-4 shrink-0 text-uva" aria-hidden="true" />
         A Lia no seu mês
       </p>
 

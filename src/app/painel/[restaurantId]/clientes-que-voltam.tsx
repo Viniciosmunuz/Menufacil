@@ -36,7 +36,7 @@ export function ClientesQueVoltam({
   return (
     <Card className="flex flex-col gap-3">
       <p className="flex items-center gap-2 text-sm font-extrabold tracking-wide text-muted uppercase">
-        <Repeat2 className="size-4 shrink-0 text-faint" aria-hidden="true" />
+        <Repeat2 className="size-4 shrink-0 text-agua" aria-hidden="true" />
         Clientes que voltam
       </p>
 

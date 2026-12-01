@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/cn";
+import { TOM_DO_ICONE, type Tom } from "@/lib/tons";
 
 // Onde estão os pedidos de hoje, em três linhas.
 //
@@ -24,7 +25,7 @@ function Linha({
   href,
 }: {
   icone: ReactNode;
-  tom: string;
+  tom: Tom;
   titulo: string;
   apoio: string;
   quantos: number;
@@ -39,7 +40,7 @@ function Linha({
         {/* O traço fino da barra de menu, sem quadrado atrás: a cor
             continua dizendo a etapa, mas sem a moldura que fazia cada
             linha parecer um botão. */}
-        <span className={cn("shrink-0 [&_svg]:size-5", tom)}>{icone}</span>
+        <span className={cn("shrink-0 [&_svg]:size-5", TOM_DO_ICONE[tom])}>{icone}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate leading-tight font-bold">{titulo}</span>
           <span className="block truncate text-xs text-muted">{apoio}</span>
@@ -80,7 +81,7 @@ export function MovimentacaoCard({
       <ul className="mt-3 flex flex-col divide-y divide-line">
         <Linha
           icone={<PackageOpen className="size-5" aria-hidden="true" />}
-          tom="text-brand"
+          tom="info"
           titulo="Em andamento"
           apoio="Esperando, na cozinha e na entrega"
           quantos={emAndamento}
@@ -88,7 +89,7 @@ export function MovimentacaoCard({
         />
         <Linha
           icone={<CircleCheck className="size-5" aria-hidden="true" />}
-          tom="text-success"
+          tom="success"
           titulo="Concluídos"
           apoio="Hoje · entregues e retirados"
           quantos={concluidos}
@@ -96,7 +97,7 @@ export function MovimentacaoCard({
         />
         <Linha
           icone={<CircleSlash className="size-5" aria-hidden="true" />}
-          tom="text-faint"
+          tom="danger"
           titulo="Cancelados"
           apoio="Hoje"
           quantos={cancelados}

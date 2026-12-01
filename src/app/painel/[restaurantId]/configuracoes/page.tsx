@@ -165,7 +165,7 @@ export default async function ConfiguracoesPage({ params }: PageProps<"/painel/[
         <Gaveta
           titulo="Modos"
           resumo={restaurant.deliveryMode === "FULL_DELIVERY" ? "100% Delivery" : "Pedido pelo WhatsApp"}
-          icone={<Repeat />}
+          icone={<Repeat />} tom="info"
           selo={<Badge tone="success">Em uso</Badge>}
         >
           <ModoForm restaurantId={restaurant.id} modo={restaurant.deliveryMode} contaPronta={contaPronta} />

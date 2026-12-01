@@ -234,7 +234,7 @@ export function ListasDaIa({
       <Gaveta
         titulo="Quem a IA não responde"
         resumo={quantos(linhasIgnorados, "a IA responde todo mundo")}
-        icone={<UserX />}
+        icone={<UserX />} tom="danger"
       >
         <Lista
           campo="ignorado"

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
+import { TOM_DO_SVG, type Tom } from "@/lib/tons";
 
 /**
  * A cor do ícone de cada seção, quando ela NÃO é a tela de agora.
@@ -16,21 +17,12 @@ import { cn } from "@/lib/cn";
  * achar "Cardápio" pela cor antes de ler a palavra, e a tela não vira
  * um arco-íris, porque o texto continua cinza e o fundo continua branco.
  *
- * Água e uva não querem dizer nada de propósito (ver o globals.css); as
- * de recado ficam onde já significam algo -- verde no que está no ar,
- * âmbar no dinheiro, vermelho no socorro.
+ * As classes vêm de `@/lib/tons`, que é de onde o painel inteiro tira
+ * cor de ícone -- o menu e o miolo dos cartões falam a mesma língua.
  */
-export const TONS_DO_MENU = {
-  brand: "[&_svg]:text-brand/70",
-  info: "[&_svg]:text-info/80",
-  success: "[&_svg]:text-success/80",
-  warning: "[&_svg]:text-warning/90",
-  danger: "[&_svg]:text-danger/75",
-  agua: "[&_svg]:text-agua/85",
-  uva: "[&_svg]:text-uva/85",
-} as const;
+export const TONS_DO_MENU = TOM_DO_SVG;
 
-export type TomDoMenu = keyof typeof TONS_DO_MENU;
+export type TomDoMenu = Tom;
 
 export type NavItem = {
   href: string;

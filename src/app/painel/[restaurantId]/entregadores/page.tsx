@@ -204,7 +204,7 @@ export default async function EntregadoresPage({ params }: PageProps<"/painel/[r
           para instalar -- é o endereço da tela dele, que abre no navegador
           do celular e pode virar atalho na tela inicial. */}
       {entregadores.length > 0 && (
-        <Gaveta titulo="Como o entregador entra" resumo="O link para mandar no WhatsApp dele." icone={<Smartphone />}>
+        <Gaveta titulo="Como o entregador entra" resumo="O link para mandar no WhatsApp dele." icone={<Smartphone />} tom="agua">
           <div className="flex flex-col gap-3">
             <p className="text-sm text-muted">
               Mande este endereço para o entregador. Ele abre no navegador do celular e entra com o próprio telefone e a senha que você
@@ -221,7 +221,7 @@ export default async function EntregadoresPage({ params }: PageProps<"/painel/[r
       <Gaveta
         titulo="Cadastrar entregador"
         resumo="Nome, telefone e senha. Ele entra pelo celular com esses dados."
-        icone={<UserPlus />}
+        icone={<UserPlus />} tom="success"
         aberta={entregadores.length === 0}
       >
         <NovoEntregador restaurantId={acesso.restaurant.id} />

@@ -256,7 +256,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
 
       {/* O token colado à mão, para quem não consegue ligar pelo OAuth. */}
       {!conta.conectada && temChave && (
-        <Gaveta titulo="Não consigo conectar" resumo="Colar o Access Token do Mercado Pago à mão" icone={<Settings2 />}>
+        <Gaveta titulo="Não consigo conectar" resumo="Colar o Access Token do Mercado Pago à mão" icone={<Settings2 />} tom="warning">
           <TokenColadoForm restaurantId={restaurant.id} resumo={conta.tokenResumo} />
         </Gaveta>
       )}
@@ -273,7 +273,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
               ? "Nenhum aviso chegou, e já houve pedido pago"
               : "Já funciona sozinho: você não precisa cadastrar nada"
         }
-        icone={<Webhook />}
+        icone={<Webhook />} tom="uva"
         selo={
           ultimoAviso ? (
             <Badge tone="success">Chegando</Badge>

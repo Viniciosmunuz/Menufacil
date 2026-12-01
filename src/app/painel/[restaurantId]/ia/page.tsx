@@ -183,7 +183,7 @@ export default async function IaPage({
               ? "As suas anotações sobre a clientela e a cidade"
               : 'Apelidos de lugar, clientes antigos: "no Moura", "no posto do Zé"'
           }
-          icone={<NotebookPen />}
+          icone={<NotebookPen />} tom="uva"
         >
           <NotasDaIa restaurantId={restaurant.id} notas={atendente.notas ?? ""} />
         </Gaveta>
@@ -200,7 +200,7 @@ export default async function IaPage({
               ? enderecos.map((e) => e.nome).join(", ")
               : "Lugares que dispensam o endereço: \"no Moura\", \"no Rocha\""
           }
-          icone={<MapPin />}
+          icone={<MapPin />} tom="danger"
         >
           <EnderecosConhecidos restaurantId={restaurant.id} enderecos={enderecos} />
         </Gaveta>
@@ -218,7 +218,7 @@ export default async function IaPage({
       )}
 
       {atendente && (
-        <Gaveta titulo="Recomeçar as conversas" resumo="Ela esquece tudo e atende do zero" icone={<Eraser />}>
+        <Gaveta titulo="Recomeçar as conversas" resumo="Ela esquece tudo e atende do zero" icone={<Eraser />} tom="warning">
           <Esquecer restaurantId={restaurant.id} />
         </Gaveta>
       )}

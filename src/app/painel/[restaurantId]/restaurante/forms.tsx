@@ -130,7 +130,7 @@ const resumoPizza = (r: RestaurantFormData) =>
 
 export function InfoSection({ r }: { r: RestaurantFormData }) {
   return (
-    <SectionForm id="informacoes" icone={<Store />} title="Informações e fotos" resumo={resumoInfo(r)} action={saveInfo} restaurantId={r.id}>
+    <SectionForm id="informacoes" icone={<Store />} tom="warning" title="Informações e fotos" resumo={resumoInfo(r)} action={saveInfo} restaurantId={r.id}>
       {(s) => (
         <>
           {/* duas colunas: de um lado quem é o restaurante (nome e logo),
@@ -200,7 +200,7 @@ export function InfoSection({ r }: { r: RestaurantFormData }) {
 export function ContactSection({ r }: { r: RestaurantFormData }) {
   return (
     <SectionForm
-      id="contato" icone={<Phone />}
+      id="contato" icone={<Phone />} tom="agua"
       title="Contato"
       resumo={resumoContato(r)}
       action={saveContact}
@@ -263,7 +263,7 @@ function OutrosContatos({ r, s }: { r: RestaurantFormData; s: SectionState }) {
 
 export function AddressSection({ r }: { r: RestaurantFormData }) {
   return (
-    <SectionForm id="endereco" icone={<MapPin />} title="Endereço" resumo={resumoEndereco(r)} action={saveAddress} restaurantId={r.id}>
+    <SectionForm id="endereco" icone={<MapPin />} tom="danger" title="Endereço" resumo={resumoEndereco(r)} action={saveAddress} restaurantId={r.id}>
       {(s) => (
         /* A mesma grade de seis no celular: o que é curto por natureza
            divide a linha (número com complemento, estado com CEP), e o que
@@ -359,7 +359,7 @@ export function HoursSection({ r }: { r: RestaurantFormData }) {
   const [mode, setMode] = useState<OpenMode>(r.openMode);
   return (
     <SectionForm
-      id="horarios" icone={<Clock />}
+      id="horarios" icone={<Clock />} tom="info"
       title="Horário de funcionamento"
       resumo={resumoHorario(r)}
       action={saveHours}
@@ -558,7 +558,7 @@ export function DeliveryAreasSection({ r, areas }: { r: RestaurantFormData; area
   };
 
   return (
-    <SectionForm id="area" icone={<MapIcon />} title="Bairros que você atende" resumo={resumoBairros(areas)} action={saveDeliveryAreas} restaurantId={r.id}>
+    <SectionForm id="area" icone={<MapIcon />} tom="uva" title="Bairros que você atende" resumo={resumoBairros(areas)} action={saveDeliveryAreas} restaurantId={r.id}>
       {(s) => (
         <>
           {linhas.length === 0 ? (
@@ -631,7 +631,7 @@ export function DeliveryAreasSection({ r, areas }: { r: RestaurantFormData; area
 
 export function DeliverySection({ r }: { r: RestaurantFormData }) {
   return (
-    <SectionForm id="entrega" icone={<Bike />} title="Entrega e retirada" resumo={resumoEntrega(r)} action={saveDelivery} restaurantId={r.id}>
+    <SectionForm id="entrega" icone={<Bike />} tom="agua" title="Entrega e retirada" resumo={resumoEntrega(r)} action={saveDelivery} restaurantId={r.id}>
       {(s) => (
         <>
           <div className="grid grid-cols-2 gap-x-3 gap-y-2">
@@ -662,7 +662,7 @@ export function DeliverySection({ r }: { r: RestaurantFormData }) {
 export function PaymentMethodsSection({ r }: { r: RestaurantFormData }) {
   return (
     <SectionForm
-      id="formas-de-pagamento" icone={<CreditCard />}
+      id="formas-de-pagamento" icone={<CreditCard />} tom="success"
       title="Cartão e dinheiro"
       resumo={resumoFormas(r)}
       action={savePaymentMethods}
@@ -689,7 +689,7 @@ export function PaymentMethodsSection({ r }: { r: RestaurantFormData }) {
 export function PaymentSection({ r }: { r: RestaurantFormData }) {
   return (
     <SectionForm
-      id="pagamento" icone={<QrCode />}
+      id="pagamento" icone={<QrCode />} tom="success"
       title="Pagamento por Pix"
       resumo={resumoPix(r)}
       action={savePayment}
@@ -750,7 +750,7 @@ export function PaymentSection({ r }: { r: RestaurantFormData }) {
 export function PizzaSection({ r }: { r: RestaurantFormData }) {
   return (
     <SectionForm
-      id="pizza" icone={<Pizza />}
+      id="pizza" icone={<Pizza />} tom="warning"
       title="Pizza"
       resumo={resumoPizza(r)}
       action={savePizza}

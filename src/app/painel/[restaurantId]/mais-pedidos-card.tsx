@@ -15,7 +15,9 @@ export function MaisPedidosCard({ produtos, cardapioHref }: { produtos: MaisPedi
   return (
     <Card className="flex flex-col">
       <div className="flex items-start gap-3">
-        <span className="shrink-0 text-faint">
+        {/* âmbar de medalha: é o mesmo troféu do atalho em Desempenho,
+            e os dois levam ao mesmo ranking */}
+        <span className="shrink-0 text-warning">
           <Trophy className="size-5" aria-hidden="true" />
         </span>
         {/* "Mais pedidos no mês" quebrava em duas linhas na coluna

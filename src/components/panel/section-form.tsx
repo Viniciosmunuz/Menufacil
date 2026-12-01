@@ -7,6 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { Gaveta } from "@/components/ui/gaveta";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { formatTime } from "@/lib/format";
+import type { Tom } from "@/lib/tons";
 
 export type SectionState = {
   ok?: boolean;
@@ -35,6 +36,7 @@ export function SectionForm({
   resumo,
   description,
   icone,
+  tom,
   action,
   restaurantId,
   submitLabel = "Salvar",
@@ -47,6 +49,8 @@ export function SectionForm({
   description?: ReactNode;
   /** o ícone ao lado do título: ajuda a achar a seção passando o olho */
   icone?: ReactNode;
+  /** a cor do ícone, de `@/lib/tons` */
+  tom?: Tom;
   action: (state: SectionState, formData: FormData) => Promise<SectionState>;
   restaurantId: string;
   submitLabel?: string;
@@ -107,6 +111,7 @@ export function SectionForm({
       titulo={title}
       resumo={resumo}
       icone={icone}
+      tom={tom}
       className="scroll-mt-24"
       selo={
         state.ok && state.savedAt ? (

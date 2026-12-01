@@ -266,7 +266,7 @@ export function ConversasDaIa({
       : `${conversas.length} ${conversas.length === 1 ? "conversa" : "conversas"} nos últimos 30 dias`;
 
   return (
-    <Gaveta titulo="Conversas da IA" resumo={resumo} icone={<MessageSquare />}>
+    <Gaveta titulo="Conversas da IA" resumo={resumo} icone={<MessageSquare />} tom="agua">
       {recado.erro && <Alert tone="danger">{recado.erro}</Alert>}
       {recado.ok && <Alert tone="success">{recado.ok}</Alert>}
 
