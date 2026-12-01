@@ -1,5 +1,6 @@
 import "server-only";
 
+import { nomeNoBrCode } from "@/lib/brcode";
 import { db } from "@/lib/db";
 import { appUrl } from "@/lib/site";
 import { avisarClienteDoPagamento } from "@/server/ia/avisar-cliente";
@@ -49,6 +50,25 @@ const aindaVale = (venceEm: Date | null | undefined) => !!venceEm && venceEm.get
  *
  * "renovar" é o caminho do botão: aí sim nasce um QR novo.
  */
+/**
+ * Guarda o nome que o banco do cliente mostra na hora de pagar.
+ *
+ * 30/11/2026: uma cliente perguntou se o nome que apareceu no aplicativo
+ * dela era mesmo de quem recebia, e a IA chamou gente do restaurante por
+ * não saber. O nome cadastrado no painel é o da chave Pix manual, e no
+ * 100% Delivery quem recebe é a conta do Mercado Pago -- outra pessoa. O
+ * QR é o único lugar onde está exatamente o que o banco mostra, e ele já
+ * passa por aqui.
+ *
+ * Só escreve quando muda. Sem isso seria um UPDATE no restaurante a cada
+ * vez que alguém abre a tela do Pix, e o banco já está apertado.
+ */
+async function guardarNomeDoRecebedor(restaurantId: string, atual: string | null, copiaECola: string) {
+  const nome = nomeNoBrCode(copiaECola);
+  if (!nome || nome === atual) return;
+  await db.restaurant.update({ where: { id: restaurantId }, data: { mpHolderName: nome }, select: { id: true } });
+}
+
 export async function pixDoPedido(
   orderId: string,
   { renovar = false }: { renovar?: boolean } = {},
@@ -61,7 +81,7 @@ export async function pixDoPedido(
       restaurantId: true,
       status: true,
       totalCents: true,
-      restaurant: { select: { name: true } },
+      restaurant: { select: { name: true, mpHolderName: true } },
       payment: { select: { id: true, status: true, pixQrCode: true, pixQrBase64: true, pixExpiresAt: true, amountCents: true } },
     },
   });
@@ -72,6 +92,7 @@ export async function pixDoPedido(
   // já existe QR e ninguém pediu outro: devolve esse, mesmo vencido. A tela
   // mostra a contagem zerada e o botão de gerar outro
   if (pagamento.pixQrCode && (renovar ? aindaVale(pagamento.pixExpiresAt) : true)) {
+    await guardarNomeDoRecebedor(pedido.restaurantId, pedido.restaurant.mpHolderName, pagamento.pixQrCode);
     return {
       ok: true,
       pix: {
@@ -125,6 +146,8 @@ export async function pixDoPedido(
     },
     select: { id: true },
   });
+
+  await guardarNomeDoRecebedor(pedido.restaurantId, pedido.restaurant.mpHolderName, copiaECola);
 
   return { ok: true, pix: { copiaECola, qrBase64: dados.qr_code_base64 ?? null, venceEm, totalCents: pagamento.amountCents } };
 }

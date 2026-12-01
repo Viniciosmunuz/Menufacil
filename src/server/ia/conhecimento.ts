@@ -100,6 +100,8 @@ export async function conhecimentoDoRestaurante(
       phone: true,
       instagram: true,
       paymentInstructions: true,
+      pixHolderName: true,
+      mpHolderName: true,
       ratingAverage: true,
       ratingCount: true,
       // quem é dono de verdade: o admin da plataforma e os garçons ficam de fora
@@ -247,6 +249,26 @@ export async function conhecimentoDoRestaurante(
   if (r.minOrderCents > 0) linhas.push(`- Pedido mínimo: ${formatCents(r.minOrderCents)}`);
   const formas = ["Pix", r.acceptsCard && "cartão (na entrega ou na retirada)", r.acceptsCash && "dinheiro"].filter(Boolean).join(", ");
   linhas.push(`- Formas de pagamento: ${formas}`);
+  // O nome que o cliente vê no aplicativo do banco.
+  //
+  // 30/11/2026: uma cliente perguntou se "Simone de Oliveira Pinto" era
+  // mesmo quem recebia, e a Lia chamou gente do restaurante porque não
+  // sabia. São DOIS Pix diferentes, e esse é o detalhe que custou a
+  // resposta: o cadastrado no painel é o da chave manual, e com o 100%
+  // Delivery ligado quem recebe é a conta do Mercado Pago -- outra
+  // pessoa. Dizer o nome errado seria pior que não dizer, então cada
+  // modo usa o seu, e quando não há nome guardado ela não fala nada.
+  //
+  // O do Mercado Pago vem do próprio QR (ver `guardarNomeDoRecebedor`),
+  // em caixa alta e cortado em 25 letras pelo padrão do Pix -- daí a
+  // regra falar em "a mesma pessoa", e não em texto igual.
+  const nomeDeQuemRecebe = cemPorCento ? r.mpHolderName : r.pixHolderName;
+  if (nomeDeQuemRecebe) {
+    linhas.push(`- Quem recebe o Pix: ${nomeDeQuemRecebe}. É esse nome que aparece no aplicativo do banco na hora de pagar.`);
+    linhas.push("  - Se o cliente perguntar se o nome está certo, ou disser o nome que apareceu no banco dele, confira e responda você mesma -- não chame o restaurante por isso.");
+    linhas.push("  - Compare como gente: é a mesma pessoa? O banco mostra em letra maiúscula e às vezes corta o sobrenome, então \"SIMONE DE OLIVEIRA\" e \"Simone de Oliveira Pinto\" são a mesma pessoa.");
+    linhas.push("  - Se for OUTRA pessoa, não confirme: diga que não bate com o cadastro, peça para ele NÃO pagar e chame alguém do restaurante.");
+  }
   if (r.paymentInstructions) linhas.push(`- Sobre o pagamento: ${r.paymentInstructions.slice(0, 300)}`);
   linhas.push("");
 

@@ -216,6 +216,9 @@ model Restaurant {
   pixKey              String?
   pixKeyType          PixKeyType?
   pixHolderName       String?
+  /// nome que o banco do cliente mostra no Pix do Mercado Pago (100% Delivery).
+  /// Lido do proprio QR a cada Pix gerado: o da chave manual acima e outra pessoa.
+  mpHolderName        String?
   paymentInstructions String?
   // pagamento na entrega/retirada (o Pix vale quando há chave cadastrada)
   acceptsCard         Boolean     @default(true)
