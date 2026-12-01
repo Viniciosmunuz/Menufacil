@@ -176,3 +176,36 @@ export function inicioDaOperacao(hours: OpeningHourData[], now = new Date()) {
   if (candidatos.length === 0) return inicioDeHoje;
   return new Date(Math.max(...candidatos.map((d) => d.getTime())));
 }
+
+/**
+ * Quantos minutos faltam para o restaurante abrir, ou `null`.
+ *
+ * Existe para o painel poder **parar de perguntar ao servidor enquanto
+ * está fechado**. A Neon cobra tempo de banco acordado e só adormece
+ * depois de cinco minutos sem consulta nenhuma; o painel perguntava de
+ * dez em dez segundos, dia e noite, e com o Menu Fácil PC aberto no
+ * balcão o banco nunca dormia. Em 30/11/2026 isso tinha comido 80% da
+ * franquia do mês, quase tudo de madrugada e sem ninguém usando.
+ *
+ * Em minutos a partir de agora, e não uma data: a conta do horário vive
+ * no fuso da plataforma, e devolver uma data obrigaria a remontá-la do
+ * outro lado -- é onde esse tipo de código erra.
+ *
+ * `null` quer dizer "não dá para saber quando abre", e aí quem chamou
+ * decide: aberto na mão (`OPEN`), fechado na mão (`CLOSED`, que só o
+ * botão reabre) ou sem horário cadastrado.
+ */
+export function minutosAteAbrir(openMode: OpenMode, hours: OpeningHourData[], now = new Date()): number | null {
+  if (openMode !== "AUTO" || hours.length === 0) return null;
+
+  const { weekday, minutes } = localClock(now);
+  // sete dias à frente: restaurante que só abre uma vez por semana
+  // continua tendo resposta, e no oitavo dia a volta se repetiria
+  for (let i = 0; i <= 7; i++) {
+    const dia = hours.find((h) => h.weekday === (weekday + i) % 7);
+    if (!dia || dia.closed) continue;
+    const abre = i * 24 * 60 + toMinutes(dia.opensAt) - minutes;
+    if (abre > 0) return abre;
+  }
+  return null;
+}

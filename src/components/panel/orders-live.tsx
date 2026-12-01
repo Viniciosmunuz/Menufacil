@@ -20,7 +20,40 @@ import { useEffect, useState } from "react";
 /** de quanto em quanto tempo a tela pergunta se mudou alguma coisa */
 const INTERVALO_MS = 10_000;
 
-export function OrdersLive({ restaurantId }: { restaurantId: string }) {
+/**
+ * Um minuto de folga depois da hora de abrir.
+ *
+ * O relógio do navegador e o do servidor não batem no segundo, e
+ * acordar meio minuto antes faria a tela recarregar e continuar
+ * fechada -- aí ela esperaria o dia seguinte para tentar de novo.
+ */
+const FOLGA_AO_ABRIR_MS = 60_000;
+
+export function OrdersLive({
+  restaurantId,
+  aberto = true,
+  minutosAteAbrir = null,
+}: {
+  restaurantId: string;
+  /**
+   * Fechado, a tela não pergunta nada ao servidor.
+   *
+   * A Neon cobra tempo de banco acordado e só adormece depois de cinco
+   * minutos sem consulta; perguntando de dez em dez segundos, o banco
+   * nunca dormia, e com o Menu Fácil PC aberto no balcão isso rodava a
+   * noite inteira. Em 30/11/2026 tinha comido 80% da franquia do mês.
+   *
+   * E não se perde nada: com o restaurante fechado não entra pedido
+   * pelo link -- o cardápio recusa e a Lia avisa --, então não há o que
+   * o sino anunciaria.
+   *
+   * O padrão é `true` para as telas que ainda não passam o estado
+   * continuarem como eram.
+   */
+  aberto?: boolean;
+  /** quanto falta para abrir, para a tela voltar sozinha na hora */
+  minutosAteAbrir?: number | null;
+}) {
   const router = useRouter();
   const [ligado, setLigado] = useState(false);
 
@@ -54,7 +87,17 @@ export function OrdersLive({ restaurantId }: { restaurantId: string }) {
       await perguntar();
       if (vivo) timer = setTimeout(volta, INTERVALO_MS);
     };
-    void volta();
+
+    if (aberto) {
+      void volta();
+    } else {
+      // Fechado: uma pergunta só, para a tela nascer certa, e nada mais.
+      //
+      // Daí em diante só três coisas acordam o painel: alguém voltar
+      // para a tela, o dono abrir no botão (que recarrega a página
+      // sozinho) e a hora de abrir chegar.
+      void perguntar();
+    }
 
     // voltou para a tela depois de um tempo: não espera a próxima volta
     const aoVoltar = () => {
@@ -63,13 +106,31 @@ export function OrdersLive({ restaurantId }: { restaurantId: string }) {
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("focus", aoVoltar);
 
+    /**
+     * A hora de abrir, marcada uma vez.
+     *
+     * Em vez de perguntar a noite toda para descobrir que abriu, a tela
+     * dorme até a hora e aí recarrega: o `isOpenNow` do servidor vira
+     * `true`, o `aberto` chega `true` aqui, e o laço volta a rodar.
+     *
+     * Quem abre no botão não depende disto -- aquilo já recarrega a
+     * página na hora.
+     */
+    let despertador: ReturnType<typeof setTimeout> | null = null;
+    if (!aberto && minutosAteAbrir !== null && minutosAteAbrir > 0) {
+      despertador = setTimeout(() => {
+        if (vivo) router.refresh();
+      }, minutosAteAbrir * 60_000 + FOLGA_AO_ABRIR_MS);
+    }
+
     return () => {
       vivo = false;
       if (timer) clearTimeout(timer);
+      if (despertador) clearTimeout(despertador);
       document.removeEventListener("visibilitychange", aoVoltar);
       window.removeEventListener("focus", aoVoltar);
     };
-  }, [restaurantId, router]);
+  }, [restaurantId, router, aberto, minutosAteAbrir]);
 
   // a tela não muda de forma por causa disto; o estado serve para o título
   return <span hidden data-ao-vivo={ligado ? "sim" : "nao"} />;

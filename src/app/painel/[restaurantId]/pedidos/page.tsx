@@ -25,6 +25,7 @@ import { nextStatusNotice } from "@/server/whatsapp/messages";
 import { OPEN_ORDER_STATUSES } from "@/lib/labels";
 import { EXCLUDE_UNPAID, FINAL_ORDER_STATUSES, confirmacaoDoPasso, esperaAceite, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 import { appUrl } from "@/lib/site";
+import { isOpenNow, minutosAteAbrir } from "@/lib/opening-hours";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
 import { naoLidasPorPedido, recadosEsperando } from "@/server/chat/chat";
@@ -93,7 +94,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
   // tela dele, com o mapa das mesas.
   const where = { restaurantId: restaurant.id, origin: { not: "SALAO" as const }, ...(statuses ? { status: { in: [...statuses] } } : {}) };
 
-  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, conversasDoBalcao, printFacilLigado, ultimos] = await Promise.all([
+  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, conversasDoBalcao, printFacilLigado, ultimos, expediente] = await Promise.all([
     db.order.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, select: orderSummarySelect }),
     db.order.count({ where }),
     db.order.groupBy({ by: ["status"], where: { restaurantId: restaurant.id, origin: { not: "SALAO" } }, _count: { _all: true } }),
@@ -151,7 +152,19 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
       take: 12,
       select: { id: true, number: true, customerName: true, status: true, updatedAt: true },
     }),
+    // O expediente, para a tela saber se vale ficar perguntando.
+    //
+    // Fechado, o laço de dez em dez segundos para -- e é ele que mantinha
+    // o banco da Neon acordado a noite inteira, com o Menu Fácil PC
+    // aberto no balcão.
+    db.restaurant.findUnique({
+      where: { id: restaurant.id },
+      select: { openMode: true, openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } } },
+    }),
   ]);
+
+  const aberto = expediente ? isOpenNow(expediente.openMode, expediente.openingHours) : true;
+  const faltaParaAbrir = expediente ? minutosAteAbrir(expediente.openMode, expediente.openingHours) : null;
 
   // uma consulta só para a página inteira, em vez de uma por linha
   const naoLidas = restaurant.fullDeliveryEnabled ? await naoLidasPorPedido(restaurant.id, orders.map((o) => o.id)) : new Map();
@@ -197,7 +210,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
 
   return (
     <div className="flex flex-col gap-6">
-      <OrdersLive restaurantId={restaurant.id} />
+      <OrdersLive restaurantId={restaurant.id} aberto={aberto} minutosAteAbrir={faltaParaAbrir} />
 
       {/* rede de segurança: se o canal ao vivo cair, a tela ainda se atualiza */}
       <AutoRefresh seconds={45} background />
