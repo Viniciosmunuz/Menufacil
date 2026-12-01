@@ -5,31 +5,25 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
-import { TOM_DO_SVG, type Tom } from "@/lib/tons";
 
 /**
- * A cor do ícone de cada seção, quando ela NÃO é a tela de agora.
+ * A COR DO MENU: uma só, o laranja da marca.
  *
- * Pedido dele em 30/11/2026: um pouco de cor no painel, sem fugir da
- * marca. O laranja continua querendo dizer "é aqui que você está" -- se
- * ele pintasse também os itens parados, perderia esse recado. Então o
- * tom vale só no ícone do item inativo, que hoje era cinza: dá para
- * achar "Cardápio" pela cor antes de ler a palavra, e a tela não vira
- * um arco-íris, porque o texto continua cinza e o fundo continua branco.
+ * Em 30/11/2026 cada seção chegou a ter um tom no ícone. No mesmo dia
+ * ele mandou uma folha de referência com tudo laranja e pediu
+ * "exatamente assim" -- e está certo: a cor por assunto é o que o miolo
+ * dos cartões faz (ver `@/lib/tons`), e repetir isso no menu deixava a
+ * tela com duas conversas de cor ao mesmo tempo.
  *
- * As classes vêm de `@/lib/tons`, que é de onde o painel inteiro tira
- * cor de ícone -- o menu e o miolo dos cartões falam a mesma língua.
+ * Aqui o que separa a seção aberta das outras não é mais a cor do
+ * ícone, e sim o fundo: a aberta ganha o véu laranja e o filete na
+ * borda. As formas vêm de `icones-do-menu`.
  */
-export const TONS_DO_MENU = TOM_DO_SVG;
-
-export type TomDoMenu = Tom;
 
 export type NavItem = {
   href: string;
   label: string;
   icon: ReactNode;
-  /** a cor do ícone parado; sem ela, o cinza de sempre */
-  tom?: TomDoMenu;
   /** marca ativo só na rota exata (usado no "Início" do painel) */
   exact?: boolean;
   /**
@@ -96,12 +90,10 @@ export function SidebarNav({ items, compacto = false }: { items: NavItem[]; comp
                     ? // o item da tela em que se está: fundo laranja bem suave,
                       // ícone e texto no laranja, e o filete na borda esquerda
                       "bg-brand-soft font-bold text-brand before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-brand"
-                    : // a cor mora no ícone, e só no item parado; passar o
-                      // mouse devolve tudo ao preto, como era
-                      cn(
-                        "font-medium text-muted hover:bg-surface-2 hover:text-ink hover:[&_svg]:text-ink",
-                        item.tom && TONS_DO_MENU[item.tom],
-                      ),
+                    : // o ícone fica laranja também parado, como na folha;
+                      // quem muda é o fundo. O texto continua cinza, senão
+                      // a coluna inteira vira laranja e nada se destaca.
+                      "font-medium text-muted hover:bg-surface-2 [&_svg]:text-brand",
                 )}
               >
                 {item.icon}
@@ -134,7 +126,7 @@ export function TabsNav({ items }: { items: NavItem[] }) {
               "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold [&_svg]:size-4",
               active
                 ? "border-brand bg-brand-soft text-brand"
-                : cn("border-line bg-surface text-muted", item.tom && TONS_DO_MENU[item.tom]),
+                : "border-line bg-surface text-muted [&_svg]:text-brand",
             )}
           >
             {item.icon}

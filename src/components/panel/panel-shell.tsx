@@ -373,10 +373,20 @@ export function PanelShell({
 
       <div className="min-w-0">
         {banner}
-        {/* no computador, a mesma informação da barra do celular: fica
-            grudada no alto e acompanha a rolagem */}
-        {barraDeBaixo?.topo && (
-          <div className="sticky top-0 z-20 hidden justify-end bg-bg/95 px-6 py-2.5 backdrop-blur lg:flex">
+        {/* No computador, a mesma informação da barra do celular: fica
+            grudada no alto e acompanha a rolagem.
+
+            `data-barra-do-app`: dentro do Menu Fácil PC esta faixa VIRA a
+            barra de título da janela -- o programa esconde a tarja escura
+            do Windows e manda arrastar por aqui. Por isso ela é desenhada
+            mesmo sem nada dentro: uma janela sem área de arraste não se
+            move com o mouse. O atributo é o contrato entre os dois
+            projetos; renomear aqui prende a janela lá. */}
+        {barraDeBaixo && (
+          <div
+            data-barra-do-app
+            className="sticky top-0 z-20 hidden min-h-10 items-center justify-end bg-bg/95 px-6 py-2.5 backdrop-blur lg:flex"
+          >
             {barraDeBaixo.topo}
           </div>
         )}
