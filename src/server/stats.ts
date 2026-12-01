@@ -598,6 +598,39 @@ export function pedidosEsperando(restaurantId: string) {
   });
 }
 
+/** o pedido mais novo da fila, para o sino do painel anunciar */
+export type PedidoRecemChegado = { id: string; numero: number; entrouEm: string };
+
+/**
+ * A fila de espera em número e o último que entrou nela.
+ *
+ * Os dois saem da MESMA consulta de propósito. O selo da barra já
+ * perguntava isto de meio em meio minuto, e o sino em qualquer tela do
+ * painel precisava do mesmo recorte; duas perguntas separadas seriam o
+ * dobro de banco acordado, e a franquia da Neon já está apertada (ver o
+ * `aberto` do OrdersLive). A fila aberta é de uns poucos pedidos, então
+ * trazer a lista custa o mesmo que contá-la.
+ *
+ * `entrouEm` é a hora que vale para anunciar: no 100% Delivery, a hora
+ * em que o Pix foi confirmado, e não a em que o carrinho virou pedido.
+ * É o mesmo critério da tela de Pedidos -- sem ele, o sino tocaria no
+ * instante em que o cliente abre o QR, e de novo quando ele paga.
+ */
+export async function filaEOUltimo(restaurantId: string): Promise<{ n: number; novo: PedidoRecemChegado | null }> {
+  const pedidos = await db.order.findMany({
+    where: { restaurantId, ...SO_DELIVERY, status: { in: [...OPEN_ORDER_STATUSES] }, ...EXCLUDE_UNPAID },
+    select: { id: true, number: true, origin: true, createdAt: true, payment: { select: { confirmedAt: true } } },
+  });
+  const quando = (o: (typeof pedidos)[number]) =>
+    o.origin === "FULL_DELIVERY" ? (o.payment?.confirmedAt ?? o.createdAt) : o.createdAt;
+  let novo: (typeof pedidos)[number] | null = null;
+  for (const o of pedidos) if (!novo || quando(o).getTime() > quando(novo).getTime()) novo = o;
+  return {
+    n: pedidos.length,
+    novo: novo ? { id: novo.id, numero: novo.number, entrouEm: quando(novo).toISOString() } : null,
+  };
+}
+
 // ─── pedidos atrasados ────────────────────────────────────────────────
 
 export type PedidoAtrasado = {

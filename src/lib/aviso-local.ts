@@ -15,10 +15,16 @@ const EVENT = "mf-impressao";
 export const SOUND_KEY = "mf_som_pedido";
 export const CHOICE_KEY = "mf_som_escolha";
 
+// Seis opções, e não três: cada casa tem um barulho de fundo diferente, e
+// o som que vence a fritadeira de um não é o mesmo que vence a televisão
+// do outro. Os três de baixo nasceram em `scripts/gerar-sons.mjs`.
 export const SOUNDS = {
   sino: { label: "Sino", file: "/som-sino.wav" },
   campainha: { label: "Campainha", file: "/som-campainha.wav" },
   alerta: { label: "Alerta", file: "/som-alerta.wav" },
+  carrilhao: { label: "Carrilhão", file: "/som-carrilhao.wav" },
+  marimba: { label: "Marimba", file: "/som-marimba.wav" },
+  digital: { label: "Digital", file: "/som-digital.wav" },
 } as const;
 
 export type SoundName = keyof typeof SOUNDS;
@@ -118,4 +124,15 @@ export function playSound(name: SoundName) {
 }
 
 /** o som que este aparelho escolheu, já com o padrão */
-export const somEscolhido = (salvo: string | null): SoundName => (isSound(salvo) ? salvo : "sino");
+/** o som de fábrica, para quem nunca entrou nos ajustes */
+export const SOM_PADRAO: SoundName = "carrilhao";
+
+/**
+ * O som que este aparelho escolheu, já com o padrão.
+ *
+ * O padrão passou a ser o carrilhão em 30/11/2026, escolha dele: três
+ * notas descendo se reconhecem de longe e no meio do barulho melhor que
+ * uma nota só. Quem já trocou o som no painel não é mexido -- a escolha
+ * fica guardada no aparelho, e ela continua valendo.
+ */
+export const somEscolhido = (salvo: string | null): SoundName => (isSound(salvo) ? salvo : SOM_PADRAO);

@@ -7,6 +7,7 @@ import { ImpressaoDoSalao } from "@/components/panel/impressao-do-salao";
 import { LembraATela } from "@/components/panel/lembra-a-tela";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { SeloAbertoFechado, SeloDaIa } from "@/components/panel/selos-do-topo";
+import { SinoDoPainel } from "@/components/panel/sino-do-painel";
 import { db } from "@/lib/db";
 import { noAr } from "@/lib/features";
 import { isOpenNow, soRetirada } from "@/lib/opening-hours";
@@ -91,30 +92,30 @@ export default async function RestaurantPanelLayout({
       // libera (salão, entregadores, totem) entram no primeiro, porque são
       // movimento, e não cadastro.
       nav={[
-        { href: base, label: "Início", icon: <LayoutGrid />, exact: true, grupo: PRINCIPAL },
-        { href: `${base}/pedidos`, label: "Pedidos", icon: <ClipboardList />, grupo: PRINCIPAL },
+        { href: base, label: "Início", icon: <LayoutGrid />, exact: true, grupo: PRINCIPAL, tom: "brand" as const },
+        { href: `${base}/pedidos`, label: "Pedidos", icon: <ClipboardList />, grupo: PRINCIPAL, tom: "success" as const },
         // Salão logo abaixo de Pedidos: é a mesma pergunta -- o que está
         // acontecendo agora --, só que nas mesas em vez da entrega
-        ...(noAr("salaoEnabled") && restaurant.salaoEnabled ? [{ href: `${base}/salao`, label: "Salão", icon: <UtensilsCrossed />, grupo: PRINCIPAL }] : []),
+        ...(noAr("salaoEnabled") && restaurant.salaoEnabled ? [{ href: `${base}/salao`, label: "Salão", icon: <UtensilsCrossed />, grupo: PRINCIPAL, tom: "uva" as const }] : []),
         // Entregadores logo depois do que acontece agora: quem leva o
         // pedido é assunto do movimento, não do cadastro
         ...(noAr("entregadorEnabled") && restaurant.entregadorEnabled
-          ? [{ href: `${base}/entregadores`, label: "Entregadores", icon: <Bike />, grupo: PRINCIPAL }]
+          ? [{ href: `${base}/entregadores`, label: "Entregadores", icon: <Bike />, grupo: PRINCIPAL, tom: "agua" as const }]
           : []),
-        { href: `${base}/cardapio`, label: "Cardápio", icon: <BookOpen />, grupo: PRINCIPAL },
-        { href: `${base}/restaurante`, label: "Restaurante", icon: <Store />, grupo: PRINCIPAL },
+        { href: `${base}/cardapio`, label: "Cardápio", icon: <BookOpen />, grupo: PRINCIPAL, tom: "info" as const },
+        { href: `${base}/restaurante`, label: "Restaurante", icon: <Store />, grupo: PRINCIPAL, tom: "warning" as const },
         // Totem de autoatendimento: modulo isolado, so para quem o admin liberou
-        ...(restaurant.totemEnabled ? [{ href: `${base}/totem`, label: "Totem", icon: <MonitorCheck />, grupo: PRINCIPAL }] : []),
+        ...(restaurant.totemEnabled ? [{ href: `${base}/totem`, label: "Totem", icon: <MonitorCheck />, grupo: PRINCIPAL, tom: "uva" as const }] : []),
         // "Pagamentos": é ali que o restaurante conecta a conta do Mercado
         // Pago. Já se chamou "Entrega" e "Mercado Pago"; ninguém achava
         // procurando por uma bicicleta, e o nome do banco não diz o assunto.
-        ...(restaurant.fullDeliveryEnabled ? [{ href: `${base}/entrega`, label: "Pagamentos", icon: <Wallet />, grupo: GESTAO }] : []),
+        ...(restaurant.fullDeliveryEnabled ? [{ href: `${base}/entrega`, label: "Pagamentos", icon: <Wallet />, grupo: GESTAO, tom: "success" as const }] : []),
         // "WhatsApp IA", e não um robô: o dono procura pelo lugar onde a
         // Lia atende, que é o WhatsApp dele
-        ...(ia !== null ? [{ href: `${base}/ia`, label: "WhatsApp IA", icon: <MessageCircle />, grupo: GESTAO }] : []),
-        { href: `${base}/configuracoes`, label: "Ajustes", icon: <Settings />, grupo: GESTAO },
+        ...(ia !== null ? [{ href: `${base}/ia`, label: "WhatsApp IA", icon: <MessageCircle />, grupo: GESTAO, tom: "agua" as const }] : []),
+        { href: `${base}/configuracoes`, label: "Ajustes", icon: <Settings />, grupo: GESTAO, tom: "info" as const },
         // por último, e para todos: é a porta de quando algo não vai bem
-        { href: `${base}/suporte`, label: "Suporte", icon: <Headset />, grupo: GESTAO },
+        { href: `${base}/suporte`, label: "Suporte", icon: <Headset />, grupo: GESTAO, tom: "danger" as const },
       ]}
       // o Sair mora em Configurações; o menu lateral fica só com as seções
       semRodape
@@ -151,6 +152,12 @@ export default async function RestaurantPanelLayout({
       {/* o admin vendo o painel de um restaurante não vira impressora dele:
           a comanda do salão sairia na casa errada */}
       {!viaAdmin && noAr("salaoEnabled") && restaurant.salaoEnabled && <ImpressaoDoSalao restaurantId={restaurant.id} />}
+      {/* O sino vale em toda tela do painel, e não só em Pedidos. Fica de
+          fora para o admin pelo mesmo motivo da impressão do salão: quem
+          está olhando o painel de outra casa não é o balcão dela. */}
+      {!viaAdmin && horario && (
+        <SinoDoPainel restaurantId={restaurant.id} base={base} aberto={isOpenNow(horario.openMode, horario.openingHours)} />
+      )}
       {children}
     </PanelShell>
   );

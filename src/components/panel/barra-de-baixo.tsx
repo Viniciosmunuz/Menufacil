@@ -11,6 +11,7 @@ import { isOpenNow, type OpeningHourData } from "@/lib/opening-hours";
 import type { OpenMode } from "@/generated/prisma/enums";
 import { logout } from "@/server/auth/actions";
 
+import { useFila } from "./fila-ao-vivo";
 import type { NavItem } from "./nav-link";
 
 // O menu do celular, embaixo.
@@ -177,29 +178,11 @@ export function BarraDeBaixo({
  * alguma coisa.
  */
 export function SeloDePedidos({ restaurantId, inicial }: { restaurantId: string; inicial: number }) {
-  const [n, setN] = useState(inicial);
-
-  useEffect(() => {
-    let vivo = true;
-    const olhar = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const r = await fetch(`/api/painel/${restaurantId}/esperando`, { cache: "no-store" });
-        if (!r.ok) return;
-        const dado = (await r.json()) as { n: number };
-        if (vivo) setN(dado.n);
-      } catch {
-        // sem rede: o número fica como estava até a próxima volta
-      }
-    };
-    const timer = setInterval(olhar, 30_000);
-    document.addEventListener("visibilitychange", olhar);
-    return () => {
-      vivo = false;
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", olhar);
-    };
-  }, [restaurantId]);
+  // O relógio não é mais daqui: mora no `useFila`, que o painel inteiro
+  // divide com o sino. Eram duas perguntas para o mesmo dado, e a Neon
+  // cobra tempo de banco acordado.
+  const fila = useFila(restaurantId);
+  const n = fila?.n ?? inicial;
 
   if (n === 0) return null;
   return (

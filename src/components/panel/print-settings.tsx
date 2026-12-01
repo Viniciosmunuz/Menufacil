@@ -12,10 +12,10 @@ import {
   SOUND_KEY,
   type SoundName,
   idList,
-  isSound,
   playSound,
   read,
   remember,
+  somEscolhido,
   useStored,
   write,
 } from "@/lib/aviso-local";
@@ -151,7 +151,7 @@ export function PrintSettings({
   const printFacil = devices.some((d) => online(d.lastSeenAt));
   const mode: Mode = app || printFacil ? "nuvem" : escolhido;
   const sound = savedSound === "1";
-  const soundName: SoundName = isSound(savedChoice) ? savedChoice : "sino";
+  const soundName: SoundName = somEscolhido(savedChoice);
   const since = Number(savedSince ?? 0);
   const ajudaAberta = savedHelp === "1";
   // nasce recolhido: no dia a dia ninguém troca a forma de imprimir nem o som

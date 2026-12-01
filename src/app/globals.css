@@ -73,6 +73,23 @@
   --color-info-line: #6d92e3;
   --color-info-ink: #0c2f7e;
 
+  /* Duas cores sem recado.
+     Verde quer dizer "deu certo", vermelho "deu errado", azul "repare
+     nisto": são cores que já falam, e usá-las só para variar faria a tela
+     mentir. Estas duas não querem dizer nada -- existem para o painel ter
+     mais de um sotaque sem perder o laranja como cor de ação. Pedido dele
+     em 30/11/2026: "acrescentar cores, não muitas, só um pouco, e só no
+     painel". No cardápio do cliente elas não entram. */
+  --color-agua: #0f8e86;
+  --color-agua-soft: #d9f2f0;
+  --color-agua-line: #6cc9c2;
+  --color-agua-ink: #0a5551;
+
+  --color-uva: #7345d4;
+  --color-uva-soft: #e7dffb;
+  --color-uva-line: #a98ae6;
+  --color-uva-ink: #432383;
+
   /* o laranja também ganha as três faces; `brand-soft` já existia como véu
      transparente e continua como está, então o fundo sólido é `brand-tint` */
   --color-brand-tint: #fce4d4;
@@ -358,6 +375,18 @@ details.drawer[open]::details-content {
   --color-info-soft: #0d284a;
   --color-info-line: #21518c;
   --color-info-ink: #82b7f7;
+
+  /* as duas sem recado, no escuro: mesma lógica das outras -- o tom
+     claro vira o texto e o escuro vira o fundo */
+  --color-agua: #2dd4bf;
+  --color-agua-soft: #0c3c38;
+  --color-agua-line: #1f7a72;
+  --color-agua-ink: #96e8df;
+
+  --color-uva: #a78bfa;
+  --color-uva-soft: #2e2250;
+  --color-uva-line: #5c45a3;
+  --color-uva-ink: #cbb8fc;
 
   --color-brand-tint: #4a250d;
   --color-brand-line: #8c4b21;

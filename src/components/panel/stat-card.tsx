@@ -31,6 +31,10 @@ const TONS = {
   info: "bg-info/12 text-info",
   success: "bg-success/12 text-success",
   warning: "bg-warning/12 text-warning",
+  // as duas sem recado, para os cartões que não falam de dinheiro nem de
+  // erro: ver o globals.css
+  agua: "bg-agua/12 text-agua",
+  uva: "bg-uva/12 text-uva",
 } as const;
 
 export function StatCard({
