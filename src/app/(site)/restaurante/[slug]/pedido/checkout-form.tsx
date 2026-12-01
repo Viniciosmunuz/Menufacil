@@ -89,13 +89,6 @@ const mesmoBairro = (a: string, b: string) =>
 /** o que o cliente escolhe quando o bairro dele não está na lista */
 const FORA = "__fora__";
 
-const choiceClasses = (selected: boolean, enabled = true) =>
-  cn(
-    "flex cursor-pointer gap-3 rounded-control border px-4 py-3",
-    !enabled && "cursor-not-allowed opacity-50",
-    selected ? "border-brand bg-brand-soft" : "border-line bg-surface-2 hover:border-line-strong",
-  );
-
 const chipClasses = (selected: boolean) =>
   cn(
     "flex h-11 cursor-pointer items-center gap-2 rounded-control border px-4 font-bold",
@@ -323,10 +316,26 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
     formRef.current?.requestSubmit();
   }
 
+  /** o nome, o desenho e a explicação de cada forma de pagamento */
+  const fichaDoPagamento = (m: "PIX" | "CARD" | "CASH") =>
+    ({
+      PIX: {
+        title: "Pix",
+        text: restaurant.pixOnline ? "Pague agora pelo QR, aqui mesmo." : "Pague e mande o comprovante no WhatsApp.",
+        Icon: QrCode,
+      },
+      CARD: {
+        title: "Cartão",
+        text: type === "DELIVERY" ? "Crédito ou débito. O entregador leva a maquininha." : "Crédito ou débito, no balcão.",
+        Icon: CreditCard,
+      },
+      CASH: { title: "Dinheiro", text: type === "DELIVERY" ? "Pague ao receber." : "Pague na retirada.", Icon: Banknote },
+    })[m];
+
   const option = (value: "DELIVERY" | "PICKUP", enabled: boolean, title: string, text: string, Icon: typeof Bike) => (
     <label
       className={cn(
-        "flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2.5",
+        "flex cursor-pointer flex-col gap-0.5 rounded-control border px-2.5 py-2",
         !enabled && "cursor-not-allowed opacity-50",
         type === value ? "border-brand bg-brand-soft" : "border-line bg-surface-2 hover:border-line-strong",
       )}
@@ -334,8 +343,13 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
       {/* Em meia tela de celular não cabe tudo numa linha só. A bolinha,
           o desenho e o nome ficam em cima; o que explica desce inteiro,
           porque "Praça da Cultura, Box 1 - Centro" cortado no meio não
-          diz onde é. */}
-      <span className="flex items-center gap-2">
+          diz onde é.
+
+          Tudo um ponto menor que o resto do formulário. Estas duas não
+          são campo para preencher: são uma escolha que já vem decidida
+          quase sempre, e do tamanho dos outros cartões elas pareciam o
+          assunto principal da tela. */}
+      <span className="flex items-center gap-1.5">
         <input
           type="radio"
           name="type"
@@ -343,18 +357,18 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
           checked={type === value}
           disabled={!enabled}
           onChange={() => setType(value)}
-          className="size-4 shrink-0 accent-brand"
+          className="size-3.5 shrink-0 accent-brand"
         />
-        <Icon className="size-5 shrink-0 text-brand" aria-hidden="true" />
-        <span className="min-w-0 flex-1 font-bold">{title}</span>
+        <Icon className="size-4 shrink-0 text-brand" aria-hidden="true" />
+        <span className="min-w-0 flex-1 text-sm font-bold">{title}</span>
       </span>
-      <span className="text-sm leading-snug text-muted">{enabled ? text : "Este restaurante não oferece."}</span>
+      <span className="text-xs leading-snug text-muted">{enabled ? text : "Este restaurante não oferece."}</span>
     </label>
   );
 
   return (
     <>
-      <form ref={formRef} action={action} onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <form ref={formRef} action={action} onSubmit={onSubmit} className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
         <input type="hidden" name="slug" value={restaurant.slug} />
         <input type="hidden" name="items" value={items} />
         {/* armadilha para robôs: o atributo hidden tira o campo da tela mesmo
@@ -371,8 +385,8 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
 
           {/* recria os campos quando o servidor devolve: o reset volta ao que foi digitado */}
           <Fragment key={JSON.stringify(state.values ?? null) + (savedRaw ? "1" : "0")}>
-            <Card className="flex flex-col gap-5">
-              <h2 className="text-lg font-extrabold">Seus dados</h2>
+            <Card className="flex flex-col gap-3.5 p-4 sm:p-5">
+              <h2 className="text-base font-extrabold">Seus dados</h2>
               <Field label="Seu nome" htmlFor="customerName" error={err.customerName}>
                 <Input id="customerName" name="customerName" required maxLength={80} autoComplete="name" defaultValue={v("customerName")} aria-invalid={!!err.customerName} />
               </Field>
@@ -399,8 +413,8 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
               </Field>
             </Card>
 
-            <Card className="flex flex-col gap-5">
-              <h2 className="text-lg font-extrabold">Como você quer receber?</h2>
+            <Card className="flex flex-col gap-3.5 p-4 sm:p-5">
+              <h2 className="text-base font-extrabold">Como você quer receber?</h2>
               {/* Com a entrega pausada a opção some em vez de aparecer
                   apagada: um botão desabilitado faz a pessoa tentar clicar e
                   achar que o site travou. O que fica é a retirada, com a
@@ -433,11 +447,14 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
               {err.type && <p className="text-sm text-danger">{err.type}</p>}
 
               {type === "DELIVERY" && (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-6">
-                  <Field label="Rua" htmlFor="street" error={err.street} className="sm:col-span-4">
+                // Seis colunas desde o celular, e não só a partir de 640 px:
+                // "Número" cabe em duas num telefone estreito, e empilhado
+                // ele tomava uma linha inteira para três dígitos.
+                <div className="grid grid-cols-6 gap-3">
+                  <Field label="Rua" htmlFor="street" error={err.street} className="col-span-4">
                     <Input id="street" name="street" required maxLength={120} autoComplete="address-line1" defaultValue={v("street")} aria-invalid={!!err.street} />
                   </Field>
-                  <Field label="Número" htmlFor="number" error={err.number} className="sm:col-span-2">
+                  <Field label="Número" htmlFor="number" error={err.number} className="col-span-2">
                     <Input id="number" name="number" required maxLength={20} defaultValue={v("number")} aria-invalid={!!err.number} />
                   </Field>
                   <Field
@@ -445,7 +462,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                     htmlFor="neighborhood"
                     error={err.neighborhood}
                     hint={porArea && areaEscolhida ? `Entrega ${areaEscolhida.feeCents > 0 ? formatCents(areaEscolhida.feeCents) : "grátis"}.` : undefined}
-                    className="sm:col-span-3"
+                    className="col-span-6 sm:col-span-3"
                   >
                     {porArea ? (
                       <div className="flex flex-col gap-2">
@@ -510,7 +527,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                       <Input id="neighborhood" name="neighborhood" required maxLength={80} defaultValue={v("neighborhood")} aria-invalid={!!err.neighborhood} />
                     )}
                   </Field>
-                  <Field label="Complemento" htmlFor="complement" error={err.complement} hint="Opcional." className="sm:col-span-3">
+                  <Field label="Complemento" htmlFor="complement" error={err.complement} hint="Opcional." className="col-span-6 sm:col-span-3">
                     <Input id="complement" name="complement" maxLength={80} autoComplete="address-line2" defaultValue={v("complement")} />
                   </Field>
                   <Field
@@ -518,7 +535,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                     htmlFor="reference"
                     error={err.reference}
                     hint="O que ajuda o entregador a achar: uma cor, um comércio ao lado, uma esquina."
-                    className="sm:col-span-6"
+                    className="col-span-6"
                   >
                     <Input
                       id="reference"
@@ -536,7 +553,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                   {restaurant.comEntregador && <MarcarNoMapa centro={restaurant.local ?? null} />}
 
                   {bairro === FORA && (
-                    <Alert tone="warning" className="flex flex-col items-start gap-3 sm:col-span-6">
+                    <Alert tone="warning" className="col-span-6 flex flex-col items-start gap-3">
                       <span>
                         <strong>Ainda não entregamos no seu bairro.</strong> Você pode retirar no local
                         {restaurant.address ? `: ${restaurant.address}` : ""}.
@@ -559,28 +576,27 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
               )}
             </Card>
 
-            <Card className="flex flex-col gap-4" id="formas-de-pagamento">
-              <h2 className="text-lg font-extrabold">Como você vai pagar?</h2>
+            <Card className="flex flex-col gap-3 p-4 sm:p-5" id="formas-de-pagamento">
+              <h2 className="text-base font-extrabold">Como você vai pagar?</h2>
               {available.length === 0 ? (
                 <Alert tone="warning">Este restaurante ainda não configurou as formas de pagamento.</Alert>
               ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Forma de pagamento">
+                // Três colunas desde o celular. O que explica cada forma
+                // saiu de dentro do botão e virou uma linha só, embaixo,
+                // falando da escolhida: "Pague agora pelo QR, aqui mesmo"
+                // não cabe num terço de tela, e repetido três vezes era
+                // mais texto do que escolha.
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Forma de pagamento">
                   {available.map((m) => {
-                    const info = {
-                      PIX: {
-                        title: "Pix",
-                        text: restaurant.pixOnline ? "Pague agora pelo QR, aqui mesmo." : "Pague e mande o comprovante no WhatsApp.",
-                        Icon: QrCode,
-                      },
-                      CARD: {
-                        title: "Cartão",
-                        text: type === "DELIVERY" ? "Crédito ou débito. O entregador leva a maquininha." : "Crédito ou débito, no balcão.",
-                        Icon: CreditCard,
-                      },
-                      CASH: { title: "Dinheiro", text: type === "DELIVERY" ? "Pague ao receber." : "Pague na retirada.", Icon: Banknote },
-                    }[m];
+                    const info = fichaDoPagamento(m);
                     return (
-                      <label key={m} className={choiceClasses(method === m)}>
+                      <label
+                        key={m}
+                        className={cn(
+                          "flex cursor-pointer flex-col items-center gap-1 rounded-control border px-2 py-2.5 text-center",
+                          method === m ? "border-brand bg-brand-soft" : "border-line bg-surface-2 hover:border-line-strong",
+                        )}
+                      >
                         <input
                           type="radio"
                           name="paymentMethod"
@@ -590,18 +606,16 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                             setMethod(m);
                             setMissingPayment(false);
                           }}
-                          className="mt-1 size-4 accent-brand"
+                          className="sr-only"
                         />
-                        <info.Icon className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-                        <span>
-                          <span className="block font-bold">{info.title}</span>
-                          <span className="block text-sm text-muted">{info.text}</span>
-                        </span>
+                        <info.Icon className="size-5 shrink-0 text-brand" aria-hidden="true" />
+                        <span className="text-sm font-bold">{info.title}</span>
                       </label>
                     );
                   })}
                 </div>
               )}
+              {method && <p className="text-sm leading-snug text-muted">{fichaDoPagamento(method).text}</p>}
               {(err.paymentMethod || missingPayment) && (
                 <p className="text-sm font-bold text-danger">{err.paymentMethod ?? "Escolha como você vai pagar."}</p>
               )}
