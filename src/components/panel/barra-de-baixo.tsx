@@ -12,7 +12,7 @@ import type { OpenMode } from "@/generated/prisma/enums";
 import { logout } from "@/server/auth/actions";
 
 import { useFila } from "./fila-ao-vivo";
-import type { NavItem } from "./nav-link";
+import { TONS_DO_MENU, type NavItem } from "./nav-link";
 
 // O menu do celular, embaixo.
 //
@@ -78,7 +78,15 @@ export function BarraDeBaixo({
             const aceso = isActive(pathname, item);
             return (
               <li key={item.href} className="flex flex-1">
-                <Link href={item.href} aria-current={aceso ? "page" : undefined} className={cn(botao, aceso ? "text-brand" : "text-faint")}>
+                {/* A cor da seção vale aqui também.
+                    Ela entrou em 30/11/2026 só no menu lateral, que no
+                    celular não existe -- ele abriu o painel no telefone e
+                    não viu mudança nenhuma, com razão. */}
+                <Link
+                  href={item.href}
+                  aria-current={aceso ? "page" : undefined}
+                  className={cn(botao, aceso ? "text-brand" : cn("text-faint", item.tom && TONS_DO_MENU[item.tom]))}
+                >
                   <span className="relative">
                     {item.icon}
                     {selos[item.href]}
@@ -127,7 +135,7 @@ export function BarraDeBaixo({
                       aria-current={aceso ? "page" : undefined}
                       className={cn(
                         "flex min-h-12 items-center gap-3 rounded-control px-3 font-semibold [&_svg]:size-5",
-                        aceso ? "bg-brand-soft text-brand" : "text-ink active:bg-surface-2",
+                        aceso ? "bg-brand-soft text-brand" : cn("text-ink active:bg-surface-2", item.tom && TONS_DO_MENU[item.tom]),
                       )}
                     >
                       {item.icon}

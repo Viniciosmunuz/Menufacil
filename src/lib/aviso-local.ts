@@ -123,16 +123,14 @@ export function playSound(name: SoundName) {
   });
 }
 
-/** o som que este aparelho escolheu, já com o padrão */
-/** o som de fábrica, para quem nunca entrou nos ajustes */
-export const SOM_PADRAO: SoundName = "carrilhao";
-
 /**
- * O som que este aparelho escolheu, já com o padrão.
+ * O som de fábrica, para quem nunca entrou nos ajustes.
  *
- * O padrão passou a ser o carrilhão em 30/11/2026, escolha dele: três
- * notas descendo se reconhecem de longe e no meio do barulho melhor que
- * uma nota só. Quem já trocou o som no painel não é mexido -- a escolha
- * fica guardada no aparelho, e ela continua valendo.
+ * Chegou a ser o carrilhão em 30/11/2026 e voltou a ser o sino no mesmo
+ * dia, ouvindo os dois: ele preferiu o sino. Os seis continuam lá para
+ * quem quiser trocar.
  */
+export const SOM_PADRAO: SoundName = "sino";
+
+/** o som que este aparelho escolheu, já com o padrão */
 export const somEscolhido = (salvo: string | null): SoundName => (isSound(salvo) ? salvo : SOM_PADRAO);
