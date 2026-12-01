@@ -326,25 +326,29 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
   const option = (value: "DELIVERY" | "PICKUP", enabled: boolean, title: string, text: string, Icon: typeof Bike) => (
     <label
       className={cn(
-        "flex cursor-pointer gap-3 rounded-control border px-4 py-3",
+        "flex cursor-pointer flex-col gap-1 rounded-control border px-3 py-2.5",
         !enabled && "cursor-not-allowed opacity-50",
         type === value ? "border-brand bg-brand-soft" : "border-line bg-surface-2 hover:border-line-strong",
       )}
     >
-      <input
-        type="radio"
-        name="type"
-        value={value}
-        checked={type === value}
-        disabled={!enabled}
-        onChange={() => setType(value)}
-        className="mt-1 size-4 accent-brand"
-      />
-      <Icon className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
-      <span>
-        <span className="block font-bold">{title}</span>
-        <span className="block text-sm text-muted">{enabled ? text : "Este restaurante não oferece."}</span>
+      {/* Em meia tela de celular não cabe tudo numa linha só. A bolinha,
+          o desenho e o nome ficam em cima; o que explica desce inteiro,
+          porque "Praça da Cultura, Box 1 - Centro" cortado no meio não
+          diz onde é. */}
+      <span className="flex items-center gap-2">
+        <input
+          type="radio"
+          name="type"
+          value={value}
+          checked={type === value}
+          disabled={!enabled}
+          onChange={() => setType(value)}
+          className="size-4 shrink-0 accent-brand"
+        />
+        <Icon className="size-5 shrink-0 text-brand" aria-hidden="true" />
+        <span className="min-w-0 flex-1 font-bold">{title}</span>
       </span>
+      <span className="text-sm leading-snug text-muted">{enabled ? text : "Este restaurante não oferece."}</span>
     </label>
   );
 
@@ -361,28 +365,6 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
-          {/* O que está sendo comprado, no alto.
-
-              No computador o resumo fica na coluna da direita, à vista o
-              tempo todo. No celular ele cai depois de tudo -- dados,
-              entrega, pagamento --, e quem está preenchendo não tem como
-              lembrar quanto vai dar sem rolar a tela inteira e voltar.
-              Esta linha diz o essencial e leva até lá num toque. */}
-          <a
-            href="#resumo-do-pedido"
-            className="flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 lg:hidden"
-          >
-            <span className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand">
-              <ShoppingBag className="size-4.5" aria-hidden="true" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-extrabold">
-                {cart.items.length} {cart.items.length === 1 ? "item" : "itens"}
-              </span>
-              <span className="block text-xs text-muted">Toque para conferir o pedido</span>
-            </span>
-            <span className="shrink-0 font-extrabold tabular-nums">{formatCents(total)}</span>
-          </a>
           {staleNotice}
           {state.error && <Alert tone="danger">{state.error}</Alert>}
           {state.fieldErrors && !state.error && <Alert tone="danger">Confira os campos marcados em vermelho.</Alert>}
@@ -425,7 +407,10 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                   explicação logo abaixo -- porque sumir sem dizer por quê é
                   pior do que não ter a opção. */}
               <div
-                className={cn("grid grid-cols-1 gap-2", !restaurant.soRetirada && "sm:grid-cols-2")}
+                // Lado a lado em qualquer largura, e não só a partir de
+                // 640 px: empilhadas, as duas tomavam quase um terço da
+                // tela do celular antes de o cliente chegar no endereço.
+                className={cn("grid gap-2", restaurant.soRetirada ? "grid-cols-1" : "grid-cols-2")}
                 role="radiogroup"
                 aria-label="Entrega ou retirada"
               >
@@ -704,7 +689,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
           </Fragment>
         </div>
 
-        <aside id="resumo-do-pedido" className="flex scroll-mt-20 flex-col gap-4 lg:sticky lg:top-[5.75rem]">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-[5.75rem]">
           <Card className="flex flex-col gap-4 p-5">
             <div>
               <p className="text-sm text-muted">Pedido em</p>
