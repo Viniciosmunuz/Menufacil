@@ -361,6 +361,28 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          {/* O que está sendo comprado, no alto.
+
+              No computador o resumo fica na coluna da direita, à vista o
+              tempo todo. No celular ele cai depois de tudo -- dados,
+              entrega, pagamento --, e quem está preenchendo não tem como
+              lembrar quanto vai dar sem rolar a tela inteira e voltar.
+              Esta linha diz o essencial e leva até lá num toque. */}
+          <a
+            href="#resumo-do-pedido"
+            className="flex items-center gap-3 rounded-card border border-line bg-surface px-4 py-3 lg:hidden"
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-control bg-brand-soft text-brand">
+              <ShoppingBag className="size-4.5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-extrabold">
+                {cart.items.length} {cart.items.length === 1 ? "item" : "itens"}
+              </span>
+              <span className="block text-xs text-muted">Toque para conferir o pedido</span>
+            </span>
+            <span className="shrink-0 font-extrabold tabular-nums">{formatCents(total)}</span>
+          </a>
           {staleNotice}
           {state.error && <Alert tone="danger">{state.error}</Alert>}
           {state.fieldErrors && !state.error && <Alert tone="danger">Confira os campos marcados em vermelho.</Alert>}
@@ -383,7 +405,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                 label="Seu número de WhatsApp"
                 htmlFor="customerWhatsapp"
                 error={err.customerWhatsapp}
-                hint="É por ele que o restaurante avisa do seu pedido. Com DDD, igual está no WhatsApp. Ex.: (92) 99999-0000"
+                hint="É por ele que o restaurante avisa do seu pedido."
               >
                 <WhatsappInput
                   id="customerWhatsapp"
@@ -682,7 +704,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
           </Fragment>
         </div>
 
-        <aside className="flex flex-col gap-4 lg:sticky lg:top-[5.75rem]">
+        <aside id="resumo-do-pedido" className="flex scroll-mt-20 flex-col gap-4 lg:sticky lg:top-[5.75rem]">
           <Card className="flex flex-col gap-4 p-5">
             <div>
               <p className="text-sm text-muted">Pedido em</p>

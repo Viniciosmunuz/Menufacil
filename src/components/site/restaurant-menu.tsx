@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, Flame, PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Search, ShoppingBag, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Flame, PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Search, ShoppingBag, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -221,16 +221,29 @@ function OptionGroupPicker({
   const halfFrom = group.halfHalf && !half ? halfFromLabel(group, groups) : null;
   const single = max === 1;
   const count = group.options.filter((o) => selected.includes(o.id)).length;
+  const falta = group.minSelect > 0 && count < group.minSelect;
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 flex w-full items-center justify-between gap-3">
         <span className="font-extrabold">{group.name}</span>
+        {/* O selo diz em que pé está, não só qual é a regra.
+
+            Antes ele era laranja enquanto faltava e cinza depois --
+            cinza também para o grupo opcional em que ninguém tocou. Com
+            três ou quatro grupos numa pizza, o cliente não tinha como
+            ver de relance o que já estava resolvido. Agora o grupo
+            obrigatório que já foi atendido fica verde, e só isso. */}
         <span
           className={cn(
-            "rounded-full px-2.5 py-0.5 text-xs font-bold",
-            group.minSelect > 0 && count < group.minSelect ? "bg-brand-soft text-brand" : "bg-surface-2 text-muted",
+            "flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold",
+            falta
+              ? "bg-brand-soft text-brand"
+              : group.minSelect > 0
+                ? "bg-success/12 text-success"
+                : "bg-surface-2 text-muted",
           )}
         >
+          {!falta && group.minSelect > 0 && <CircleCheck className="size-3.5" aria-hidden="true" />}
           {/* O selo diz o número quando há número a dizer.
 
               Era "Obrigatório · até 5" para um grupo que pede de 1 a 5
@@ -243,11 +256,29 @@ function OptionGroupPicker({
               ? max > 1
                 ? `Opcional · até ${max}`
                 : "Opcional"
-              : group.minSelect === max
-                ? `Escolha ${max}`
-                : `Escolha de ${group.minSelect} a ${max}`}
+              : !falta
+                ? "Pronto"
+                : group.minSelect === max
+                  ? `Escolha ${max}`
+                  : `Escolha de ${group.minSelect} a ${max}`}
         </span>
       </legend>
+      {/* O que falta, dito AQUI e não lá embaixo.
+
+          O recado ficava solto acima do botão Adicionar, longe do grupo
+          que o causou: numa pizza com tamanho, sabor e borda, "Escolha o
+          sabor da pizza" aparecia no rodapé e o cliente tinha de
+          procurar onde. */}
+      {falta && (
+        <p className="-mt-1 flex items-center gap-1.5 text-sm font-bold text-brand">
+          <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+          {count === 0
+            ? group.minSelect === 1
+              ? "Escolha uma opção aqui."
+              : `Escolha ${group.minSelect} opções aqui.`
+            : `Faltam ${group.minSelect - count}.`}
+        </p>
+      )}
       {half && count < 2 && <p className="-mt-1 text-sm text-muted">Quer meio a meio? Marque 2 sabores. Vale o preço do mais caro.</p>}
       {halfFrom && <p className="-mt-1 text-sm text-muted">Meio a meio a partir de {halfFrom}.</p>}
       {group.options
@@ -741,6 +772,15 @@ export function RestaurantMenu({
   const [product, setProduct] = useState<MenuProduct | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [notes, setNotes] = useState("");
+  /**
+   * A foto em tamanho grande, só quando alguém pede.
+   *
+   * Ela deixou de abrir a ficha ocupando quase metade da tela (ver o
+   * cabeçalho compacto lá embaixo). Quem quiser olhar de perto toca na
+   * miniatura, e aí sim ela ocupa o que precisar -- sobre o conteúdo, e
+   * não no lugar dele.
+   */
+  const [fotoAberta, setFotoAberta] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [flavorIds, setFlavorIds] = useState<string[]>([]);
   const [addonPicks, setAddonPicks] = useState<AddonPick[]>([]);
@@ -1476,48 +1516,67 @@ export function RestaurantMenu({
       <dialog
         ref={dialogRef}
         onClick={(e) => e.target === dialogRef.current && close()}
-        onClose={() => setProduct(null)}
+        onClose={() => { setProduct(null); setFotoAberta(false); }}
         className="mx-auto mt-auto mb-0 max-h-[94dvh] w-full max-w-lg overflow-hidden rounded-t-[1.75rem] bg-surface p-0 text-ink backdrop:bg-black/70 backdrop:backdrop-blur-sm open:animate-[sheet-up_0.28s_ease-out] sm:my-auto sm:rounded-card"
         aria-label={product?.name ?? "Produto"}
       >
         {product && (
-          <div className="flex max-h-[94dvh] flex-col">
-            <div className="overflow-y-auto overscroll-contain">
-              <div className="relative">
-                {product.imageUrl ? (
-                  // Sem "priority": a folha nasce fechada, e a foto grande
-                  // não deve disputar banda com o cardápio que está à vista.
-                  //
-                  // Aqui o "sizes" vale a pena, ao contrário da lista: é uma
-                  // foto só, e sem ele o navegador pedia a de 1920 px (137
-                  // KB) para uma folha que tem 512 px de largura.
-                  <Image
-                    src={product.imageUrl}
-                    alt=""
-                    width={640}
-                    height={480}
-                    sizes="(min-width: 640px) 512px, 100vw"
-                    className="aspect-[4/3] w-full object-cover"
-                  />
-                ) : (
-                  <div className="h-16" />
+          <div className="relative flex max-h-[94dvh] flex-col">
+            {/* O cabeçalho compacto.
+
+                A foto abria a ficha em 4 por 3 na largura toda -- quase
+                metade da tela de um celular -- e empurrava as escolhas
+                para baixo da dobra. Numa pizza, que é onde mais se
+                escolhe, o cliente abria a ficha e via foto.
+
+                Agora ela é um quadradinho ao lado do nome, e quem quiser
+                ver de perto toca nela. São uns 210 px devolvidos: o
+                primeiro grupo aparece sem rolar.
+
+                O bloco é fixo, e não rola junto: descendo uma lista de
+                sabores dá para esquecer o que se está montando e por
+                quanto. */}
+            <div className="shrink-0 border-b border-line bg-surface">
+              <span className="mx-auto mt-2.5 block h-1.5 w-12 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
+              <div className="flex items-start gap-3 p-4 pt-3">
+                {product.imageUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setFotoAberta(true)}
+                    className="relative size-22 shrink-0 overflow-hidden rounded-control border border-line bg-surface-2"
+                    aria-label={`Ver a foto de ${product.name} em tamanho grande`}
+                  >
+                    <Image
+                      src={product.imageUrl}
+                      alt=""
+                      width={240}
+                      height={240}
+                      sizes="88px"
+                      className="size-full object-cover"
+                    />
+                    <span className="absolute right-1 bottom-1 grid size-5 place-items-center rounded-full bg-black/55 text-white" aria-hidden="true">
+                      <Search className="size-3" />
+                    </span>
+                  </button>
                 )}
-                <span className="absolute top-2.5 left-1/2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-white/70 sm:hidden" aria-hidden="true" />
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-xl leading-tight font-extrabold">{product.name}</h3>
+                  {product.description && <p className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted">{product.description}</p>}
+                  <Price p={product} flavors={pizzaFlavors} className="mt-1.5 text-base" />
+                </div>
                 <button
                   type="button"
                   onClick={close}
-                  className="absolute top-3 right-3 grid size-10 place-items-center rounded-full bg-bg/70 text-ink backdrop-blur"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-surface-2 text-muted"
                   aria-label="Fechar"
                 >
                   <X className="size-5" aria-hidden="true" />
                 </button>
               </div>
-              <div className="flex flex-col gap-4 p-5">
-                <div>
-                  <h3 className="text-2xl leading-tight font-extrabold">{product.name}</h3>
-                  {product.description && <p className="mt-1.5 leading-relaxed text-muted">{product.description}</p>}
-                  <Price p={product} flavors={pizzaFlavors} className="mt-3 text-xl" />
-                </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain">
+              <div className="flex flex-col gap-4 p-5 pt-4">
                 {product.available &&
                   groups.map((g, i) => (
                     <OptionGroupPicker
@@ -1585,6 +1644,27 @@ export function RestaurantMenu({
                 </div>
               )}
             </div>
+
+            {/* A foto grande, por cima de tudo e só quando se pede.
+                Toca em qualquer lugar para fechar: é o gesto que todo
+                mundo já tenta primeiro numa foto aberta. */}
+            {fotoAberta && product.imageUrl && (
+              <button
+                type="button"
+                onClick={() => setFotoAberta(false)}
+                className="absolute inset-0 z-10 grid place-items-center bg-black/85 p-4"
+                aria-label="Fechar a foto"
+              >
+                <Image
+                  src={product.imageUrl}
+                  alt={product.name}
+                  width={640}
+                  height={640}
+                  sizes="(min-width: 640px) 512px, 100vw"
+                  className="max-h-full w-full rounded-card object-contain"
+                />
+              </button>
+            )}
           </div>
         )}
       </dialog>
