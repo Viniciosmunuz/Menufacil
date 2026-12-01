@@ -21,8 +21,6 @@ import {
 export type EstadoDaIa = {
   ativo: boolean;
   fazPedidos: boolean;
-  /// o atendente no chat do cardapio, com chave propria
-  noChat: boolean;
   /// o canal da Z-API (WhatsApp Web), quando este restaurante usa esse caminho
   zapiChannelId: string | null;
   /// o número na Kapso, quando este restaurante está preso àquele caminho

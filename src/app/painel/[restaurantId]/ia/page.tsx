@@ -13,7 +13,7 @@ import { requireDono } from "@/server/auth/dal";
 import { conversasDaIa } from "@/server/ia/conversas";
 import { conferirPareamento } from "@/server/ia/uazapi";
 
-import { Esquecer, NoCardapio, Ofertas, Pedidos } from "./chaves";
+import { Esquecer, Ofertas, Pedidos } from "./chaves";
 import { ConversasDaIa } from "./conversas";
 import { ListasDaIa } from "./ignorados";
 import { EnderecosConhecidos } from "./enderecos";
@@ -49,7 +49,6 @@ export default async function IaPage({
         ativo: true,
         fazPedidos: true,
         ofertas: true,
-        noChat: true,
         phoneNumberId: true,
         zapiChannelId: true,
         uazapiBaseUrl: true,
@@ -167,7 +166,6 @@ export default async function IaPage({
         {comWhatsapp && atendente?.fazPedidos && (
           <Ofertas restaurantId={restaurant.id} ligado={Boolean(atendente?.ofertas)} />
         )}
-        <NoCardapio restaurantId={restaurant.id} ligado={Boolean(atendente?.noChat)} />
       </Card>
 
       {/* O que o cardápio e a lista de bairros não contam: o apelido do

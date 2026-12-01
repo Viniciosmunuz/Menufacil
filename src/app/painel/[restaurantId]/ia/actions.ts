@@ -360,48 +360,6 @@ export async function iaOferece(
 }
 
 /**
- * O atendente no chat do cardápio.
- *
- * Não depende de WhatsApp nenhum: responde quem abriu o link do
- * restaurante, ali mesmo. Por isso é uma chave separada -- dá para ter um
- * sem o outro.
- */
-export async function iaNoChatDoCardapio(
-  _prev: EstadoDaAcao,
-  formData: FormData,
-): Promise<EstadoDaAcao> {
-  const { restaurant, user, viaAdmin } = await requireDono(
-    String(formData.get("restaurantId") ?? ""),
-  );
-  const ligar = formData.get("ligar") === "1";
-
-  if (ligar && !iaConfigurada())
-    return {
-      error: "A IA ainda não está liberada. Fale com o suporte do MenuFácil.",
-    };
-
-  // Quem nunca mexeu na IA pode não ter registro, e o chat não depende de
-  // conexão nenhuma para funcionar.
-  await db.atendenteIa.upsert({
-    where: { restaurantId: restaurant.id },
-    update: { noChat: ligar },
-    create: { restaurantId: restaurant.id, noChat: ligar, ignorados: [], semEspera: [] },
-  });
-  await audit({
-    actorUserId: user.id,
-    restaurantId: restaurant.id,
-    action: "restaurant.ia.cardapio",
-    details: { ligado: ligar, viaAdmin },
-  });
-  refresh();
-  return {
-    message: ligar
-      ? 'Ligado: quem abrir o cardápio vê o botão "Tirar dúvida".'
-      : "Desligado no cardápio.",
-  };
-}
-
-/**
  * Apaga o que a IA lembra das conversas.
  *
  * Só a memória dela. Os pedidos, os clientes e as mensagens no WhatsApp do

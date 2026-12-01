@@ -7,7 +7,7 @@ import { Alert } from "@/components/ui/alert";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { SwitchButton } from "@/components/ui/switch-button";
 
-import { esquecerConversas, iaAnotaPedidos, iaNoChatDoCardapio, iaOferece, type EstadoDaAcao } from "./actions";
+import { esquecerConversas, iaAnotaPedidos, iaOferece, type EstadoDaAcao } from "./actions";
 
 // As chaves que o dono mexe sozinho. Cada uma é um formulário próprio:
 // são decisões separadas, e uma não espera a outra.
@@ -95,26 +95,6 @@ export function Ofertas({ restaurantId, ligado }: { restaurantId: string; ligado
         ligado
           ? "Uma pergunta por pedido: bebida, acompanhamento ou sobremesa."
           : 'Perguntar uma vez "e para beber?", como o garçom faz.'
-      }
-      estado={estado}
-      acao={acao}
-    />
-  );
-}
-
-/** o atendente dentro do cardápio, sem WhatsApp no meio */
-export function NoCardapio({ restaurantId, ligado }: { restaurantId: string; ligado: boolean }) {
-  const [estado, acao] = useActionState<EstadoDaAcao, FormData>(iaNoChatDoCardapio, {});
-
-  return (
-    <Chave
-      titulo="Atender no cardápio"
-      restaurantId={restaurantId}
-      ligado={ligado}
-      recado={
-        ligado
-          ? 'O botão "Tirar dúvida" está no seu cardápio, com o restaurante aberto.'
-          : "Responder quem abre o seu link, sem precisar de WhatsApp."
       }
       estado={estado}
       acao={acao}

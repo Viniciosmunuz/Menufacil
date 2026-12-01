@@ -1688,12 +1688,15 @@ model AtendenteIa {
   /// nasce desligado: conectar o numero nao liga a IA sozinho
   ativo        Boolean @default(false)
 
-  /// A IA no chat do cardapio, com chave propria.
+  /// APOSENTADO em 30/11/2026: ninguem mais le este campo.
   ///
-  /// Separada de `ativo` de proposito: aquela so pode ser ligada depois
-  /// que o WhatsApp conecta, e o WhatsApp esta travado pela Meta. Esta
-  /// aqui liga a IA no link que o cliente ja abre, sem depender de nada
-  /// de fora. Nasce desligada.
+  /// Era a chave da IA no chat do cardapio -- a bolha com o rosto da Lia
+  /// no canto do link do restaurante. Ele pediu para tirar: a Lia do
+  /// WhatsApp continua, a do cardapio nao. O codigo que a montava foi
+  /// embora junto (chat-ia.tsx, /api/ia/chat, server/ia/chat.ts).
+  ///
+  /// A coluna fica porque apagar coluna apaga dado, e isso nao estava no
+  /// pedido. Quando for derrubada, derrube tambem este comentario.
   noChat Boolean @default(false)
 
   /// o cliente do restaurante dentro da conta Kapso do MenuFacil

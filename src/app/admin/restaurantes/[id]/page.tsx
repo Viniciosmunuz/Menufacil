@@ -68,7 +68,6 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
         select: {
           ativo: true,
           fazPedidos: true,
-          noChat: true,
           zapiChannelId: true,
           uazapiBaseUrl: true,
           uazapiInstancia: true,
@@ -251,7 +250,6 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
                 ? {
                     ativo: restaurant.atendenteIa.ativo,
                     fazPedidos: restaurant.atendenteIa.fazPedidos,
-                    noChat: restaurant.atendenteIa.noChat,
                     zapiChannelId: restaurant.atendenteIa.zapiChannelId,
                     phoneNumberId: restaurant.atendenteIa.phoneNumberId,
                     uazapiBaseUrl: restaurant.atendenteIa.uazapiBaseUrl,
@@ -275,7 +273,6 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
                     // é dele que sai a conexão
                     ativo: false,
                     fazPedidos: false,
-                    noChat: false,
                     zapiChannelId: null,
                     phoneNumberId: null,
                     uazapiBaseUrl: null,
