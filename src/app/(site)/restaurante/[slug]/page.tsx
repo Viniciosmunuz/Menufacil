@@ -8,13 +8,13 @@ import { notFound } from "next/navigation";
 import { LogoIcon } from "@/components/brand/logo";
 import { CartPanel } from "@/components/site/cart-panel";
 import { FavoriteButton } from "@/components/site/favorites";
+import { EnderecoDaLoja } from "@/components/site/endereco-da-loja";
 import { BackButton } from "@/components/site/restaurant-actions";
-import { InfoDoRestaurante } from "@/components/site/info-do-restaurante";
 import { RestaurantMenu } from "@/components/site/restaurant-menu";
 import { cn } from "@/lib/cn";
 import { enquadramentoDaCapa } from "@/lib/enquadrar-capa";
 import { soRetirada } from "@/lib/opening-hours";
-import { WEEKDAYS, localClock, openStatusLabel } from "@/lib/opening-hours";
+import { openStatusLabel } from "@/lib/opening-hours";
 import { SHARE_LOGO_SIZE, appUrl } from "@/lib/site";
 import { getPublicRestaurant, maisPedidos, maisVendidos } from "@/server/public/restaurants";
 import { lockedStore } from "@/server/public/store";
@@ -37,6 +37,34 @@ export async function generateMetadata({ params }: PageProps<"/restaurante/[slug
   };
 }
 
+/**
+ * O desenho do Instagram.
+ *
+ * Mora aqui porque o lucide-react não traz mais ícone de marca -- eles
+ * saíram da biblioteca, e `import { Instagram }` não existe mais. É a
+ * mesma forma de sempre (moldura arredondada, lente e o pontinho), com
+ * traço de 2 e `currentColor`, para combinar com os outros ícones da
+ * tela em vez de destoar deles.
+ */
+function IconeInstagram({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+      <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+    </svg>
+  );
+}
+
 export default async function RestaurantPage({ params, searchParams }: PageProps<"/restaurante/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -56,7 +84,6 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
   const place = [r.street && `${r.street}${r.number ? `, ${r.number}` : ""}`, r.neighborhood, [r.city, r.state].filter(Boolean).join(" - ")]
     .filter(Boolean)
     .join(" · ");
-  const today = localClock().weekday;
   // as categorias de sabores de pizza não aparecem soltas: elas são o
   // catálogo que o cliente escolhe dentro da pizza montada
   const categories = r.menuCategories.filter((c) => c.products.length > 0 && !c.pizzaFlavors);
@@ -196,7 +223,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   comprido quebra em duas linhas em vez de ser cortado --
                   nome de restaurante cortado no meio é o único jeito de
                   essa linha dar errado. */}
-              <div className="flex items-end gap-3">
+              <div className="flex flex-wrap items-end gap-3">
                 <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-bg bg-surface-3 shadow-lg lg:size-24">
                   {r.logoUrl ? (
                     <Image src={r.logoUrl} alt={`Logo de ${r.name}`} fill sizes="96px" className="object-cover" />
@@ -216,41 +243,45 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                 <h1 className="mb-1 line-clamp-2 min-w-0 flex-1 text-xl leading-tight font-extrabold tracking-tight sm:text-4xl">
                   {r.name}
                 </h1>
+                {/* O alfinete do endereço, de volta à direita do nome.
+
+                    Pedido dele em 02/12/2026: dos dois que havia embaixo,
+                    fica este e sai o relógio. O endereço e a forma de
+                    pagamento abrem num painel logo abaixo, que é por isso
+                    que esta linha quebra (`flex-wrap`).
+
+                    Endereço vazio não some com o painel: a forma de
+                    pagamento sozinha já vale o toque. */}
+                <EnderecoDaLoja
+                  endereco={place || null}
+                  pagamento={
+                    [r.pixKey && "Pix", r.acceptsCard && "cartão (crédito ou débito)", r.acceptsCash && "dinheiro"]
+                      .filter(Boolean)
+                      .join(", ")
+                      .replace(/, ([^,]*)$/, " ou $1") || "combine com o restaurante"
+                  }
+                />
+                {/* O Instagram, ao lado dele.
+
+                    O arroba da casa, que o dono já tem cadastrado no
+                    painel. Saiu de dentro do painel do endereço, onde era
+                    uma linha de texto: um atalho que leva para fora não
+                    precisa de um toque antes.
+
+                    Casa sem arroba cadastrado não mostra nada aqui. */}
+                {r.instagram && (
+                  <a
+                    href={`https://instagram.com/${r.instagram}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Instagram de ${r.name}`}
+                    title={`@${r.instagram}`}
+                    className="mb-1 grid size-9 shrink-0 place-items-center rounded-full border border-line-strong text-brand transition-colors hover:border-brand/60 [&_svg]:size-4"
+                  >
+                    <IconeInstagram />
+                  </a>
+                )}
               </div>
-
-              {/* A linha de baixo, onde a referência põe o pedido mínimo:
-                  agora só as duas bolinhas de sempre, o alfinete do
-                  endereço e o relógio dos horários.
-
-                  O cabeçalho ficou sem selo nenhum. Os quatro saíram um a
-                  um a pedido dele -- tempo e mínimo em 30/11/2026, retirada
-                  e entrega em 02/12/2026 --, e o motivo é o mesmo nos
-                  quatro: nenhum deles decide nada aqui. A taxa de entrega
-                  aparece no Finalizar pedido, com o bairro do cliente já
-                  escolhido, que é onde ela é um valor de verdade e não uma
-                  faixa; no cabeçalho ela custava uma linha e, com bairros
-                  de preços diferentes, ainda podia enganar.
-
-                  A retirada não deixou de existir por isso -- ela continua
-                  inteira no Finalizar pedido. O que saiu foi o selo.
-
-                  De brinde, o cardápio faz uma consulta a menos por
-                  abertura: as áreas de entrega não são mais lidas aqui. */}
-              <InfoDoRestaurante
-                endereco={place || null}
-                pagamento={
-                  [r.pixKey && "Pix", r.acceptsCard && "cartão (crédito ou débito)", r.acceptsCash && "dinheiro"]
-                    .filter(Boolean)
-                    .join(", ")
-                    .replace(/, ([^,]*)$/, " ou $1") || "combine com o restaurante"
-                }
-                instagram={r.instagram}
-                horarios={r.openingHours.map((h) => ({
-                  dia: WEEKDAYS[h.weekday],
-                  texto: h.closed ? "Fechado" : `${h.opensAt} às ${h.closesAt}`,
-                  hoje: h.weekday === today,
-                }))}
-              />
 
               {/* junto do aberto/fechado, que é onde o cliente olha para
                   saber se dá para pedir agora */}
