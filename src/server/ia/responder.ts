@@ -2,6 +2,8 @@ import "server-only";
 
 import Anthropic from "@anthropic-ai/sdk";
 
+import { registrarErro } from "@/server/erros/registrar";
+
 import type { Conhecimento } from "./conhecimento";
 import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from "./pedido";
 
@@ -625,19 +627,30 @@ ${params.conhecimento.fixo}`;
     console.warn("[ia] idas e voltas demais com as ferramentas; a conversa fica para o restaurante");
     return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada);
   } catch (erro) {
-    // do mais específico para o mais geral: o que é passageiro e o que é
-    // configuração errada pedem atitudes diferentes de quem lê o log
+    // Do mais específico para o mais geral: o que é passageiro e o que é
+    // configuração errada pedem atitudes diferentes de quem lê.
+    //
+    // Os cinco passam por `registrarErro`, e este é o caso que mais
+    // pedia por ele: quando a Anthropic recusa, a Lia não dá erro para o
+    // cliente -- ela passa a conversa para o restaurante e cala. Do lado
+    // de fora parece que ninguém atendeu, e nada no painel diz por quê.
+    let motivo: string;
     if (erro instanceof Anthropic.AuthenticationError) {
-      console.error("[ia] chave da Anthropic inválida ou ausente (ANTHROPIC_API_KEY)");
+      motivo = "chave da Anthropic inválida ou ausente (ANTHROPIC_API_KEY)";
     } else if (erro instanceof Anthropic.RateLimitError) {
-      console.error("[ia] limite de uso da Anthropic atingido; tentar mais tarde");
+      motivo = "limite de uso da Anthropic atingido";
     } else if (erro instanceof Anthropic.BadRequestError) {
-      console.error("[ia] pedido recusado pela Anthropic:", erro.message);
+      motivo = `pedido recusado pela Anthropic: ${erro.message}`;
     } else if (erro instanceof Anthropic.APIError) {
-      console.error(`[ia] erro ${erro.status} da Anthropic:`, erro.message);
+      motivo = `erro ${erro.status} da Anthropic: ${erro.message}`;
     } else {
-      console.error("[ia] falha ao chamar a Anthropic:", erro);
+      motivo = `falha ao chamar a Anthropic: ${erro instanceof Error ? erro.message : String(erro)}`;
     }
+    await registrarErro({
+      mensagem: motivo,
+      rota: `ia/${params.conhecimento.slug}`,
+      origem: "ia/anthropic",
+    });
     return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada);
   }
 }

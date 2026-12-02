@@ -1,5 +1,7 @@
 import "server-only";
 
+import { registrarErro } from "@/server/erros/registrar";
+
 // Conversa com a API do Mercado Pago: maquininha Point e Pix.
 //
 // Mora fora do Totem e fora do 100% Delivery porque os dois usam, e nenhum
@@ -86,17 +88,38 @@ async function chamar<T>(
     const dados = texto ? (JSON.parse(texto) as T & { message?: string; error?: string }) : ({} as T);
 
     if (!resposta.ok) {
-      // o corpo inteiro vai para o log da Vercel: a tela do totem mostra uma
-      // frase, mas quem vai atrás do caso precisa do que eles mandaram. O
-      // token fica de fora -- ele nunca está na resposta, só no cabeçalho.
-      console.error("[mercado-pago]", metodo, caminho, resposta.status, texto.slice(0, 600));
+      // O corpo inteiro é registrado: a tela do totem mostra uma frase,
+      // mas quem vai atrás do caso precisa do que eles mandaram. O token
+      // fica de fora -- ele nunca está na resposta, só no cabeçalho.
+      //
+      // O 404 fica de fora do registro: perguntar por uma cobrança que
+      // ainda não existe é rotina do Point, não defeito. Todo o resto
+      // entra, inclusive o 400 -- foi um 400 sem motivo legível que
+      // escondeu o piso de R$ 1,00 da maquininha por dias.
+      if (resposta.status !== 404) {
+        await registrarErro({
+          mensagem: `Mercado Pago recusou (${resposta.status}): ${texto.slice(0, 400)}`,
+          rota: `${metodo} ${caminho}`,
+          origem: "mercado-pago",
+        });
+      }
       return { ok: false, erro: motivo(dados, resposta.status), status: resposta.status };
     }
     return { ok: true, dados };
   } catch (erro) {
+    // Até 01/12/2026 este caminho não deixava rastro nenhum: o cliente
+    // via "não consegui falar com o Mercado Pago" e do nosso lado não
+    // sobrava nem linha de log. Era o pior lugar possível para isso,
+    // porque é o caminho do dinheiro.
     if (erro instanceof Error && erro.name === "AbortError") {
+      await registrarErro({
+        mensagem: "Mercado Pago demorou demais para responder (tempo esgotado)",
+        rota: `${metodo} ${caminho}`,
+        origem: "mercado-pago",
+      });
       return { ok: false, erro: "O Mercado Pago demorou demais para responder." };
     }
+    await registrarErro({ erro, rota: `${metodo} ${caminho}`, origem: "mercado-pago" });
     return { ok: false, erro: "Não consegui falar com o Mercado Pago." };
   } finally {
     clearTimeout(relogio);

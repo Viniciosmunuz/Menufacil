@@ -1,5 +1,7 @@
 import "server-only";
 
+import { registrarErro } from "@/server/erros/registrar";
+
 /**
  * A uazapi, que fala com o WhatsApp por QR code, sem passar pela Meta.
  *
@@ -82,12 +84,21 @@ async function chamar<T>(
       resposta.status === 401 ||
       /disconnected|not connected|desconectad/i.test(texto);
     if (desconectada) {
-      console.error("[uazapi] instância desconectada: o QR precisa ser lido de novo");
+      // Desconectar é o pior dos defeitos silenciosos: a Lia continua de
+      // pé, o painel continua dizendo IA ligada, e nenhuma mensagem sai.
+      // Quem descobre é o cliente que escreveu e não foi respondido.
+      await registrarErro({
+        mensagem: "instância da uazapi desconectada: o QR precisa ser lido de novo",
+        rota: caminho,
+        origem: "uazapi/desconectada",
+      });
       throw new InstanciaDesconectada();
     }
-    console.error(
-      `[uazapi] recusado em ${caminho} (${resposta.status}): ${texto.slice(0, 300)}`,
-    );
+    await registrarErro({
+      mensagem: `uazapi recusou (${resposta.status}): ${texto.slice(0, 300)}`,
+      rota: caminho,
+      origem: "uazapi/recusado",
+    });
     throw new Error(`uazapi recusou (${resposta.status})`);
   }
 

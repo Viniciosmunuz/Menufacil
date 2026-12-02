@@ -2053,3 +2053,54 @@ model Banner {
 
   @@index([restaurantId, sortOrder])
 }
+
+/// Um erro que aconteceu em producao, agrupado pela causa.
+///
+/// Ate 01/12/2026 nada disto existia: quando o sistema quebrava, quem
+/// descobria era o dono do restaurante ligando. Os logs da Vercel tem
+/// tudo, mas so olha quem ja desconfia -- e a desconfianca costuma
+/// chegar depois do cliente perdido.
+///
+/// A linha e por CAUSA, nao por acontecimento: mil pedidos quebrando no
+/// mesmo lugar sao uma linha com `vezes` em mil. Sem isso, um deploy
+/// ruim viraria mil linhas na tabela e mil avisos no celular, e o
+/// barulho faria desligar justamente o que avisa.
+model ErroDoSistema {
+  id String @id @default(cuid())
+
+  /// A impressao digital da causa: a rota mais a mensagem sem os numeros
+  /// e identificadores que mudam a cada vez. E ela que junta os iguais.
+  chave String @unique
+
+  mensagem String
+  /// as primeiras linhas da pilha, cortadas: o bastante para achar o arquivo
+  pilha    String?
+  /// onde aconteceu: "/api/pagamentos/webhook", "/restaurante/papaleguas"
+  rota     String?
+  /// quem registrou: "App Router:route", "ia/anthropic", "uazapi/envio"
+  origem   String
+
+  /// quantas vezes esta mesma causa aconteceu
+  vezes Int @default(1)
+
+  /// O restaurante afetado, quando da para saber.
+  ///
+  /// Nao e relacao de propria: o erro tem de sobreviver ao restaurante
+  /// ser apagado, senao o historico do que deu errado some junto com o
+  /// cliente que foi embora.
+  restaurantId String?
+
+  primeiraEm DateTime  @default(now())
+  ultimaEm   DateTime  @default(now())
+  /// Quando o celular foi avisado desta causa pela ultima vez.
+  ///
+  /// E o freio: a mesma causa nao avisa de novo antes da janela de
+  /// silencio (ver `registrarErro`). O numero continua subindo em
+  /// `vezes`; o que nao se repete e o apito.
+  avisadoEm  DateTime?
+  /// Marcado como resolvido pela tela do admin: sai da lista. Se a causa
+  /// acontecer outra vez, volta sozinho -- e volta a avisar.
+  resolvido  Boolean   @default(false)
+
+  @@index([resolvido, ultimaEm])
+}

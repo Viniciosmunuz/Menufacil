@@ -225,3 +225,43 @@ export async function avisarPessoas(
   const saidas = await Promise.all(aparelhos.map((a) => entregar(a, payload)));
   return saidas.filter(Boolean).length;
 }
+
+/**
+ * O sistema quebrou: avisa os aparelhos DO ADMIN, não os do restaurante.
+ *
+ * O dono do restaurante não pode receber isto. Ele não tem o que fazer
+ * com "falha ao chamar a Anthropic", e um aviso que ele não pode resolver
+ * só serve para ele perder confiança no sistema. Quem conserta é quem
+ * recebe.
+ *
+ * Os aparelhos são achados pelo papel do usuário (ADMIN), e não por
+ * restaurante: o celular do admin está cadastrado sob o restaurante em
+ * que ele entrou pelo painel, e esse restaurante não tem nada a ver com
+ * onde o erro aconteceu.
+ *
+ * **O jeito é diferente de propósito.** O mesmo celular recebe pedido do
+ * Papaléguas e erro do sistema; com a mesma cara e a mesma vibração, às
+ * sete da noite os dois seriam a mesma coisa no bolso.
+ */
+export async function avisarAdminDeErro(params: { mensagem: string; rota: string | null; vezes: number }) {
+  if (!pushLigado()) return 0;
+  const aparelhos = await db.pushDevice.findMany({
+    where: { user: { role: "ADMIN" } },
+    select: { id: true, endpoint: true, p256dh: true, auth: true, failures: true },
+  });
+  if (aparelhos.length === 0) return 0;
+
+  configurar();
+  const payload = JSON.stringify({
+    titulo: params.vezes > 1 ? `Erro no sistema · ${params.vezes}×` : "Erro no sistema",
+    // a mensagem crua, cortada: é o que diz se vale levantar da cadeira agora
+    corpo: `${params.rota ? `${params.rota} · ` : ""}${params.mensagem}`.slice(0, 160),
+    // uma etiqueta só para erro: um erro novo substitui o aviso do
+    // anterior em vez de empilhar quinze avisos na tela de bloqueio
+    tag: "erro-do-sistema",
+    estilo: "erro" as const,
+    url: "/admin/erros",
+  });
+  const saidas = await Promise.all(aparelhos.map((a) => entregar(a, payload)));
+  return saidas.filter(Boolean).length;
+}
