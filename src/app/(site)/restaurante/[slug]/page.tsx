@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { Bike, Eye, ShoppingBag } from "lucide-react";
+import { Eye } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -13,11 +13,10 @@ import { InfoDoRestaurante } from "@/components/site/info-do-restaurante";
 import { RestaurantMenu } from "@/components/site/restaurant-menu";
 import { cn } from "@/lib/cn";
 import { enquadramentoDaCapa } from "@/lib/enquadrar-capa";
-import { formatCents } from "@/lib/format";
 import { soRetirada } from "@/lib/opening-hours";
 import { WEEKDAYS, localClock, openStatusLabel } from "@/lib/opening-hours";
 import { SHARE_LOGO_SIZE, appUrl } from "@/lib/site";
-import { areasDeEntrega, getPublicRestaurant, maisPedidos, maisVendidos } from "@/server/public/restaurants";
+import { getPublicRestaurant, maisPedidos, maisVendidos } from "@/server/public/restaurants";
 import { lockedStore } from "@/server/public/store";
 
 export async function generateMetadata({ params }: PageProps<"/restaurante/[slug]">): Promise<Metadata> {
@@ -38,20 +37,6 @@ export async function generateMetadata({ params }: PageProps<"/restaurante/[slug
   };
 }
 
-/**
- * Uma informação da casa (tempo, entrega, retirada, mínimo): ícone e texto,
- * sem contorno. Com a bolinha em volta parecia botão, e não é -- o contorno
- * fica só para o que se toca, as bolinhas de endereço e horários.
- */
-function Chip({ icon: Icon, children }: { icon: typeof Bike; children: React.ReactNode }) {
-  return (
-    <span className="inline-flex h-7 shrink-0 items-center gap-1 text-[0.8rem] font-semibold text-ink/80">
-      <Icon className="size-3.5 text-brand" aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
-
 export default async function RestaurantPage({ params, searchParams }: PageProps<"/restaurante/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
@@ -59,32 +44,6 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
   if (!data) notFound();
   const { restaurant: r, isPreview, open } = data;
 
-  // Com bairros cadastrados a taxa deixa de ser uma só: aqui, antes de o
-  // cliente dizer onde mora, o honesto é anunciar a mais barata como
-  // "a partir de".
-  const areas = await areasDeEntrega(r.id);
-
-  /**
-   * O que o selo da entrega diz, em poucas palavras.
-   *
-   * Com bairros cadastrados a taxa deixa de ser uma só. Antes isso
-   * virava "Entrega a partir de R$ 3,00", que é comprido e ainda esconde
-   * o teto: quem mora longe descobria o valor de verdade só no fim do
-   * pedido. Agora vai a faixa inteira -- "Entrega R$ 3,00 a R$ 10,00" --,
-   * que cabe na linha da logo e não esconde nada.
-   *
-   * Com os bairros todos no mesmo preço, as duas pontas são iguais e o
-   * selo volta a ser um valor só.
-   */
-  const taxas = areas.map((a) => a.feeCents);
-  const menorTaxa = taxas.length ? Math.min(...taxas) : r.deliveryFeeCents;
-  const maiorTaxa = taxas.length ? Math.max(...taxas) : r.deliveryFeeCents;
-  const taxaAnunciada =
-    menorTaxa === 0 && maiorTaxa === 0
-      ? "Grátis"
-      : menorTaxa === maiorTaxa
-        ? formatCents(menorTaxa)
-        : `${formatCents(menorTaxa)} a ${formatCents(maiorTaxa)}`;
   // o selo "Mais pedido" dos pratos que mais saíram no mês
   const campeoes = await maisPedidos(r.id);
   // a seção "Mais pedidos": o sistema escolhe pelas vendas do mês, e os
@@ -221,7 +180,23 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                 sumia: é o rosto da casa, e o cliente reconhece o lugar por
                 ela antes de ler o nome. */}
             <div className="relative -mt-10 px-4 lg:-mt-12 lg:px-6">
-              <div className="flex items-end justify-between gap-3">
+              {/* O NOME AO LADO DA LOGO, e não embaixo.
+
+                  Pedido dele em 01/12/2026, com uma referência na mão: a
+                  logo e o nome formam um bloco só, que é como se lê o
+                  letreiro de uma casa -- o desenho e o nome juntos. Antes
+                  o nome caía numa linha própria e a logo dividia a sua com
+                  os selos, então o rosto da casa ficava ao lado de "R$
+                  3,00" e o nome, sozinho, parecia legenda da foto.
+
+                  Não custa altura: são as mesmas duas linhas de antes, com
+                  o conteúdo trocado de lugar.
+
+                  `items-end` para o nome pousar na base da logo, e nome
+                  comprido quebra em duas linhas em vez de ser cortado --
+                  nome de restaurante cortado no meio é o único jeito de
+                  essa linha dar errado. */}
+              <div className="flex items-end gap-3">
                 <span className="relative grid size-20 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-bg bg-surface-3 shadow-lg lg:size-24">
                   {r.logoUrl ? (
                     <Image src={r.logoUrl} alt={`Logo de ${r.name}`} fill sizes="96px" className="object-cover" />
@@ -229,37 +204,39 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                     <LogoIcon className="h-11" />
                   )}
                 </span>
-                {/* A entrega e as bolinhas na mesma linha da logo.
+                {/* Duas linhas no máximo, e aí ele para de crescer.
 
-                    Era uma linha própria, abaixo do nome, enquanto aqui
-                    sobrava um vão branco do tamanho dela ao lado da
-                    logo. Juntando, o cardápio sobe uma linha inteira --
-                    e na primeira tela de celular isso é um prato a mais
-                    à mostra. */}
-                <span className="mb-1 flex min-w-0 flex-1 items-center justify-end gap-2">
+                    O nome está alinhado pela base da logo, então um nome
+                    comprido cresce para CIMA -- e para cima é a foto da
+                    capa. Até duas linhas ele fica na beirada, que o
+                    degradê já clareia; da terceira em diante entraria no
+                    meio da foto, e texto escuro sobre foto escura não se
+                    lê. Nome que precise de três linhas passa dos 40
+                    caracteres, o que nenhum restaurante nosso tem. */}
+                <h1 className="mb-1 line-clamp-2 min-w-0 flex-1 text-xl leading-tight font-extrabold tracking-tight sm:text-4xl">
+                  {r.name}
+                </h1>
+              </div>
+
+              {/* A linha de baixo, onde a referência põe o pedido mínimo:
+                  agora só as duas bolinhas de sempre, o alfinete do
+                  endereço e o relógio dos horários.
+
+                  O cabeçalho ficou sem selo nenhum. Os quatro saíram um a
+                  um a pedido dele -- tempo e mínimo em 30/11/2026, retirada
+                  e entrega em 02/12/2026 --, e o motivo é o mesmo nos
+                  quatro: nenhum deles decide nada aqui. A taxa de entrega
+                  aparece no Finalizar pedido, com o bairro do cliente já
+                  escolhido, que é onde ela é um valor de verdade e não uma
+                  faixa; no cabeçalho ela custava uma linha e, com bairros
+                  de preços diferentes, ainda podia enganar.
+
+                  A retirada não deixou de existir por isso -- ela continua
+                  inteira no Finalizar pedido. O que saiu foi o selo.
+
+                  De brinde, o cardápio faz uma consulta a menos por
+                  abertura: as áreas de entrega não são mais lidas aqui. */}
               <InfoDoRestaurante
-                naLinha
-                selos={
-                  <>
-                    {/* Só a motinha com o valor, e a retirada. O tempo
-                        de entrega e o pedido mínimo saíram em
-                        30/11/2026, a pedido dele: nesta linha agora
-                        cabe o essencial, e o resto está a um toque nas
-                        bolinhas do lado. */}
-                    {r.deliveryEnabled && !entregaPausada && (
-                      <Chip icon={Bike}>
-                        {/* Só a motinha e o valor: a palavra "Entrega"
-                            é o que o desenho da moto já diz, e numa
-                            linha disputada ela custava espaço sem
-                            acrescentar nada. Fica para quem ouve a
-                            tela, que não vê o ícone. */}
-                        <span className="sr-only">Entrega </span>
-                        {taxaAnunciada}
-                      </Chip>
-                    )}
-                    {r.pickupEnabled && <Chip icon={ShoppingBag}>Retirada</Chip>}
-                  </>
-                }
                 endereco={place || null}
                 pagamento={
                   [r.pixKey && "Pix", r.acceptsCard && "cartão (crédito ou débito)", r.acceptsCash && "dinheiro"]
@@ -274,10 +251,6 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   hoje: h.weekday === today,
                 }))}
               />
-                </span>
-              </div>
-
-              <h1 className="mt-1.5 text-xl leading-tight font-extrabold tracking-tight sm:text-4xl">{r.name}</h1>
 
               {/* junto do aberto/fechado, que é onde o cliente olha para
                   saber se dá para pedir agora */}

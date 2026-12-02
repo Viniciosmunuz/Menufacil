@@ -5,39 +5,31 @@ import { useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/cn";
 
-// Endereço e horários, como duas bolinhas na fileira de "Entrega" e
-// "Retirada".
+// Endereço e horários, como duas bolinhas abaixo do nome do restaurante.
 //
 // Antes era uma barra inteira, "Endereço, horários e pagamento", que
 // ocupava uma linha do topo do cardápio para uma coisa que pouca gente
-// abre. As bolinhas cabem na fileira que já existe: o alfinete abre o
-// endereço (com a forma de pagamento junto) e o relógio abre os horários.
-// Uma de cada vez, logo abaixo da fileira.
+// abre. As bolinhas custam quase nada: o alfinete abre o endereço (com a
+// forma de pagamento junto) e o relógio abre os horários. Uma de cada
+// vez, logo abaixo delas.
+//
+// Esta linha já teve selos à esquerda das bolinhas -- tempo de entrega,
+// taxa, pedido mínimo, retirada. Saíram todos entre 30/11 e 02/12/2026, a
+// pedido dele, e com eles saiu o prop `selos`: sobraram as duas bolinhas,
+// à direita.
 
 type Painel = "endereco" | "horarios" | null;
 
 export function InfoDoRestaurante({
-  selos,
   endereco,
   pagamento,
   instagram,
   horarios,
-  naLinha = false,
 }: {
-  /** os selos que já estavam na fileira: tempo, entrega, retirada, mínimo */
-  selos: ReactNode;
   endereco: string | null;
   pagamento: string;
   instagram: string | null;
   horarios: { dia: string; texto: string; hoje: boolean }[];
-  /**
-   * Encaixada na linha da logo, e não ocupando a largura toda.
-   *
-   * Solta, ela sangra para as bordas (`-mx-4`) porque é uma faixa
-   * própria. Dentro da linha da logo isso jogaria os selos para debaixo
-   * da logo -- ali ela é um bloco entre outros, e fica no seu espaço.
-   */
-  naLinha?: boolean;
 }) {
   const [aberto, setAberto] = useState<Painel>(null);
   const alternar = (p: Exclude<Painel, null>) => setAberto((atual) => (atual === p ? null : p));
@@ -60,18 +52,13 @@ export function InfoDoRestaurante({
 
   return (
     <>
-      <div
-        className={cn(
-          "flex items-center gap-x-3 gap-y-1 overflow-x-auto pb-1 [scrollbar-width:none] sm:flex-wrap",
-          naLinha ? "justify-end" : "-mx-4 mt-2 px-4 sm:mx-0 sm:px-0",
-        )}
-      >
-        {selos}
-        {/* as bolinhas juntas, no fim da fileira: são as únicas que se tocam */}
-        <span className="ml-auto flex shrink-0 gap-1.5 pl-1">
-          {bolinha("endereco", "Endereço e pagamento", <MapPin aria-hidden="true" />)}
-          {horarios.length > 0 && bolinha("horarios", "Horários", <CalendarClock aria-hidden="true" />)}
-        </span>
+      {/* as duas à direita, sozinhas na linha. Sem os selos, o <span> que
+          as agrupava virou um elemento a mais sem função, e com ele saíram
+          a rolagem lateral e o `flex-wrap`, que existiam para a fileira
+          de selos não estourar a largura no celular. */}
+      <div className="mt-2 flex items-center justify-end gap-1.5 pb-1">
+        {bolinha("endereco", "Endereço e pagamento", <MapPin aria-hidden="true" />)}
+        {horarios.length > 0 && bolinha("horarios", "Horários", <CalendarClock aria-hidden="true" />)}
       </div>
 
       {aberto === "endereco" && (

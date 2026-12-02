@@ -1128,73 +1128,6 @@ export function RestaurantMenu({
 
   const miolo = (
     <>
-      {/* Busca e abas de categoria, grudadas no topo ao rolar.
-          
-          Fundo sólido, não translúcido: o cartão de produto que desliza por
-          baixo aparecia borrado atrás da busca, e o que se via era um
-          cartão cortado no meio com um rastro laranja em cima -- parecia
-          defeito de tela, não efeito. */}
-      {/* o último pedido deste celular, quando ainda não começou outro aqui */}
-      {deNovo && canOrder && !buscando && !mineInCart?.items.length && (
-        /* Uma faixa de uma linha, e não um cartão.
-
-           O cartão de antes tinha título grande, a lista dos itens e um
-           botão de largura inteira embaixo: três alturas para dizer "o
-           de sempre?". No celular ele comia metade da primeira tela e
-           empurrava o cardápio para baixo -- e quem abre o link veio ver
-           comida, não um bloco laranja.
-
-           Agora cabe tudo numa linha: o símbolo que já dizia "de novo",
-           o que foi o pedido com o total junto, e o carrinho à direita
-           no lugar da seta, que diz para onde o toque leva. A faixa
-           inteira é o botão: alvo grande sem ocupar espaço grande. */
-        <section className="mt-4">
-          {trocarCarrinho ? (
-            <div className="flex flex-col gap-2 rounded-card border border-brand/40 bg-brand-soft p-3">
-              <p className="text-sm font-semibold">Seu carrinho tem itens de outro restaurante. Trocar pelo pedido anterior?</p>
-              <div className="flex gap-2">
-                <Button className="flex-1" onClick={() => pedirOutraVez(true)}>
-                  Trocar
-                </Button>
-                <Button variant="secondary" className="flex-1" onClick={() => setTrocarCarrinho(false)}>
-                  Manter o carrinho
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => pedirOutraVez(false)}
-              className="flex w-full items-center gap-3 rounded-card border border-brand/40 bg-brand-soft p-3 text-left transition-colors hover:bg-brand/15"
-            >
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-brand-ink">
-                <RotateCcw className="size-3.5" aria-hidden="true" />
-              </span>
-
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-extrabold">Pedir de novo</span>
-                {/* Os itens e o total na mesma linha, cortada no fim:
-                    quem reconhece o próprio pedido reconhece pelo começo
-                    ("1x Batata frita"), e o preço é o que decide o
-                    toque -- por isso ele vem antes do corte, e não
-                    depois da lista. */}
-                <span className="block truncate text-xs text-muted">
-                  <strong className="font-bold text-ink">{formatCents(deNovo.total)}</strong>
-                  {" · "}
-                  {deNovo.linhas.map((l) => `${l.quantity}x ${l.name}`).join(", ")}
-                  {deNovo.faltaram > 0 &&
-                    ` · ${deNovo.faltaram === 1 ? "1 item esgotou" : `${deNovo.faltaram} itens esgotaram`}`}
-                </span>
-              </span>
-
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-brand-ink">
-                <ShoppingBag className="size-3.5" aria-hidden="true" />
-              </span>
-            </button>
-          )}
-        </section>
-      )}
-
       {/* Os destaques ficam ACIMA da barra de abas, e não abaixo.
           
           A barra é a fronteira: acima dela é o restaurante (capa, logo,
@@ -1217,6 +1150,12 @@ export function RestaurantMenu({
         </section>
       )}
 
+      {/* Busca e abas de categoria, grudadas no topo ao rolar.
+
+          Fundo sólido, não translúcido: o cartão de produto que desliza
+          por baixo aparecia borrado atrás da busca, e o que se via era um
+          cartão cortado no meio com um rastro laranja em cima -- parecia
+          defeito de tela, não efeito. */}
       {/* marca o começo do cardápio, para a busca voltar até aqui */}
       <div ref={topoRef} aria-hidden="true" />
       {/* No site a busca fica fina e mais perto dos selos de entrega e
@@ -1364,6 +1303,78 @@ export function RestaurantMenu({
           </nav>
         )}
       </div>
+
+      {/* O "Pedir de novo" ABAIXO da barra de abas, e não acima.
+
+          Mudou em 01/12/2026, com uma referência que ele mandou. A
+          regra da tela é a barra de abas como fronteira: acima dela é o
+          restaurante (capa, logo, nome, entrega, vitrine), abaixo é o
+          que se pede. "Pedir de novo" é pedido -- um toque e os itens
+          caem no carrinho --, então o lugar dele é abaixo.
+
+          E ele passa a ser a primeira coisa do cardápio, logo antes de
+          "Mais pedidos": quem já pediu aqui encontra o seu de sempre
+          antes de começar a procurar. */}
+      {/* o último pedido deste celular, quando ainda não começou outro aqui */}
+      {deNovo && canOrder && !buscando && !mineInCart?.items.length && (
+        /* Uma faixa de uma linha, e não um cartão.
+
+           O cartão de antes tinha título grande, a lista dos itens e um
+           botão de largura inteira embaixo: três alturas para dizer "o
+           de sempre?". No celular ele comia metade da primeira tela e
+           empurrava o cardápio para baixo -- e quem abre o link veio ver
+           comida, não um bloco laranja.
+
+           Agora cabe tudo numa linha: o símbolo que já dizia "de novo",
+           o que foi o pedido com o total junto, e o carrinho à direita
+           no lugar da seta, que diz para onde o toque leva. A faixa
+           inteira é o botão: alvo grande sem ocupar espaço grande. */
+        <section className="mt-4">
+          {trocarCarrinho ? (
+            <div className="flex flex-col gap-2 rounded-card border border-brand/40 bg-brand-soft p-3">
+              <p className="text-sm font-semibold">Seu carrinho tem itens de outro restaurante. Trocar pelo pedido anterior?</p>
+              <div className="flex gap-2">
+                <Button className="flex-1" onClick={() => pedirOutraVez(true)}>
+                  Trocar
+                </Button>
+                <Button variant="secondary" className="flex-1" onClick={() => setTrocarCarrinho(false)}>
+                  Manter o carrinho
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => pedirOutraVez(false)}
+              className="flex w-full items-center gap-3 rounded-card border border-brand/40 bg-brand-soft p-3 text-left transition-colors hover:bg-brand/15"
+            >
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-brand-ink">
+                <RotateCcw className="size-3.5" aria-hidden="true" />
+              </span>
+
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-extrabold">Pedir de novo</span>
+                {/* Os itens e o total na mesma linha, cortada no fim:
+                    quem reconhece o próprio pedido reconhece pelo começo
+                    ("1x Batata frita"), e o preço é o que decide o
+                    toque -- por isso ele vem antes do corte, e não
+                    depois da lista. */}
+                <span className="block truncate text-xs text-muted">
+                  <strong className="font-bold text-ink">{formatCents(deNovo.total)}</strong>
+                  {" · "}
+                  {deNovo.linhas.map((l) => `${l.quantity}x ${l.name}`).join(", ")}
+                  {deNovo.faltaram > 0 &&
+                    ` · ${deNovo.faltaram === 1 ? "1 item esgotou" : `${deNovo.faltaram} itens esgotaram`}`}
+                </span>
+              </span>
+
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-brand-ink">
+                <ShoppingBag className="size-3.5" aria-hidden="true" />
+              </span>
+            </button>
+          )}
+        </section>
+      )}
 
       {avisoDeFechado && closedMessage && (
         <p className="mt-4 rounded-card border border-line bg-surface-2 px-4 py-3 text-sm font-semibold text-muted">
