@@ -37,6 +37,8 @@ import { telefoneDoSite, variantes } from "./telefone";
 
 /** quanto tempo o resumo vale para o cliente dizer "sim" */
 export const RASCUNHO_VALE_MIN = 30;
+/** janela em que um pedido igual, do mesmo número, é o mesmo pedido */
+const PEDIDO_GEMEO_MIN = 10;
 /** até quando um pedido é "o pedido de hoje" para a IA procurar */
 const JANELA_DE_BUSCA_H = 12;
 
@@ -422,6 +424,48 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
       "O cliente ainda não respondeu ao resumo. Mande o resumo e espere ele confirmar." +
         " Não chame conferir_pedido de novo enquanto espera: o pedido não mudou, e conferir à toa só adia a resposta dele.",
     );
+
+  /**
+   * O mesmo pedido, criado duas vezes.
+   *
+   * A trava de baixo cuida de dois "sim" chegando juntos: quem apaga o
+   * rascunho segue, o outro para. Mas ela não cobre o caminho mais longo,
+   * que foi o que aconteceu com a Letícia em 02/12/2026 -- pedidos #19 e
+   * #20, os dois de R$ 37,00, às 22:47, com vinte segundos entre eles.
+   *
+   * Criado o pedido, o rascunho morre. Se depois disso a IA chamar
+   * `conferir_pedido` de novo -- porque o cliente escreveu mais alguma
+   * coisa e ela achou que precisava reconferir --, nasce um rascunho novo,
+   * a mensagem seguinte do cliente conta como o "sim", e o pedido inteiro
+   * é criado outra vez. Duas comandas iguais na cozinha e duas cobranças
+   * para o cliente.
+   *
+   * O irmão gêmeo é o mesmo número, o mesmo total e menos de dez minutos:
+   * nessa janela não existe quem queira dois pedidos idênticos por acaso.
+   * Quem quiser mesmo pede a uma pessoa, e a mensagem de erro diz isso.
+   *
+   * Antes de apagar o rascunho, e não depois: recusado aqui, o rascunho
+   * continua de pé e a conversa pode seguir.
+   */
+  if (ctx.telefone) {
+    const gemeo = await db.order.findFirst({
+      where: {
+        restaurantId: ctx.restaurantId,
+        customerWhatsapp: { in: variantes(ctx.telefone) },
+        totalCents: rascunho.totalCents,
+        createdAt: { gte: new Date(Date.now() - PEDIDO_GEMEO_MIN * 60_000) },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { number: true },
+    });
+    if (gemeo)
+      return erro(
+        `Este pedido JÁ FOI CRIADO: é o #${gemeo.number}, com o mesmo total, há poucos minutos. NÃO crie de novo.` +
+          " Se o cliente estiver perguntando do pedido, fale do #" +
+          gemeo.number +
+          ". Se ele quiser mesmo um segundo pedido igual, chame uma pessoa do restaurante para fazer.",
+      );
+  }
 
   // Apagar antes de criar é o que impede dois "sim" seguidos de virarem
   // dois pedidos na cozinha: só quem apagou segue.
