@@ -1,4 +1,4 @@
-import { LayoutDashboard, MessageSquareText, ReceiptText, Sparkles, Store, TriangleAlert } from "lucide-react";
+import { CreditCard, LayoutDashboard, MessageSquareText, ReceiptText, Sparkles, Store, TriangleAlert } from "lucide-react";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { requireAdmin } from "@/server/auth/dal";
 
@@ -17,6 +17,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         { href: "/admin/contatos", label: "Contatos", icon: <MessageSquareText /> },
         // o que a IA dos restaurantes já gastou na Anthropic
         { href: "/admin/anthropic", label: "Anthropic", icon: <Sparkles /> },
+        // o que a plataforma paga para ficar de pe, e quando vence
+        { href: "/admin/assinaturas", label: "Assinaturas", icon: <CreditCard /> },
         // o que quebrou em producao; o alarme e o celular, esta e a oficina
         { href: "/admin/erros", label: "Erros", icon: <TriangleAlert /> },
       ]}

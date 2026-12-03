@@ -7,9 +7,11 @@ import { StatCard } from "@/components/panel/stat-card";
 import { WeekChart } from "@/components/panel/week-chart";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/cn";
 import { db } from "@/lib/db";
 import { formatCents, formatMinutos, formatWhen, startOfDaysAgo } from "@/lib/format";
 import { restaurantStatusLabel, restaurantStatusTone } from "@/lib/labels";
+import { assinaturasAVencer, quandoVence } from "@/server/assinaturas";
 import { requireAdmin } from "@/server/auth/dal";
 import { competenciaDe, receitaPrevista, situacaoDaCobranca } from "@/lib/cobranca";
 import { atrasosDaPlataforma, hojeContraOntem, semanaDePedidos, temposPorRestaurante, variacao } from "@/server/stats";
@@ -26,7 +28,7 @@ export default async function AdminOverviewPage() {
   await requireAdmin();
   const mes = startOfDaysAgo(30);
 
-  const [dia, semana, tempos, active, inSetup, openLeads, attention, ranking, ativos, comPlano] = await Promise.all([
+  const [dia, semana, tempos, active, inSetup, openLeads, attention, ranking, ativos, comPlano, contas] = await Promise.all([
     hojeContraOntem(),
     semanaDePedidos(),
     // um por restaurante: a média da plataforma não diz em qual casa ligar
@@ -80,6 +82,9 @@ export default async function AdminOverviewPage() {
         payments: { where: { competencia: competenciaDe() }, take: 1, select: { amountCents: true, paidAt: true } },
       },
     }),
+    // o que a plataforma paga e esta perto de vencer: esquecer uma destas
+    // derruba o MenuFacil inteiro, nao uma tela
+    assinaturasAVencer(),
   ]);
 
   // o atraso se mede contra a régua de cada casa, que só existe depois
@@ -241,6 +246,42 @@ export default async function AdminOverviewPage() {
         </section>
       )}
 
+      {/* O outro lado da cobranca: o que a plataforma paga para ficar de pe.
+          Aparece aqui porque esta e a tela que ele abre todo dia -- a de
+          Assinaturas so se abre quando ja lembrou. */}
+      {contas.length > 0 && (
+        <section>
+          <SectionTitle description="Contas da plataforma. Sem elas, o MenuFácil para para todos.">
+            Assinaturas vencendo
+          </SectionTitle>
+          <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">
+            {contas.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href="/admin/assinaturas"
+                  className={cn(
+                    "flex items-center justify-between gap-3 rounded-card border px-4 py-3",
+                    c.dias < 0
+                      ? "border-danger/30 bg-danger/5 hover:border-danger/50"
+                      : "border-warning/30 bg-warning/5 hover:border-warning/50",
+                  )}
+                >
+                  <span className="min-w-0">
+                    <span className="block truncate font-bold">{c.nome}</span>
+                    <span className={cn("block text-sm", c.dias < 0 ? "text-danger" : "text-warning")}>
+                      {quandoVence(c.dias)}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="font-extrabold tabular-nums">{formatCents(c.valorCents)}</span>
+                    <ChevronRight className="size-4 text-muted" aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <WeekChart dias={semana} titulo="Pedidos e vendas" descricao="Últimos sete dias, somando todos os restaurantes." />
 
       <TemposPorRestaurante lista={tempos} />

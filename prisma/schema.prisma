@@ -2113,3 +2113,36 @@ model ErroDoSistema {
 
   @@index([resolvido, ultimaEm])
 }
+
+/// As assinaturas que a plataforma paga para funcionar.
+///
+/// Vercel, uazapi, dominio, Anthropic: cada uma vence sozinha, num dia
+/// diferente, no cartao de uma conta diferente. Esquecer uma delas nao
+/// derruba uma tela -- derruba o MenuFacil inteiro para todos os
+/// restaurantes ao mesmo tempo, e so se descobre pelo cliente ligando.
+///
+/// Fica so no admin. O dono de restaurante nunca ve nada disto: e custo
+/// da plataforma, nao dele.
+model Assinatura {
+  id   String @id @default(cuid())
+  /// "Vercel", "uazapi", "menufacildelivery.com.br"
+  nome String
+  /// o que e, onde se paga, em que conta: o que o eu de daqui a seis meses
+  /// vai querer saber antes de mexer
+  nota String?
+
+  /// quanto se paga por ciclo, em centavos
+  valorCents Int
+  /// de quantos em quantos dias vence (30 = mensal, 365 = anual)
+  cicloDias  Int @default(30)
+
+  /// o proximo vencimento; e por ele que o aviso aparece
+  venceEm DateTime
+  /// desligada: fica na lista, sem cobrar nem avisar
+  ativa   Boolean @default(true)
+
+  criadaEm     DateTime @default(now())
+  atualizadaEm DateTime @updatedAt
+
+  @@index([ativa, venceEm])
+}
