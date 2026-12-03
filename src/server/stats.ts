@@ -1,5 +1,7 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
+
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus, OrderType, PaymentMethod } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
@@ -492,7 +494,7 @@ export type TemposDeUmRestaurante = {
  * Fica de fora quem não tem pedido concluído suficiente para medir: uma
  * linha de travessões não diz nada e só faz a lista parecer quebrada.
  */
-export async function temposPorRestaurante(desde: Date): Promise<TemposDeUmRestaurante[]> {
+async function medirCadaRestaurante(desde: Date): Promise<TemposDeUmRestaurante[]> {
   const restaurantes = await db.restaurant.findMany({
     where: { status: "ACTIVE" },
     select: { id: true, name: true },
@@ -509,6 +511,32 @@ export async function temposPorRestaurante(desde: Date): Promise<TemposDeUmResta
       // o mais demorado primeiro: é a linha que pede uma ligação
       .sort((a, b) => (b.tempos.total?.minutos ?? 0) - (a.tempos.total?.minutos ?? 0))
   );
+}
+
+/** por quanto tempo a régua medida continua valendo */
+const REGUA_VALE_SEG = 300;
+
+/**
+ * A régua de cada casa, guardada por alguns minutos.
+ *
+ * Esta é a consulta mais cara do painel do admin: uma por restaurante no
+ * ar, cada uma puxando até `TETO_DA_REGUA` pedidos **com os eventos de
+ * status em anexo** -- e ela roda em toda abertura da visão geral, que é a
+ * tela que mais se abre no dia. O custo cresce com o número de
+ * restaurantes, não com o de pedidos.
+ *
+ * Guardar não atrasa decisão nenhuma: uma mediana de trinta dias não se
+ * mexe em cinco minutos. O atraso de **agora** continua medido ao vivo em
+ * `atrasosDaPlataforma`, que só usa esta régua para comparar -- o que
+ * envelhece aqui é o "normal", nunca o "agora".
+ */
+export function temposPorRestaurante(desde: Date): Promise<TemposDeUmRestaurante[]> {
+  // A chave leva o dia de `desde`: sem ele, a régua de hoje continuaria
+  // valendo amanhã e a janela de trinta dias nunca andaria.
+  const dia = desde.toISOString().slice(0, 10);
+  return unstable_cache(() => medirCadaRestaurante(desde), ["tempos-por-restaurante", dia], {
+    revalidate: REGUA_VALE_SEG,
+  })();
 }
 
 export type DiaDoMes = { key: string; pedidos: number; centavos: number };

@@ -64,7 +64,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Pedidos" description="Todos os pedidos da plataforma. Toque em um pedido para ver os detalhes, editar ou excluir." />
+      <PageHeader title="Pedidos" />
 
       <form className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto]">
         <Select name="restaurante" defaultValue={restaurantId ?? ""} aria-label="Restaurante">

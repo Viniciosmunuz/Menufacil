@@ -77,3 +77,19 @@ export const orderStatusTone: Record<OrderStatus, "info" | "success" | "warning"
   COMPLETED: "neutral",
   CANCELED: "danger",
 };
+
+/**
+ * De quanto em quanto tempo uma assinatura da plataforma se repete.
+ *
+ * Mora aqui, e não no formulário, porque as duas pontas precisam dela: o
+ * formulário monta o seletor e a lista traduz o número em palavra. E a
+ * lista é um Server Component -- se a constante morasse no arquivo
+ * `"use client"` do formulário, ela chegaria ao servidor como referência
+ * de cliente em vez de array, e o `.find` quebraria a tela inteira.
+ */
+export const CICLOS = [
+  { dias: 30, nome: "Mensal" },
+  { dias: 90, nome: "Trimestral" },
+  { dias: 180, nome: "Semestral" },
+  { dias: 365, nome: "Anual" },
+];

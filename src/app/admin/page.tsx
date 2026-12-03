@@ -28,7 +28,7 @@ export default async function AdminOverviewPage() {
   await requireAdmin();
   const mes = startOfDaysAgo(30);
 
-  const [dia, semana, tempos, active, inSetup, openLeads, attention, ranking, ativos, comPlano, contas] = await Promise.all([
+  const [dia, semana, tempos, active, inSetup, openLeads, attention, ranking, ativos, comPlano, contas, erros] = await Promise.all([
     hojeContraOntem(),
     semanaDePedidos(),
     // um por restaurante: a média da plataforma não diz em qual casa ligar
@@ -85,6 +85,8 @@ export default async function AdminOverviewPage() {
     // o que a plataforma paga e esta perto de vencer: esquecer uma destas
     // derruba o MenuFacil inteiro, nao uma tela
     assinaturasAVencer(),
+    // o que quebrou e ainda nao foi consertado: um count, no mesmo lote
+    db.erroDoSistema.count({ where: { resolvido: false } }),
   ]);
 
   // o atraso se mede contra a régua de cada casa, que só existe depois
@@ -127,6 +129,26 @@ export default async function AdminOverviewPage() {
           ninguém lê duas vezes, empurrando o primeiro número para baixo. O
           botão de novo restaurante foi junto: ele já mora na aba
           Restaurantes, que é onde se procura por ele. */}
+      {/* Em cima de tudo, inclusive da venda de hoje.
+
+          O celular apita quando o erro acontece, mas o apito se perde:
+          fica atrás de outra notificação, ou chega enquanto ele dirige.
+          Esta é a primeira tela que ele abre, e até agora ela não dizia
+          uma palavra sobre produção quebrada -- só a aba Erros dizia, e só
+          para quem foi até lá. */}
+      {erros > 0 && (
+        <Link
+          href="/admin/erros"
+          className="flex items-center gap-3 rounded-card border border-danger/40 bg-danger/5 px-4 py-3 hover:border-danger/60"
+        >
+          <TriangleAlert className="size-5 shrink-0 text-danger" aria-hidden="true" />
+          <span className="min-w-0 flex-1 font-bold">
+            {erros === 1 ? "1 erro aberto em produção" : `${erros} erros abertos em produção`}
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-danger" aria-hidden="true" />
+        </Link>
+      )}
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatCard
           label="Restaurantes ativos"

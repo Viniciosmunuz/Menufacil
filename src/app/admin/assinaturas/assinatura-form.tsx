@@ -6,15 +6,9 @@ import { Alert } from "@/components/ui/alert";
 import { Field, Input, Select, Textarea } from "@/components/ui/field";
 import { MoneyInput, centsToInput } from "@/components/ui/money-input";
 import { SubmitButton } from "@/components/ui/submit-button";
+import { CICLOS } from "@/lib/labels";
 
 import { salvarAssinatura, type EstadoDoForm } from "./actions";
-
-export const CICLOS = [
-  { dias: 30, nome: "Mensal" },
-  { dias: 90, nome: "Trimestral" },
-  { dias: 180, nome: "Semestral" },
-  { dias: 365, nome: "Anual" },
-];
 
 export type AssinaturaDoForm = {
   id: string;

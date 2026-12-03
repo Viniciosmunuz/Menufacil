@@ -1,4 +1,4 @@
-import { CreditCard, LayoutDashboard, MessageSquareText, ReceiptText, Sparkles, Store, TriangleAlert } from "lucide-react";
+import { CreditCard, LayoutDashboard, MessageSquareText, ReceiptText, Sparkles, Store, Tags, TriangleAlert } from "lucide-react";
 import { PanelShell } from "@/components/panel/panel-shell";
 import { requireAdmin } from "@/server/auth/dal";
 
@@ -15,6 +15,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         { href: "/admin/restaurantes", label: "Restaurantes", icon: <Store /> },
         { href: "/admin/pedidos", label: "Pedidos", icon: <ReceiptText /> },
         { href: "/admin/contatos", label: "Contatos", icon: <MessageSquareText /> },
+        // os filtros da pagina inicial do site; a tela existia sem nenhum
+        // caminho ate ela, so pela URL digitada na mao
+        { href: "/admin/categorias", label: "Categorias", icon: <Tags /> },
         // o que a IA dos restaurantes já gastou na Anthropic
         { href: "/admin/anthropic", label: "Anthropic", icon: <Sparkles /> },
         // o que a plataforma paga para ficar de pe, e quando vence

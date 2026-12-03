@@ -78,7 +78,6 @@ export default async function AdminRestaurantsPage({ searchParams }: PageProps<"
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Restaurantes"
-        description="Cadastre, implante e libere os restaurantes da plataforma."
         actions={
           <Link href="/admin/restaurantes/novo" className={buttonClasses("primary")}>
             <Plus className="size-4" aria-hidden="true" />

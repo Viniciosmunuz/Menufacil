@@ -10,11 +10,12 @@ import { Gaveta } from "@/components/ui/gaveta";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { cn } from "@/lib/cn";
 import { formatCents } from "@/lib/format";
+import { CICLOS } from "@/lib/labels";
 import { requireAdmin } from "@/server/auth/dal";
 import { assinaturas, porMes, quandoVence, type AssinaturaNaTela } from "@/server/assinaturas";
 
 import { alternarAtiva, apagarAssinatura, marcarPaga } from "./actions";
-import { AssinaturaForm, CICLOS } from "./assinatura-form";
+import { AssinaturaForm } from "./assinatura-form";
 
 export const metadata: Metadata = { title: "Assinaturas" };
 

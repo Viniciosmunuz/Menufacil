@@ -19,10 +19,7 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Categorias"
-        description="Os filtros da página inicial (Lanches, Pizzas, Bebidas...). A ordem aqui é a ordem no site."
-      />
+      <PageHeader title="Categorias" />
       <NewCategoryForm />
       {categories.length === 0 ? (
         <EmptyState icon={<Tags />} title="Nenhuma categoria ainda">

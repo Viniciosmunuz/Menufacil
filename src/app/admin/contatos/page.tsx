@@ -40,7 +40,7 @@ export default async function AdminLeadsPage({ searchParams }: PageProps<"/admin
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Contatos" description="Restaurantes que pediram para entrar na plataforma pelo site." />
+      <PageHeader title="Contatos" />
 
       <nav className="flex flex-wrap items-center gap-2" aria-label="Filtrar contatos">
         {tabs.map((t) => (

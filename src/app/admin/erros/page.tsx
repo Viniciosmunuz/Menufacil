@@ -65,10 +65,7 @@ export default async function AdminErrosPage({ searchParams }: PageProps<"/admin
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Erros"
-        description="O que quebrou em produção, uma linha por causa. O celular avisa; aqui se conserta."
-      />
+      <PageHeader title="Erros" />
 
       <nav className="flex flex-wrap items-center gap-2" aria-label="Filtrar erros">
         {abas.map((a) => (
