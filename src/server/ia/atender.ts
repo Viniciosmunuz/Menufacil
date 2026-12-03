@@ -11,7 +11,7 @@ import { lerMapa, MARCA_LOCALIZACAO, mapaEmTexto } from "./localizacao";
 import { canalDo, enviarImagem as enviarImagemPeloCanal, enviarTexto as enviarTextoPeloCanal, ondeAchar } from "./canal";
 import { oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
 import { responder, type Turno } from "./responder";
-import { emojiDaCasa, soUmCumprimento, textoDaSaudacao } from "./saudacao";
+import { emojiDaCasa, soUmAgradecimento, soUmCumprimento, textoDaSaudacao } from "./saudacao";
 import { variantes } from "./telefone";
 
 
@@ -763,7 +763,7 @@ export async function atender(evento: MensagemKapso) {
     },
     orderBy: { createdAt: "desc" },
     take: HISTORICO,
-    select: { papel: true, texto: true, createdAt: true },
+    select: { papel: true, texto: true, createdAt: true, automatica: true },
   });
   recentes.reverse();
 
@@ -847,6 +847,65 @@ export async function atender(evento: MensagemKapso) {
     ], true);
     if (mandouSaudacao) console.info("[ia] saudação respondida sem IA");
     return;
+  }
+
+  /**
+   * O "Ok, obrigado" que não precisa de resposta nenhuma.
+   *
+   * O caso que ele viu em 02/12/2026: a cliente mandou "Olá, boa noite",
+   * recebeu a saudação com o link, fez o pedido pelo cardápio, recebeu o
+   * aviso de "pedido confirmado" e respondeu "Ok". A IA pensou -- e pagou
+   * -- para dizer "Por nada! Qualquer coisa é só chamar". Ninguém tinha
+   * perguntado nada, e a Lia não tinha atendido ninguém: as duas falas
+   * dela eram texto pronto.
+   *
+   * As duas condições têm de valer juntas, e é a segunda que dá segurança:
+   * **a última coisa que a IA mandou foi texto pronto.** Se a última fala
+   * dela foi uma pergunta de verdade -- "meia ou inteira?", "posso
+   * confirmar o pedido?" --, um "ok" é resposta, e às vezes é o **sim** que
+   * fecha o pedido. Calar ali custaria o pedido inteiro, que é muito mais
+   * caro que uma chamada do modelo.
+   *
+   * Silêncio, e não um "de nada" pronto: o cliente encerrou a conversa, e
+   * mandar mais uma mensagem depois do ponto final é a Lia querendo a
+   * última palavra. Se ele voltar a falar, ela volta a responder.
+   */
+  const ultimaDaIa = [...recentes].reverse().find((r) => r.papel === "IA");
+  if (ultimaDaIa && conversa.at(-1)?.papel === "cliente" && soUmAgradecimento(texto)) {
+    /**
+     * Duas portas para o silêncio, e a segunda foi aprendida na conversa
+     * do Francinaldo, em 02/12/2026.
+     *
+     * A primeira: **a última fala dela foi texto pronto.** Nada está
+     * pendente, porque modelo preenchido não pergunta nada.
+     *
+     * A segunda: **ela não terminou com pergunta e não há pedido conferido
+     * esperando o "sim".** Lá o pedido #6 já tinha saído para entrega e a
+     * conversa foi "Ok" / "Bom apetite!" / "Obrigado" / "Por nada!" /
+     * "Blz" -- duas chamadas do modelo para dizer nada, e na terceira ela
+     * chamou uma pessoa, porque com pedido fechado o prompt manda chamar.
+     * Um chamado falso no painel, por um "Blz".
+     *
+     * Sem a segunda porta, o silêncio pararia no primeiro "Ok" e o resto
+     * da escada aconteceria igual.
+     *
+     * As duas guardas são o que protege o caso caro: "Posso confirmar o
+     * pedido?" termina em "?", e "ok" ali é o **sim** que fecha o pedido.
+     * Calar valeria o pedido inteiro, que custa muito mais que a chamada
+     * que se quer economizar.
+     */
+    const elaPerguntou = ultimaDaIa.texto.trimEnd().endsWith("?");
+    const esperandoOSim =
+      !ultimaDaIa.automatica &&
+      !elaPerguntou &&
+      (await db.iaRascunho.count({
+        where: { restaurantId, contato, createdAt: { gte: new Date(agora - RASCUNHO_VALE_MIN * 60_000) } },
+      })) > 0;
+
+    if (ultimaDaIa.automatica || (!elaPerguntou && !esperandoOSim)) {
+      console.info("[ia] despedida sem pergunta aberta: não respondeu");
+      return;
+    }
   }
 
   const resposta = await responder({

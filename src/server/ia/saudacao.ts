@@ -55,13 +55,24 @@ const CUMPRIMENTOS = new Set([
   "pf",
 ]);
 
-/** tira acento, emoji e pontuação -- sobra só a palavra */
+/**
+ * Tira acento, emoji e pontuação -- sobra só a palavra.
+ *
+ * E encolhe letra repetida: "obrigadaa", "okk", "oiii", "vlwww" viram
+ * "obrigada", "ok", "oi", "vlw". Quem escreve no WhatsApp estica a vogal
+ * para soar simpático, e em 02/12/2026 um "obrigadaa" da Letícia passou
+ * batido pela lista e fez a Lia chamar uma pessoa à toa.
+ *
+ * Encolher toda repetição é seguro aqui porque nenhuma palavra das duas
+ * listas tem letra dobrada -- não há "carro" nem "assim" entre elas.
+ */
 function limpar(texto: string) {
   return texto
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
     .replace(/[^a-z\s]/g, " ")
+    .replace(/(.)\1+/g, "$1")
     .split(/\s+/)
     .filter(Boolean);
 }
@@ -83,6 +94,107 @@ export function soUmCumprimento(texto: string) {
   if (palavras.length === 0) return bruto.length <= 8;
   if (palavras.length > 6) return false;
   return palavras.every((p) => CUMPRIMENTOS.has(p));
+}
+
+/**
+ * A palavra que, sozinha, encerra a conversa.
+ *
+ * Duas listas e não uma, porque "boa noite" é das duas pontas: abre a
+ * conversa e também fecha ("obrigado, boa noite"). Posta solta numa lista
+ * só, ela fazia um "Bom dia" de chegada passar por despedida -- e a Lia
+ * ficaria muda para quem estava chegando. Então é preciso haver ao menos
+ * uma palavra **daqui** para a frase contar como despedida.
+ */
+const DESPEDIDAS = new Set([
+  "ok",
+  "okay",
+  "oks",
+  "okey",
+  "certo",
+  "ta",
+  "tah",
+  "otimo",
+  "perfeito",
+  "show",
+  "obrigado",
+  "obrigada",
+  "obg",
+  "obgd",
+  "brigado",
+  "brigada",
+  "valeu",
+  "vlw",
+  "vlws",
+  "grato",
+  "grata",
+  "agradecido",
+  "agradecida",
+  "blz",
+  "beleza",
+  "entendi",
+  "combinado",
+  "ate",
+  "tchau",
+  "abraco",
+  "abracos",
+  "bjs",
+  "amem",
+]);
+
+/**
+ * O que pode vir junto sem mudar o sentido.
+ *
+ * Sozinhas não encerram nada: "boa noite" é chegada, "muito" é advérbio
+ * solto, "sim" é resposta. Ao lado de uma despedida, viram enfeite dela.
+ */
+const ACOMPANHA = new Set([
+  "bom",
+  "boa",
+  "dia",
+  "tarde",
+  "noite",
+  "muito",
+  "mesmo",
+  "mais",
+  "logo",
+  "de",
+  "nada",
+  "e",
+  "sim",
+  "isso",
+  "ai",
+  "entao",
+  "pra",
+  "voce",
+  "vc",
+  "gente",
+]);
+
+/**
+ * É só um "ok, obrigado"?
+ *
+ * Vale junto com uma segunda condição, lá no `atender`: a última coisa que
+ * a IA mandou ter sido texto pronto. As duas juntas descrevem a conversa
+ * em que ela nunca atendeu ninguém -- mandou a saudação e os avisos do
+ * pedido feito pelo link -- e o cliente respondeu "Ok". Responder "Por
+ * nada!" ali é uma chamada do modelo paga para dizer nada.
+ *
+ * Sozinha ela não pode decidir: "ok" depois de "posso confirmar o pedido?"
+ * é um **sim**, e calar ali perderia o pedido. Por isso a segunda condição
+ * existe, e por isso ela olha o que a IA disse, não o que o cliente disse.
+ *
+ * O "sim" está na lista porque "sim, obrigado" é despedida; sozinho,
+ * depois de uma pergunta de verdade, ele cai na segunda condição e passa.
+ */
+export function soUmAgradecimento(texto: string) {
+  const bruto = texto.trim();
+  if (!bruto || bruto.length > 40) return false;
+  const palavras = limpar(bruto);
+  // emoji solto e curto (👍, ❤️, 🙏) também encerra
+  if (palavras.length === 0) return bruto.length <= 8;
+  if (palavras.length > 5) return false;
+  // toda palavra conhecida, e ao menos uma que encerre de verdade
+  return palavras.every((p) => DESPEDIDAS.has(p) || ACOMPANHA.has(p)) && palavras.some((p) => DESPEDIDAS.has(p));
 }
 
 /**
