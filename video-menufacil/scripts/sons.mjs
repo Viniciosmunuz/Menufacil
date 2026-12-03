@@ -113,3 +113,33 @@ const RITMO = 0.75;
 }
 
 console.log("sons gerados em public/sons");
+
+// O papel saindo da impressora.
+//
+// O som "impressora" acima é o tranco do mecanismo, linha a linha, e no
+// vídeo de demonstração ele soava como máquina velha batendo. Este é o
+// outro lado da mesma cena: o papel deslizando pela boca -- ruído passado
+// por um filtro fechado, com uma ondulação lenta por cima, que é o que o
+// ouvido entende como folha correndo. Sem batida, sem metal.
+{
+  const DURA = 2.9;
+  let y = 0;
+  let z = 0;
+  grava(
+    "papel",
+    faz(DURA, (t) => {
+      const p = t / DURA;
+      // o filtro abre um fio no meio do caminho: o papel ganha corpo
+      // quando já tem comprimento para fora
+      const corte = 0.05 + Math.sin(p * Math.PI) * 0.05;
+      y += corte * (ruido() - y);
+      z += 0.5 * (y - z); // segundo polo: tira o chiado agudo
+      // a ondulação do papel roçando, e um fade nas duas pontas
+      const roce = 0.75 + Math.sin(t * 17) * 0.25;
+      const env = Math.min(1, p * 12) * Math.min(1, (1 - p) * 7);
+      return z * roce * env * 2.6;
+    }),
+  );
+}
+
+console.log("som do papel gerado");
