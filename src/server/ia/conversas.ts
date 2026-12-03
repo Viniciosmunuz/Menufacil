@@ -55,35 +55,51 @@ const doCardapio = (contato: string) => contato.startsWith("web:");
 
 type Linha = { contato: string; texto: string; papel: Papel; createdAt: Date };
 
+/**
+ * Os contatos em que a IA escreveu pensando, e não por texto pronto.
+ *
+ * Vai junto das outras consultas no mesmo `Promise.all`, então não custa
+ * espera nenhuma: é uma pergunta a mais indo pelo mesmo fio.
+ */
+function ondeAIaTrabalhou(restaurantId: string, desde: Date) {
+  return db.iaMensagem
+    .groupBy({
+      by: ["contato"],
+      where: { restaurantId, createdAt: { gte: desde }, papel: "IA", automatica: false },
+    })
+    .then((linhas) => new Set(linhas.map((l) => l.contato)));
+}
+
+/**
+ * Esta conversa merece estar na lista?
+ *
+ * Duas portas, e as duas precisam existir.
+ *
+ * **A IA trabalhou nela.** Quem manda "oi" recebe a saudação com o link sem
+ * a IA pensar, e quem pede pelo site recebe "pagamento confirmado", "pedido
+ * confirmado" e "saiu para entrega" -- três mensagens de texto pronto, que
+ * sozinhas já passavam do mínimo e punham na lista um cliente com quem a
+ * Lia nunca falou. Nenhuma das duas coisas é atendimento.
+ *
+ * **O cliente falou por último.** Esta é a que não pode faltar: alguém
+ * escreveu e não teve resposta de verdade -- a IA está desligada, o número
+ * está na lista de ignorados, uma pessoa assumiu e largou. É exatamente
+ * quem precisa de atendimento, e some da tela se a regra for só a primeira.
+ */
+const entraNaLista = (l: Linha, trabalhou: Set<string>) => trabalhou.has(l.contato) || l.papel === "CLIENTE";
+
 export async function conversasDaIa(restaurantId: string): Promise<ResumoDeConversa[]> {
   const desde = new Date(Date.now() - DIAS * 24 * 60 * 60 * 1000);
 
   // `DISTINCT ON` em vez de uma consulta por conversa: são até 60 contatos,
   // e 60 idas ao banco -- que está nos Estados Unidos -- seriam segundos de
   // espera numa gaveta que o dono abre de passagem.
-  //
-  // O `EXISTS` é o que separa conversa de recado.
-  //
-  // Quem manda "oi" recebe a saudação com o link sem a IA pensar -- é texto
-  // pronto, e é de longe o caso mais comum. Quem faz um pedido pelo site
-  // recebe "saiu para entrega", que também é texto pronto. Nenhum dos dois
-  // é atendimento, e os dois juntos enchiam a gaveta: o dono abria para ver
-  // com quem a Lia falou e encontrava trinta linhas de ninguém.
-  //
-  // Então a conversa só entra se a IA tiver escrito ao menos uma vez de
-  // verdade. A última mensagem mostrada continua sendo a última de todas,
-  // automática ou não: é o que a pessoa veria abrindo o WhatsApp.
-  const [ultimas, contagens] = await Promise.all([
+  const [ultimas, contagens, trabalhou] = await Promise.all([
     db.$queryRaw<Linha[]>`
       SELECT DISTINCT ON (m."contato")
              m."contato", m."texto", m."papel"::text AS papel, m."createdAt"
       FROM "IaMensagem" m
       WHERE m."restaurantId" = ${restaurantId} AND m."createdAt" >= ${desde}
-        AND EXISTS (
-          SELECT 1 FROM "IaMensagem" r
-          WHERE r."restaurantId" = m."restaurantId" AND r."contato" = m."contato"
-            AND r."createdAt" >= ${desde} AND r."papel"::text = 'IA' AND r."automatica" = false
-        )
       ORDER BY m."contato", m."createdAt" DESC
     `,
     db.iaMensagem.groupBy({
@@ -91,6 +107,7 @@ export async function conversasDaIa(restaurantId: string): Promise<ResumoDeConve
       where: { restaurantId, createdAt: { gte: desde } },
       _count: { _all: true },
     }),
+    ondeAIaTrabalhou(restaurantId, desde),
   ]);
 
   const quantas = new Map(contagens.map((c) => [c.contato, c._count._all]));
@@ -122,6 +139,7 @@ export async function conversasDaIa(restaurantId: string): Promise<ResumoDeConve
   }
 
   return ultimas
+    .filter((l) => entraNaLista(l, trabalhou))
     .map((l) => ({
       contato: l.contato,
       telefone: doCardapio(l.contato) ? "" : l.contato,
@@ -309,7 +327,7 @@ const PRIMEIRO = (e: EstadoDaConversa) => (e === "sem-resposta" ? 0 : 1);
 export async function conversasAtivas(restaurantId: string): Promise<ConversaAtiva[]> {
   const desde = new Date(Date.now() - JANELA_DO_DIA_H * 60 * 60_000);
 
-  const [ultimas, contagens] = await Promise.all([
+  const [ultimas, contagens, trabalhou] = await Promise.all([
     db.$queryRaw<Linha[]>`
       SELECT DISTINCT ON (m."contato")
              m."contato", m."texto", m."papel"::text AS papel, m."createdAt"
@@ -322,12 +340,16 @@ export async function conversasAtivas(restaurantId: string): Promise<ConversaAti
       where: { restaurantId, createdAt: { gte: desde } },
       _count: { _all: true },
     }),
+    ondeAIaTrabalhou(restaurantId, desde),
   ]);
   if (ultimas.length === 0) return [];
 
   const quantas = new Map(contagens.map((c) => [c.contato, c._count._all]));
   const candidatas = ultimas.filter(
-    (l) => !doCardapio(l.contato) && (quantas.get(l.contato) ?? 0) >= MINIMO_DE_MENSAGENS,
+    (l) =>
+      !doCardapio(l.contato) &&
+      (quantas.get(l.contato) ?? 0) >= MINIMO_DE_MENSAGENS &&
+      entraNaLista(l, trabalhou),
   );
   if (candidatas.length === 0) return [];
 
