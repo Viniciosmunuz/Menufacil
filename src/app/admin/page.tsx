@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SectionTitle } from "@/components/panel/page-header";
-import { StatCard } from "@/components/panel/stat-card";
+import { StatGrid } from "@/components/panel/stat-card";
 import { WeekChart } from "@/components/panel/week-chart";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -149,53 +149,53 @@ export default async function AdminOverviewPage() {
         </Link>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard
-          label="Restaurantes ativos"
-          value={active}
-          icon={<Store />}
-          tom="success"
-          href="/admin/restaurantes"
-          hint={`${inSetup} em implantação`}
-        />
-        <StatCard
-          label="Pedidos hoje"
-          value={dia.hoje}
-          icon={<ReceiptText />}
-          tom="info"
-          href="/admin/pedidos"
-          variacao={variacao(dia.hoje, dia.ontem)}
-          hint={`Ontem, até agora: ${dia.ontem}`}
-        />
-        <StatCard
-          label="Vendido hoje"
-          value={formatCents(dia.centavosHoje)}
-          icon={<Wallet />}
-          variacao={variacao(dia.centavosHoje, dia.centavosOntem)}
-          hint="Soma de todos os restaurantes"
-        />
-        <StatCard
-          label="Contatos novos"
-          value={openLeads}
-          icon={<MessageSquareText />}
-          tom="warning"
-          href="/admin/contatos"
-          hint="Restaurantes interessados"
-        />
-        <StatCard
-          label="Mensalidades do mês"
-          value={formatCents(recebido)}
-          icon={<Wallet />}
-          href="/admin/restaurantes"
-          hint={previsto > recebido ? `de ${formatCents(previsto)} previstos` : "tudo recebido"}
-        />
-        {/* no celular completa a linha das mensalidades; no computador ocupa
-            as três colunas que sobravam ao lado delas */}
-        <SuporteCard
-          className="xl:col-span-3"
-          abertos={chamados.map((c) => ({ id: c.id, restaurante: c.restaurant.name, assunto: c.assunto, createdAt: c.createdAt }))}
-        />
-      </div>
+      <StatGrid
+        numeros={[
+          {
+            label: "Restaurantes ativos",
+            value: active,
+            icon: <Store />,
+            tom: "success",
+            href: "/admin/restaurantes",
+            hint: `${inSetup} em implantação`,
+          },
+          {
+            label: "Pedidos hoje",
+            value: dia.hoje,
+            icon: <ReceiptText />,
+            tom: "info",
+            href: "/admin/pedidos",
+            variacao: variacao(dia.hoje, dia.ontem),
+            hint: `Ontem, até agora: ${dia.ontem}`,
+          },
+          {
+            label: "Vendido hoje",
+            value: formatCents(dia.centavosHoje),
+            icon: <Wallet />,
+            variacao: variacao(dia.centavosHoje, dia.centavosOntem),
+          },
+          {
+            label: "Contatos novos",
+            value: openLeads,
+            icon: <MessageSquareText />,
+            tom: "warning",
+            href: "/admin/contatos",
+          },
+          {
+            label: "Mensalidades do mês",
+            value: formatCents(recebido),
+            icon: <Wallet />,
+            href: "/admin/restaurantes",
+            hint: previsto > recebido ? `de ${formatCents(previsto)} previstos` : "tudo recebido",
+          },
+        ]}
+        extra={
+          <SuporteCard
+            className="xl:col-span-3"
+            abertos={chamados.map((c) => ({ id: c.id, restaurante: c.restaurant.name, assunto: c.assunto, createdAt: c.createdAt }))}
+          />
+        }
+      />
 
       {/* Pedido parado em alguma casa.
 
