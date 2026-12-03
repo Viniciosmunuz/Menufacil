@@ -1886,6 +1886,15 @@ model IaMensagem {
   contato      String
   papel        IaPapel
   texto        String
+  /// Saiu de um texto pronto, sem a IA pensar.
+  ///
+  /// A saudacao do "oi", o aviso de que ela nao ouve audio, o "recebi seu
+  /// comprovante" e os avisos de pedido pronto e saiu para entrega sao
+  /// todos modelo preenchido: nao custam nada na conta da Anthropic e nao
+  /// sao atendimento. Na gaveta de conversas do painel, uma conversa que
+  /// so tem destas nunca precisou da IA -- e e justamente a que enchia a
+  /// lista de quem so mandou "oi" e recebeu o link.
+  automatica   Boolean @default(false)
 
   createdAt DateTime @default(now())
 

@@ -36,7 +36,7 @@ import { telefoneDoSite, variantes } from "./telefone";
 //   restaurante, no painel.
 
 /** quanto tempo o resumo vale para o cliente dizer "sim" */
-const RASCUNHO_VALE_MIN = 30;
+export const RASCUNHO_VALE_MIN = 30;
 /** até quando um pedido é "o pedido de hoje" para a IA procurar */
 const JANELA_DE_BUSCA_H = 12;
 

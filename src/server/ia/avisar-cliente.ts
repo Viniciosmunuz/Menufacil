@@ -139,6 +139,9 @@ export async function avisarClienteDoPagamento(orderId: string) {
         contato: daConversa?.contato ?? pedido.customerWhatsapp,
         papel: "IA",
         texto,
+        // texto pronto, sem a IA pensar: não conta como atendimento na
+        // gaveta de conversas do painel
+        automatica: true,
       },
     })
     .catch((erro) => console.error("[ia] falha ao guardar o aviso no histórico:", erro));
@@ -239,7 +242,7 @@ export async function avisarStatusDoPedido(orderId: string, status: OrderStatus)
   });
   if (daConversa) {
     await db.iaMensagem
-      .create({ data: { restaurantId: pedido.restaurantId, contato: daConversa.contato, papel: "IA", texto } })
+      .create({ data: { restaurantId: pedido.restaurantId, contato: daConversa.contato, papel: "IA", texto, automatica: true } })
       .catch((erro) => console.error("[ia] falha ao guardar o aviso no histórico:", erro));
   }
 

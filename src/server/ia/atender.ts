@@ -9,7 +9,7 @@ import { avisarClienteChamou } from "@/server/push/avisos";
 import { conhecimentoDoRestaurante } from "./conhecimento";
 import { lerMapa, MARCA_LOCALIZACAO, mapaEmTexto } from "./localizacao";
 import { canalDo, enviarImagem as enviarImagemPeloCanal, enviarTexto as enviarTextoPeloCanal, ondeAchar } from "./canal";
-import { oQueSabemosDoCliente, pixEmAberto } from "./pedido";
+import { oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
 import { responder, type Turno } from "./responder";
 import { emojiDaCasa, soUmCumprimento, textoDaSaudacao } from "./saudacao";
 import { variantes } from "./telefone";
@@ -56,6 +56,21 @@ const ENTREGUE_RECOMECA_MIN = 2;
 const HUMANO_ASSUMIU_MIN = 30;
 /** teto de respostas da IA por cliente por hora */
 const RESPOSTAS_POR_HORA = 15;
+/**
+ * O mesmo teto, para quem já tem pedido conferido esperando o "sim".
+ *
+ * Quinze respostas é um cliente insistente -- ou um pedido comprido. Quem
+ * responde um campo por mensagem ("Pagamento", depois "Endereço", depois a
+ * rua, depois a referência, depois o bairro) gasta quase as quinze só para
+ * montar o pedido, e aí a trava cai justamente no "sim". Em 02/12/2026 isso
+ * aconteceu: a décima quinta resposta foi "posso confirmar?", e o pedido
+ * inteiro -- R$ 54,00, com endereço e pagamento já anotados -- morreu a uma
+ * mensagem da linha de chegada.
+ *
+ * Com rascunho na mesa a conversa não está em laço: ela está terminando. O
+ * teto sobe, mas não some, porque conta alta continua sendo conta alta.
+ */
+const RESPOSTAS_POR_HORA_FECHANDO = 30;
 /**
  * O mesmo teto para um número da lista de teste.
  *
@@ -517,7 +532,16 @@ export async function atender(evento: MensagemKapso) {
   if (humanoRecente > 0) return;
 
   /** manda pelo canal por onde a conversa chegou e guarda no histórico */
-  const enviar = async (saida: Saida) => {
+  /**
+   * `automatica` diz que o texto saiu pronto, sem a IA pensar.
+   *
+   * Vai para o histórico junto com a mensagem, e é o que a gaveta de
+   * conversas do painel usa para não listar quem só mandou "oi" e recebeu
+   * o link. Marcar na hora de gravar, e não adivinhar depois pelo texto:
+   * a saudação carrega o nome e o link do restaurante, que mudam, e um
+   * ano de histórico antigo deixaria de bater no dia em que mudassem.
+   */
+  const enviar = async (saida: Saida, automatica = false) => {
     if (typeof saida !== "string") {
       // Canal que não manda imagem não é falha: pela Kapso o cliente
       // continua recebendo o código copia e cola do Pix, que resolve
@@ -532,13 +556,13 @@ export async function atender(evento: MensagemKapso) {
         return true;
       }
       if (!foi) return true;
-      await db.iaMensagem.create({ data: { restaurantId, contato, papel: "IA", texto: MARCA_IMAGEM } });
+      await db.iaMensagem.create({ data: { restaurantId, contato, papel: "IA", texto: MARCA_IMAGEM, automatica } });
       return true;
     }
     const texto = saida;
     const foi = await enviarTextoPeloCanal(canal, { telefone, usuario, texto });
     if (!foi) return false;
-    await db.iaMensagem.create({ data: { restaurantId, contato, papel: "IA", texto } });
+    await db.iaMensagem.create({ data: { restaurantId, contato, papel: "IA", texto, automatica } });
     return true;
   };
 
@@ -593,14 +617,36 @@ export async function atender(evento: MensagemKapso) {
     },
   });
   if (respostasNaHora >= teto) {
-    console.warn(`[ia] teto de ${teto} respostas por hora atingido no restaurante ${restaurantId}`);
-    try {
-      await enviar("Vou chamar alguém do restaurante para continuar com você, só um instante! 😊");
-      await passarParaUmaPessoa("muitas mensagens seguidas: a IA passou a conversa");
-    } catch (erro) {
-      console.error("[ia] falha ao avisar que passou para uma pessoa:", erro);
+    /**
+     * Antes de passar para uma pessoa: tem pedido conferido na mesa?
+     *
+     * A consulta só roda aqui dentro, depois de o teto ter batido, que é
+     * raro. Perguntar o rascunho a cada mensagem seria uma ida ao banco
+     * por mensagem, e é esse tipo de pergunta de dez em dez segundos que
+     * já comeu 80% da franquia da Neon em 30/11/2026.
+     *
+     * O prazo é o mesmo que o `criar_pedido` usa para aceitar o "sim":
+     * rascunho vencido não segura mais nada, nem lá nem aqui.
+     */
+    const fechandoPedido =
+      atendente.fazPedidos &&
+      respostasNaHora < RESPOSTAS_POR_HORA_FECHANDO &&
+      (await db.iaRascunho.count({
+        where: { restaurantId, contato, createdAt: { gte: new Date(agora - RASCUNHO_VALE_MIN * 60_000) } },
+      })) > 0;
+
+    if (fechandoPedido) {
+      console.info(`[ia] teto de ${teto} passado: pedido conferido esperando o "sim" no restaurante ${restaurantId}`);
+    } else {
+      console.warn(`[ia] teto de ${teto} respostas por hora atingido no restaurante ${restaurantId}`);
+      try {
+        await enviar("Vou chamar alguém do restaurante para continuar com você, só um instante! 😊", true);
+        await passarParaUmaPessoa("muitas mensagens seguidas: a IA passou a conversa");
+      } catch (erro) {
+        console.error("[ia] falha ao avisar que passou para uma pessoa:", erro);
+      }
+      return;
     }
-    return;
   }
 
   /**
@@ -632,7 +678,7 @@ export async function atender(evento: MensagemKapso) {
   if (!conhecimento || !conhecimento.aberto) return;
 
   /** manda e registra; só se ninguém do restaurante entrou na conversa enquanto isso */
-  const mandar = async (mensagens: Saida[]) => {
+  const mandar = async (mensagens: Saida[], automatica = false) => {
     // Enquanto a IA pensava, alguém do restaurante pode ter respondido pelo
     // celular. Aí a resposta dela chega atrasada e atravessa a pessoa: melhor
     // não mandar.
@@ -650,7 +696,7 @@ export async function atender(evento: MensagemKapso) {
     // e o cliente pode ter escrito de novo enquanto ela pensava: a
     // mensagem dela chegaria atrasada, respondendo o que já ficou para trás
     if (await ultrapassada()) return false;
-    for (const msg of mensagens) if (!(await enviar(msg))) return false;
+    for (const msg of mensagens) if (!(await enviar(msg, automatica))) return false;
     return true;
   };
 
@@ -669,7 +715,7 @@ export async function atender(evento: MensagemKapso) {
           createdAt: { gte: new Date(agora - AVISO_AUDIO_MIN * 60_000) },
         },
       });
-      if (jaPediu === 0) await mandar([SO_TEXTO]);
+      if (jaPediu === 0) await mandar([SO_TEXTO], true);
       return;
     }
 
@@ -698,7 +744,7 @@ export async function atender(evento: MensagemKapso) {
         createdAt: { gte: new Date(agora - 30 * 60_000) },
       },
     });
-    if (jaAvisou === 0) await mandar([aviso]);
+    if (jaAvisou === 0) await mandar([aviso], true);
     return;
   }
 
@@ -798,7 +844,7 @@ export async function atender(evento: MensagemKapso) {
         link: conhecimento.link,
         emoji: emojiDaCasa(conhecimento.fixo),
       }),
-    ]);
+    ], true);
     if (mandouSaudacao) console.info("[ia] saudação respondida sem IA");
     return;
   }

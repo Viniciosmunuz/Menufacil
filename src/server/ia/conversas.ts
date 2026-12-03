@@ -61,12 +61,29 @@ export async function conversasDaIa(restaurantId: string): Promise<ResumoDeConve
   // `DISTINCT ON` em vez de uma consulta por conversa: são até 60 contatos,
   // e 60 idas ao banco -- que está nos Estados Unidos -- seriam segundos de
   // espera numa gaveta que o dono abre de passagem.
+  //
+  // O `EXISTS` é o que separa conversa de recado.
+  //
+  // Quem manda "oi" recebe a saudação com o link sem a IA pensar -- é texto
+  // pronto, e é de longe o caso mais comum. Quem faz um pedido pelo site
+  // recebe "saiu para entrega", que também é texto pronto. Nenhum dos dois
+  // é atendimento, e os dois juntos enchiam a gaveta: o dono abria para ver
+  // com quem a Lia falou e encontrava trinta linhas de ninguém.
+  //
+  // Então a conversa só entra se a IA tiver escrito ao menos uma vez de
+  // verdade. A última mensagem mostrada continua sendo a última de todas,
+  // automática ou não: é o que a pessoa veria abrindo o WhatsApp.
   const [ultimas, contagens] = await Promise.all([
     db.$queryRaw<Linha[]>`
       SELECT DISTINCT ON (m."contato")
              m."contato", m."texto", m."papel"::text AS papel, m."createdAt"
       FROM "IaMensagem" m
       WHERE m."restaurantId" = ${restaurantId} AND m."createdAt" >= ${desde}
+        AND EXISTS (
+          SELECT 1 FROM "IaMensagem" r
+          WHERE r."restaurantId" = m."restaurantId" AND r."contato" = m."contato"
+            AND r."createdAt" >= ${desde} AND r."papel"::text = 'IA' AND r."automatica" = false
+        )
       ORDER BY m."contato", m."createdAt" DESC
     `,
     db.iaMensagem.groupBy({
