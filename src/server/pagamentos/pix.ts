@@ -4,6 +4,7 @@ import { nomeNoBrCode } from "@/lib/brcode";
 import { db } from "@/lib/db";
 import { appUrl } from "@/lib/site";
 import { avisarClienteDoPagamento } from "@/server/ia/avisar-cliente";
+import { MINUTOS_DO_PIX, podeReaproveitar } from "@/lib/pix-validade";
 import { criarPix, situacaoDoPagamento, verPagamento } from "@/server/mercado-pago/api";
 
 import { anotarErro, credenciaisDePagamento } from "./conta";
@@ -19,9 +20,6 @@ import { anotarErro, credenciaisDePagamento } from "./conta";
 // aberto a tela do Pix ou por ter dito que pagou. Só a resposta do Mercado
 // Pago, com o valor conferido, vira PAGO.
 
-/** quanto tempo o QR vale; é o mesmo do /v1/payments do módulo do Mercado Pago */
-const MINUTOS_DO_QR = 10;
-
 export type PixDoPedido = {
   copiaECola: string;
   qrBase64: string | null;
@@ -35,21 +33,6 @@ function referencia(orderId: string) {
   return `mf-${orderId}-${Date.now().toString(36)}`;
 }
 
-const aindaVale = (venceEm: Date | null | undefined) => !!venceEm && venceEm.getTime() - Date.now() > 30_000;
-
-/**
- * O QR do pedido.
- *
- * A página do cliente chama isto a cada desenho, e ela se redesenha de
- * poucos em poucos segundos. Por isso o padrão é **não** criar cobrança
- * nova: enquanto existir um QR guardado, ele é devolvido como está, válido
- * ou vencido. Vencido, quem decide gerar outro é a pessoa, no botão.
- *
- * Sem essa trava, uma aba esquecida aberta criava uma cobrança de verdade
- * na conta do restaurante a cada dez minutos, para sempre.
- *
- * "renovar" é o caminho do botão: aí sim nasce um QR novo.
- */
 /**
  * Guarda o nome que o banco do cliente mostra na hora de pagar.
  *
@@ -69,6 +52,14 @@ async function guardarNomeDoRecebedor(restaurantId: string, atual: string | null
   await db.restaurant.update({ where: { id: restaurantId }, data: { mpHolderName: nome }, select: { id: true } });
 }
 
+/**
+ * O QR do pedido.
+ *
+ * Sem `renovar`, devolve o que está guardado, válido ou vencido: a página
+ * do cliente chama isto a cada desenho. Com `renovar` -- o botão da tela e
+ * a Lia quando o cliente diz que não foi --, gera outro. A regra toda, e o
+ * porquê, estão em `podeReaproveitar`.
+ */
 export async function pixDoPedido(
   orderId: string,
   { renovar = false }: { renovar?: boolean } = {},
@@ -91,7 +82,9 @@ export async function pixDoPedido(
   if (pagamento.status === "CONFIRMED") return { ok: false, erro: "Este pedido já está pago." };
   // já existe QR e ninguém pediu outro: devolve esse, mesmo vencido. A tela
   // mostra a contagem zerada e o botão de gerar outro
-  if (pagamento.pixQrCode && (renovar ? aindaVale(pagamento.pixExpiresAt) : true)) {
+  // quem decide reaproveitar ou gerar outro é o `podeReaproveitar`, em
+  // @/lib/pix-validade -- é lá que está a regra e o porquê dela
+  if (pagamento.pixQrCode && podeReaproveitar(pagamento.pixExpiresAt, renovar)) {
     await guardarNomeDoRecebedor(pedido.restaurantId, pedido.restaurant.mpHolderName, pagamento.pixQrCode);
     return {
       ok: true,
@@ -131,7 +124,7 @@ export async function pixDoPedido(
     return { ok: false, erro: "Não consegui gerar o Pix agora. Tente de novo em instantes." };
   }
 
-  const venceEm = new Date(Date.now() + MINUTOS_DO_QR * 60 * 1000);
+  const venceEm = new Date(Date.now() + MINUTOS_DO_PIX * 60 * 1000);
   await db.payment.update({
     where: { id: pagamento.id },
     data: {

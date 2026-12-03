@@ -106,7 +106,7 @@ export async function desistirDoPedido(formData: FormData) {
       const contas = await credenciaisDePagamento(pedido.restaurantId);
       if (contas) await cancelarPagamento(contas.accessToken, pedido.payment.mpPaymentId);
     } catch {
-      // o QR vence em dez minutos de qualquer jeito
+      // o QR vence sozinho de qualquer jeito (ver MINUTOS_DO_PIX)
     }
   }
 

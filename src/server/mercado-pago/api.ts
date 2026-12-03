@@ -1,5 +1,6 @@
 import "server-only";
 
+import { MINUTOS_DO_PIX } from "@/lib/pix-validade";
 import { registrarErro } from "@/server/erros/registrar";
 
 // Conversa com a API do Mercado Pago: maquininha Point e Pix.
@@ -348,9 +349,6 @@ export type PixCriado = {
     };
   };
 };
-
-/** quanto tempo o QR fica de pé antes de o cliente ter de começar de novo */
-const MINUTOS_DO_PIX = 10;
 
 export function criarPix(params: {
   accessToken: string;
