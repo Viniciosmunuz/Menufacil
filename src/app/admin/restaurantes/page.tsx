@@ -20,7 +20,19 @@ export default async function AdminRestaurantsPage({ searchParams }: PageProps<"
   await requireAdmin();
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
-  const status = isRestaurantStatus(sp.status) ? sp.status : null;
+  // A lista abre nos ativos, e nao em todos.
+  //
+  // "Todos" juntava os que estao no ar com rascunho, desativado e
+  // bloqueado -- e quem administra abre esta tela para olhar quem esta
+  // vendendo, nao o historico. O resto continua a um toque na faixa de
+  // cima.
+  //
+  // Por isso a URL limpa significa ACTIVE, e ver todos pede uma palavra
+  // explicita: sem ela, nao haveria como sair do padrao.
+  const TODOS = "todos";
+  const status = sp.status === TODOS ? null : isRestaurantStatus(sp.status) ? sp.status : "ACTIVE";
+  /** o que preservar na URL para nao perder a aba ao buscar; vazio no padrao */
+  const abaNaUrl = status === "ACTIVE" ? null : (status ?? TODOS);
   // volta da exclusão: o nome vem na URL só para o aviso desta tela
   const excluido = typeof sp.excluido === "string" ? sp.excluido.slice(0, 80) : null;
 
@@ -63,15 +75,24 @@ export default async function AdminRestaurantsPage({ searchParams }: PageProps<"
 
   const tabHref = (s: string | null) => {
     const params = new URLSearchParams();
-    if (s) params.set("status", s);
+    const valor = s === "ACTIVE" ? null : (s ?? TODOS);
+    if (valor) params.set("status", valor);
     if (q) params.set("q", q);
     const qs = params.toString();
     return `/admin/restaurantes${qs ? `?${qs}` : ""}`;
   };
 
+  // Ativo na frente, porque e onde a tela abre: no celular a faixa rola
+  // de lado, e a aba seleciona da precisa estar visivel sem arrastar.
+  // "Todos" vem logo atras, como a saida para o resto.
   const tabs = [
+    { key: "ACTIVE", label: restaurantStatusLabel.ACTIVE, count: countBy.ACTIVE ?? 0 },
     { key: null, label: "Todos", count: total },
-    ...RESTAURANT_STATUSES.map((s) => ({ key: s, label: restaurantStatusLabel[s], count: countBy[s] ?? 0 })),
+    ...RESTAURANT_STATUSES.filter((s) => s !== "ACTIVE").map((s) => ({
+      key: s,
+      label: restaurantStatusLabel[s],
+      count: countBy[s] ?? 0,
+    })),
   ];
 
   return (
@@ -89,7 +110,7 @@ export default async function AdminRestaurantsPage({ searchParams }: PageProps<"
       {excluido && <Alert tone="success">{excluido} foi excluído. O histórico do que ele foi fica registrado.</Alert>}
 
       <form className="relative" role="search">
-        {status && <input type="hidden" name="status" value={status} />}
+        {abaNaUrl && <input type="hidden" name="status" value={abaNaUrl} />}
         <Search className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden="true" />
         <Input
           name="q"

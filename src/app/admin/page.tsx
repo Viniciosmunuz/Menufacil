@@ -155,7 +155,7 @@ export default async function AdminOverviewPage() {
           value={active}
           icon={<Store />}
           tom="success"
-          href="/admin/restaurantes?status=ACTIVE"
+          href="/admin/restaurantes"
           hint={`${inSetup} em implantação`}
         />
         <StatCard
