@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AvisosDaIa } from "@/components/panel/avisos-da-ia";
+import { AvisoDoSuporte } from "@/components/panel/aviso-do-suporte";
 import { AvisosDeMensagem } from "@/components/panel/avisos-de-mensagem";
 import { BotaoImprimir } from "@/components/panel/botao-imprimir";
 import { OrderActions } from "@/components/panel/order-actions";
@@ -29,6 +30,7 @@ import { isOpenNow, minutosAteAbrir } from "@/lib/opening-hours";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
 import { naoLidasPorPedido, recadosEsperando } from "@/server/chat/chat";
+import { falasNaoLidas } from "@/server/suporte/conversa";
 import { chamadosEsperando, conversasAtivas } from "@/server/ia/conversas";
 import { algumComputadorAcordado, listDevices } from "@/server/print/devices";
 import { contarPagamentosSemPedido } from "@/server/totem/pagos";
@@ -94,7 +96,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
   // tela dele, com o mapa das mesas.
   const where = { restaurantId: restaurant.id, origin: { not: "SALAO" as const }, ...(statuses ? { status: { in: [...statuses] } } : {}) };
 
-  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, conversasDoBalcao, printFacilLigado, ultimos, expediente] = await Promise.all([
+  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, recadoDoSuporte, conversasDoBalcao, printFacilLigado, ultimos, expediente] = await Promise.all([
     db.order.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, select: orderSummarySelect }),
     db.order.count({ where }),
     db.order.groupBy({ by: ["status"], where: { restaurantId: restaurant.id, origin: { not: "SALAO" } }, _count: { _all: true } }),
@@ -135,6 +137,10 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
     // para qualquer restaurante com a IA ligada -- a conversa dela
     // acontece no WhatsApp, fora do 100% Delivery
     restaurant.iaEnabled ? chamadosEsperando(restaurant.id) : Promise.resolve([]),
+    // O que o MenuFácil escreveu e o dono ainda não leu. Vale para quem
+    // manda no restaurante: recado da plataforma é assunto de dono --
+    // mensalidade, mudança, defeito --, não de quem está na chapa.
+    papel !== "STAFF" ? falasNaoLidas(restaurant.id) : Promise.resolve(null),
     // Só para o dono: o número da Lia é o pessoal dele, e quem está no
     // balcão não tem o que ver nas conversas que chegam ali. É a mesma
     // regra que a aba da IA já segue.
@@ -249,6 +255,10 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
               chamados={chamados.map((c) => ({ ...c, desde: c.quando.toISOString() }))}
             />
             <AvisosDeMensagem mensagens={recados} base={base} />
+            <AvisoDoSuporte
+              recado={recadoDoSuporte && { chave: recadoDoSuporte.chave, texto: recadoDoSuporte.texto, quantas: recadoDoSuporte.quantas }}
+              href={`/painel/${restaurant.id}/suporte`}
+            />
           </>
         }
         avisos={

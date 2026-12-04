@@ -1654,14 +1654,44 @@ model SupportTicket {
   assunto   String
   mensagem  String
 
+  /// quem abriu: o dono pedindo ajuda, ou o MenuFacil puxando assunto
+  abertoPeloSuporte Boolean @default(false)
+
   status     SupportStatus @default(ABERTO)
   createdAt  DateTime      @default(now())
   resolvedAt DateTime?
 
-  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  restaurant Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  respostas  SupportMessage[]
 
   @@index([status, createdAt])
   @@index([restaurantId, createdAt])
+}
+
+/// Uma fala dentro do chamado, depois da primeira.
+///
+/// A primeira fala vive no proprio chamado (mensagem), que e como ele
+/// nasceu e como os antigos continuam guardados. Daqui para a frente cada
+/// resposta e uma linha, dos dois lados: o chamado virou conversa.
+model SupportMessage {
+  id       String @id @default(cuid())
+  ticketId String
+
+  autor SupportAutor
+  texto String
+
+  /// quando o outro lado leu; nulo e o que faz o aviso aparecer no painel
+  lidoEm    DateTime?
+  createdAt DateTime  @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@index([ticketId, createdAt])
+}
+
+enum SupportAutor {
+  DONO
+  MENUFACIL
 }
 
 enum SupportStatus {

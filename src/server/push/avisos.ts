@@ -165,6 +165,17 @@ export async function avisarClienteChamou(params: { restaurantId: string; quem: 
   });
 }
 
+/** o MenuFácil escreveu no chamado: o dono precisa saber sem estar com a tela aberta */
+export async function avisarRecadoDoMenuFacil(params: { restaurantId: string; texto: string }) {
+  return enviarParaORestaurante(params.restaurantId, {
+    titulo: "💬 Recado do Menu Fácil",
+    corpo: params.texto.slice(0, 120),
+    // uma tag só: dois recados seguidos não empilham dois avisos no celular
+    tag: "suporte",
+    url: `/painel/${params.restaurantId}/suporte`,
+  });
+}
+
 /** o dono apertou "testar": mesmo caminho de um pedido de verdade */
 export async function avisarTeste(restaurantId: string) {
   return enviarParaORestaurante(restaurantId, {
