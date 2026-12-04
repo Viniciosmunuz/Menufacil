@@ -54,14 +54,22 @@ import { variantes } from "./telefone";
 const ENTREGUE_RECOMECA_MIN = 2;
 /** depois que um humano responde, a IA espera este tempo antes de voltar */
 const HUMANO_ASSUMIU_MIN = 30;
-/** teto de respostas da IA por cliente por hora */
-const RESPOSTAS_POR_HORA = 15;
+/**
+ * Teto de respostas da IA por cliente por hora.
+ *
+ * Eram 15, desde que ela nasceu, e 15 apertava: em 03/12/2026 a conversa
+ * da Adrielen montou o pedido #11 inteiro pelo WhatsApp e chegou ao fim
+ * da hora com o teto estourado. Conta só o que o modelo escreveu -- aviso
+ * automático está fora --, então vinte são vinte respostas pensadas, que
+ * já é uma conversa longa de verdade.
+ */
+const RESPOSTAS_POR_HORA = 20;
 /**
  * O mesmo teto, para quem já tem pedido conferido esperando o "sim".
  *
- * Quinze respostas é um cliente insistente -- ou um pedido comprido. Quem
+ * O teto comum é um cliente insistente -- ou um pedido comprido. Quem
  * responde um campo por mensagem ("Pagamento", depois "Endereço", depois a
- * rua, depois a referência, depois o bairro) gasta quase as quinze só para
+ * rua, depois a referência, depois o bairro) gasta quase todas elas só para
  * montar o pedido, e aí a trava cai justamente no "sim". Em 02/12/2026 isso
  * aconteceu: a décima quinta resposta foi "posso confirmar?", e o pedido
  * inteiro -- R$ 54,00, com endereço e pagamento já anotados -- morreu a uma
@@ -74,8 +82,8 @@ const RESPOSTAS_POR_HORA_FECHANDO = 30;
 /**
  * O mesmo teto para um número da lista de teste.
  *
- * Quinze mensagens é uma conversa de cliente; num teste de meia hora,
- * acaba antes do meio. Mas sem teto nenhum uma conversa em laço rodaria
+ * O teto comum dá uma conversa de cliente; num teste de meia hora, acaba
+ * antes do meio. Mas sem teto nenhum uma conversa em laço rodaria
  * para sempre, e quem paga a conta é o dono -- então é mais folga, não
  * passe livre.
  */
@@ -621,7 +629,7 @@ export async function atender(evento: MensagemKapso) {
   // gente da chapa, e isso nunca se faz por uma mensagem que, com teto
   // ou sem teto, não ia ser respondida: a foto do comprovante e o
   // "obrigada" do fim. Em 03/12/2026 a Adrielen fechou o pedido #11 pela
-  // conversa -- 27 turnos, as 15 respostas da hora gastas --, pagou, e
+  // conversa -- 27 turnos, as respostas da hora gastas --, pagou, e
   // mandou a foto do comprovante. A foto bateu no teto e o restaurante
   // foi chamado para uma conversa que já tinha acabado.
   const teto = eTeste ? RESPOSTAS_POR_HORA_TESTE : RESPOSTAS_POR_HORA;
