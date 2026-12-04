@@ -600,6 +600,15 @@ export async function atender(evento: MensagemKapso) {
     }).catch((erro) => console.error("[ia] falha ao avisar o dono:", erro));
   };
 
+  /**
+   * Mídia, ou qualquer coisa que não seja texto escrito.
+   *
+   * Calculado aqui porque o teto, logo abaixo, precisa saber: quem manda
+   * uma foto não está esperando a IA responder, e o bloco de mídia lá
+   * embaixo já sabe o que fazer com ela.
+   */
+  const ehMidia = !ehLocalizacao && (m.type !== "text" || !texto);
+
   // O teto de respostas para um cliente só.
   //
   // Existe contra conversa em laço e conta alta, e continua existindo. O
@@ -607,16 +616,43 @@ export async function atender(evento: MensagemKapso) {
   // emudecia, e nem o cliente nem o dono ficavam sabendo. Agora ela avisa
   // que vai chamar alguém, e chama -- que é o que uma pessoa cansada
   // faria, em vez de desligar o telefone na cara.
+  //
+  // **Mas só por mensagem que pede resposta.** Chamar alguém é tirar
+  // gente da chapa, e isso nunca se faz por uma mensagem que, com teto
+  // ou sem teto, não ia ser respondida: a foto do comprovante e o
+  // "obrigada" do fim. Em 03/12/2026 a Adrielen fechou o pedido #11 pela
+  // conversa -- 27 turnos, as 15 respostas da hora gastas --, pagou, e
+  // mandou a foto do comprovante. A foto bateu no teto e o restaurante
+  // foi chamado para uma conversa que já tinha acabado.
   const teto = eTeste ? RESPOSTAS_POR_HORA_TESTE : RESPOSTAS_POR_HORA;
   const respostasNaHora = await db.iaMensagem.count({
     where: {
       restaurantId,
       contato,
       papel: "IA",
+      // Só o que o modelo escreveu pensando.
+      //
+      // Aviso automático não é resposta: "pagamento confirmado", "pedido
+      // em preparo", "saiu para entrega", a boas-vindas, o recado de que
+      // ela não ouve áudio. Nenhum deles custa uma chamada do modelo nem
+      // tem como entrar em laço -- cada um já sai uma vez só, pela sua
+      // própria trava -- e contá-los era gastar o teto com o que o teto
+      // não existe para conter. Quem recebia mais avisos era justamente
+      // quem tinha pedido: no #11 da Adrielen, em 03/12/2026, três
+      // avisos do pedido entraram na conta das 15.
+      automatica: false,
       createdAt: { gte: new Date(agora - 60 * 60_000) },
     },
   });
-  if (respostasNaHora >= teto) {
+  if (respostasNaHora >= teto && !ehMidia) {
+    // Despedida depois do teto não vira chamado nem resposta: quem
+    // agradece encerrou, e gastar uma chamada do modelo para dizer "por
+    // nada" é justamente o que o teto existe para evitar.
+    if (soUmAgradecimento(texto)) {
+      console.info(`[ia] teto de ${teto} atingido numa despedida: nada a responder`);
+      return;
+    }
+
     /**
      * Antes de passar para uma pessoa: tem pedido conferido na mesa?
      *
@@ -700,7 +736,7 @@ export async function atender(evento: MensagemKapso) {
     return true;
   };
 
-  if (!ehLocalizacao && (m.type !== "text" || !texto)) {
+  if (ehMidia) {
     // Áudio: ela diz que não ouve, e pede por escrito.
     //
     // Vale mesmo quando ela só tira dúvidas (sem anotar pedido): quem

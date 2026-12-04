@@ -317,13 +317,7 @@ export async function POST(req: NextRequest) {
     message: {
       id: chave,
       // o atender distingue texto de mídia por este campo
-      type:
-        ehLocalizacao ||
-        tipo === "conversation" ||
-        tipo === "extendedtextmessage" ||
-        tipo === "text"
-          ? "text"
-          : tipo,
+      type: ehLocalizacao ? "text" : tipoDoAtender(tipo),
       from: telefone,
       // O pin vira o mesmo link que o cliente teria colado se tivesse
       // compartilhado do Google Maps. Assim os dois jeitos de mandar o
@@ -384,6 +378,23 @@ export async function POST(req: NextRequest) {
  */
 export async function GET() {
   return NextResponse.json({ ok: true, webhook: "uazapi" });
+}
+
+/**
+ * O nome que a uazapi dá ao tipo, traduzido para o que o `atender()` fala.
+ *
+ * Ela escreve "imageMessage" e "documentMessage"; lá dentro a comparação
+ * é com "image" e "document", e nunca casava. O efeito era mudo e difícil
+ * de ver: a foto do comprovante entrava como tipo desconhecido, o aviso
+ * de "recebi seu comprovante" nunca saía, e a mensagem seguia para o
+ * caminho comum. Em 03/12/2026 foi assim que uma foto bateu no teto de
+ * respostas e chamou o restaurante para uma conversa já encerrada.
+ */
+function tipoDoAtender(tipo: string) {
+  if (tipo === "conversation" || tipo === "extendedtextmessage" || tipo === "text") return "text";
+  if (tipo === "imagemessage" || tipo === "image") return "image";
+  if (tipo === "documentmessage" || tipo === "document") return "document";
+  return tipo;
 }
 
 /** os tipos que a uazapi usa para mensagem de voz */
