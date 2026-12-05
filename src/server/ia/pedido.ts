@@ -509,7 +509,21 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
     };
   }
   const pix = await instrucoesDoPix(ctx, pedido.id);
-  return { ...pix, texto: `${base} Diga o número ao cliente. ${pix.texto}` };
+  // **No Pix, o restaurante ainda não recebeu nada.**
+  //
+  // Em 04/12/2026 a Andreza recebeu "Pedido #8 criado, e o restaurante já
+  // recebeu 😊" na mesma mensagem que trazia o QR Code. As duas coisas não
+  // cabem juntas: o pedido pago antes fica parado esperando o dinheiro, e
+  // quem lê que já recebeu entende que a comida está sendo feita enquanto
+  // ele ainda procura o aplicativo do banco. Aqui ela diz o número e o que
+  // vem depois do pagamento.
+  return {
+    ...pix,
+    texto:
+      `${base} Diga o número ao cliente. NÃO diga que o restaurante já recebeu nem que o pedido está confirmado:` +
+      ` ele só vai para a cozinha quando o Pix cair. Diga que, assim que o pagamento cair, o pedido começa a ser preparado e você avisa. ` +
+      pix.texto,
+  };
 }
 
 /** o Pix de um pedido: o do Mercado Pago no 100% Delivery, a chave do restaurante nos outros */
