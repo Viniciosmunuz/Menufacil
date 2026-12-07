@@ -212,7 +212,20 @@ const Vivo: React.FC<{ children: React.ReactNode; dura: number }> = ({ children,
   return <AbsoluteFill style={{ scale: String(v) }}>{children}</AbsoluteFill>;
 };
 
-/** o celular com a tela de verdade do cardápio */
+/**
+ * O celular da capa.
+ *
+ * A medida é a de um aparelho de verdade -- 1170x2532, a mesma da foto
+ * que entra nele --, porque a caixa larga e baixa que estava aqui antes
+ * não parecia celular nenhum. Moldura, cantos e a ilha do topo vêm do
+ * `Aparelho` do outro vídeo; a foto não traz a ilha, e sem ela a tela
+ * vira um retângulo qualquer.
+ */
+const TELA = { largura: 440, altura: 952 } as const;
+
+/** a foto é 1170 de largura: dentro da tela ela fica nesta altura */
+const ALTURA_DA_FOTO = (4500 * TELA.largura) / 1170;
+
 const Celular: React.FC<{ em: number }> = ({ em }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -223,7 +236,7 @@ const Celular: React.FC<{ em: number }> = ({ em }) => {
     easing: SUAVE,
   });
   // escorre devagar: aparelho parado é print, não anúncio
-  const y = interpolate(t, [em, em + 7.5], [0, 420], {
+  const y = interpolate(t, [em, em + 7.5], [0, ALTURA_DA_FOTO - TELA.altura], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -231,21 +244,42 @@ const Celular: React.FC<{ em: number }> = ({ em }) => {
   return (
     <div
       style={{
-        width: 560,
-        height: 700,
-        padding: 13,
+        position: "relative",
+        width: TELA.largura + 24,
+        height: TELA.altura + 24,
+        padding: 12,
         borderRadius: 60,
         background: "linear-gradient(160deg, #ffffff, #e6dbca)",
         boxShadow: "0 60px 110px -40px rgba(0,0,0,0.5)",
         opacity: v,
         translate: `0px ${(1 - v) * 90}px`,
-        overflow: "hidden",
       }}
     >
-      <div style={{ position: "relative", width: "100%", height: "100%", borderRadius: 48, overflow: "hidden", background: COR.bg }}>
+      <div
+        style={{
+          position: "relative",
+          width: TELA.largura,
+          height: TELA.altura,
+          borderRadius: 48,
+          overflow: "hidden",
+          background: COR.bg,
+        }}
+      >
         <Img
           src={staticFile("telas/cardapio-longo.png")}
-          style={{ position: "absolute", left: 0, top: 0, width: 534, display: "block", translate: `0px ${-y}px` }}
+          style={{ position: "absolute", left: 0, top: 0, width: TELA.largura, display: "block", translate: `0px ${-y}px` }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: 14,
+            translate: "-50% 0",
+            width: 108,
+            height: 28,
+            borderRadius: 999,
+            background: "#000",
+          }}
         />
       </div>
     </div>
@@ -274,7 +308,7 @@ const Capa: React.FC<{ dura: number }> = ({ dura }) => (
     <AbsoluteFill style={{ padding: "150px 70px 280px", alignItems: "center", justifyContent: "center" }}>
       <Img src={staticFile("logo-menufacil.svg")} style={{ height: 60, filter: "brightness(0) invert(1)" }} />
       <div style={{ marginTop: 48 }}>
-        <Recado linhas={["O DELIVERY", "DO SEU RESTAURANTE,", "DE PONTA A PONTA."]} tamanho={84} cor="#fff" />
+        <Recado linhas={["O DELIVERY", "DO SEU RESTAURANTE,", "DE PONTA A PONTA."]} tamanho={76} cor="#fff" />
       </div>
       <div style={{ marginTop: 52 }}>
         <Celular em={0.6} />
