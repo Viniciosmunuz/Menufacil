@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -55,6 +55,24 @@ function emGrupos(items: NavItem[]) {
   return grupos;
 }
 
+/**
+ * O item clicado se acende na hora, antes de a tela nova chegar.
+ *
+ * Uma tela do painel leva de meio a um segundo para vir do servidor, e
+ * até aqui nada no menu dizia que o clique pegou. No navegador a aba
+ * girando dava esse recado; dentro do Menu Fácil PC, que não tem aba,
+ * o menu ficava mudo e o clique parecia perdido.
+ *
+ * É o mesmo véu laranja do item ativo, posto por baixo do ícone e do
+ * nome (daí o `isolate` e o `-z-10`): quem toca vê a marca sair do
+ * lugar antigo e chegar no novo, sem nada rodando nem piscando.
+ */
+function AvisoDeEspera({ className }: { className?: string }) {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return <span aria-hidden="true" className={cn("pointer-events-none absolute inset-0 -z-10 bg-brand-soft", className)} />;
+}
+
 function isActive(pathname: string, item: NavItem) {
   return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
@@ -89,7 +107,7 @@ export function SidebarNav({ items, compacto = false }: { items: NavItem[]; comp
                 aria-current={active ? "page" : undefined}
                 title={compacto ? item.label : undefined}
                 className={cn(
-                  "relative flex h-11 shrink-0 items-center rounded-control transition-colors duration-200 [&_svg]:size-5 [&_svg]:shrink-0",
+                  "relative isolate flex h-11 shrink-0 items-center rounded-control transition-colors duration-200 [&_svg]:size-5 [&_svg]:shrink-0",
                   compacto ? "justify-center px-0" : "gap-3.5 px-3.5 text-[0.95rem] leading-none",
                   active
                     ? // o item da tela em que se está: fundo laranja bem suave,
@@ -101,6 +119,7 @@ export function SidebarNav({ items, compacto = false }: { items: NavItem[]; comp
                       "font-medium text-muted hover:bg-surface-2 [&_svg]:text-brand",
                 )}
               >
+                <AvisoDeEspera className="rounded-control" />
                 {item.icon}
                 {compacto ? <span className="sr-only">{item.label}</span> : <span className="truncate">{item.label}</span>}
               </Link>
@@ -128,12 +147,13 @@ export function TabsNav({ items }: { items: NavItem[] }) {
             href={item.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold [&_svg]:size-4",
+              "relative isolate flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold [&_svg]:size-4",
               active
                 ? "border-brand bg-brand-soft text-brand"
                 : "border-line bg-surface text-muted [&_svg]:text-brand",
             )}
           >
+            <AvisoDeEspera className="rounded-full" />
             {item.icon}
             {item.label}
           </Link>
