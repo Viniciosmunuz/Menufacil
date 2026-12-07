@@ -51,7 +51,7 @@ import { QrPix } from "./qr-pix";
  * bairros dele; o resto é inventado.
  */
 
-export const DURACAO_PERDIDO = 37;
+export const DURACAO_PERDIDO = 38.5;
 
 const SUAVE = Easing.bezier(0.16, 1, 0.3, 1);
 
@@ -67,9 +67,9 @@ const T = {
   /** o cliente montando o pedido no cardápio */
   cardapio: 15.2,
   /** a comanda no painel */
-  painel: 25.6,
+  painel: 26.2,
   /** o fecho com o endereço do site */
-  cta: 33.0,
+  cta: 33.6,
 } as const;
 
 /**
@@ -85,20 +85,20 @@ const T = {
  * mudo -- os tempos abaixo são a estimativa da fala, e viram a medida
  * real quando o áudio existir.
  */
-const TEM_VOZ = false;
+const TEM_VOZ = true;
 
 /** o texto da locução, frase por frase, e quando cada uma entra */
 export const NARRACAO: { t: number; texto: string }[] = [
-  { t: 0.35, texto: "O pedido chega assim: no meio da conversa." },
+  { t: 0.4, texto: "O pedido chega assim: no meio da conversa." },
   { t: 3.6, texto: "Um pedaço aqui, outro lá embaixo." },
   { t: 6.8, texto: "O item numa mensagem. A observação em outra. O endereço em outra." },
   { t: 11.9, texto: "E é você quem junta tudo, com a cozinha cheia." },
   { t: 15.6, texto: "No Menu Fácil, quem monta o pedido é o cliente." },
   { t: 19.0, texto: "Ele escolhe o prato, escreve a observação e põe o endereço." },
-  { t: 23.3, texto: "E paga no Pix ali mesmo, sem sair do cardápio." },
-  { t: 26.2, texto: "O pedido chega inteiro, num lugar só." },
-  { t: 29.2, texto: "Item, observação, endereço e a taxa do bairro já somada." },
-  { t: 33.4, texto: "Quer ver funcionando? menufacildelivery ponto com ponto br." },
+  { t: 23.0, texto: "E paga no Pix ali mesmo, sem sair do cardápio." },
+  { t: 26.6, texto: "O pedido chega inteiro, num lugar só." },
+  { t: 29.4, texto: "Item, observação, endereço e a taxa do bairro já somada." },
+  { t: 34.0, texto: "Quer ver funcionando? menufacildelivery ponto com ponto br." },
 ];
 
 /**
@@ -137,9 +137,9 @@ const FALAS: Fala[] = [
   { de: "loja", t: 1.7, hora: "19:38", texto: "Boa noite! Tamo sim 😊" },
   { de: "cliente", t: 2.3, hora: "19:39", texto: "manda o cardápio?" },
   { de: "loja", t: 2.9, hora: "19:39", texto: "Já te mando!" },
-  { de: "cliente", t: 3.7, hora: "19:40", texto: "quero um contra filé", realce: "o item", acendeEm: 7.2 },
-  { de: "cliente", t: 4.4, hora: "19:40", texto: "sem cebola, por favor", realce: "a observação", acendeEm: 8.6 },
-  { de: "cliente", t: 5.1, hora: "19:41", texto: "rua das Flores, 128 — perto da praça", realce: "o endereço", acendeEm: 10.1 },
+  { de: "cliente", t: 3.7, hora: "19:40", texto: "quero um contra filé", realce: "o item", acendeEm: 7.0 },
+  { de: "cliente", t: 4.4, hora: "19:40", texto: "sem cebola, por favor", realce: "a observação", acendeEm: 8.5 },
+  { de: "cliente", t: 5.1, hora: "19:41", texto: "rua das Flores, 128 — perto da praça", realce: "o endereço", acendeEm: 10.2 },
   { de: "cliente", t: 5.8, hora: "19:41", texto: "quanto deu?" },
 ];
 
@@ -477,7 +477,7 @@ const Comanda: React.FC = () => {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 28 }}>
-        <Linha atrasa={P + 0.35} acende={32.0}>
+        <Linha atrasa={P + 0.35} acende={32.4}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
             <span style={{ fontSize: 40, fontWeight: 800, color: COR.brandPress }}>1×</span>
             <span style={{ fontSize: 40, fontWeight: 800 }}>Contra filé</span>
@@ -485,12 +485,12 @@ const Comanda: React.FC = () => {
           </div>
         </Linha>
 
-        <Linha atrasa={P + 0.6} acende={30.4}>
+        <Linha atrasa={P + 0.6} acende={30.6}>
           <div style={{ fontSize: 28, fontWeight: 800, color: COR.muted, letterSpacing: "0.04em" }}>OBSERVAÇÃO</div>
           <div style={{ fontSize: 38, fontWeight: 700, marginTop: 4 }}>sem cebola</div>
         </Linha>
 
-        <Linha atrasa={P + 0.85} acende={31.2}>
+        <Linha atrasa={P + 0.85} acende={31.5}>
           <div style={{ fontSize: 28, fontWeight: 800, color: COR.muted, letterSpacing: "0.04em" }}>ENDEREÇO</div>
           <div style={{ fontSize: 38, fontWeight: 700, marginTop: 4 }}>Rua das Flores, 128 — Centro</div>
           <div style={{ fontSize: 30, fontWeight: 700, color: COR.muted, marginTop: 2 }}>perto da praça</div>
@@ -498,7 +498,7 @@ const Comanda: React.FC = () => {
       </div>
 
       {/* o pé: a taxa do bairro e o total, que o sistema soma sozinho */}
-      <Linha atrasa={P + 1.1} acende={29.6} style={{ marginTop: 20, background: "transparent", border: "none", padding: 0 }}>
+      <Linha atrasa={P + 1.1} acende={29.7} style={{ marginTop: 20, background: "transparent", border: "none", padding: 0 }}>
         <div style={{ paddingTop: 22, borderTop: `2px dashed ${COR.lineForte}` }}>
           <div style={{ display: "flex", fontSize: 32, fontWeight: 700, color: COR.muted }}>
             <span>Taxa de entrega · Centro</span>
@@ -965,7 +965,7 @@ const CenaDoCardapio: React.FC = () => (
     {/* o toque e o acorde do pagamento, baixos como em todas as peças */}
     {[4.5, 5.9, 8.1].map((em) => (
       <Sequence key={`toque-${em}`} from={seg(em)} durationInFrames={seg(0.5)}>
-        <Audio src={staticFile("sons/toque.wav")} volume={0.35} />
+        <Audio src={staticFile("sons/toque.wav")} volume={0.14} />
       </Sequence>
     ))}
     <Sequence from={seg(9.6)} durationInFrames={seg(1.2)}>

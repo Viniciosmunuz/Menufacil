@@ -1,6 +1,6 @@
 # Pedido perdido no WhatsApp — roteiro
 
-Reel vertical de **37 segundos**, 1080×1920, com locução.
+Reel vertical de **38,5 segundos**, 1080×1920, com locução.
 Composição `PedidoPerdido` (`src/PedidoPerdido.tsx`).
 
 Render:
@@ -31,25 +31,25 @@ Dez frases. Mesma voz do `Comercial` e da `Chamada` (ElevenLabs).
 −14 LUFS — assim o respiro fica entre as frases e a cena anda no passo
 dela sem esticar a voz.
 
-Enquanto as faixas não existem, `TEM_VOZ` fica `false` no arquivo e o
-vídeo roda mudo.
+`TEM_VOZ` liga e desliga a locução no arquivo da composição.
 
-| # | em | frase |
-|---|------|------|
-| 1 | 0,4 s | O pedido chega assim: no meio da conversa. |
-| 2 | 3,6 s | Um pedaço aqui, outro lá embaixo. |
-| 3 | 6,8 s | O item numa mensagem. A observação em outra. O endereço em outra. |
-| 4 | 11,9 s | E é você quem junta tudo, com a cozinha cheia. |
-| 5 | 15,6 s | No Menu Fácil, quem monta o pedido é o cliente. |
-| 6 | 19,0 s | Ele escolhe o prato, escreve a observação e põe o endereço. |
-| 7 | 23,3 s | E paga no Pix ali mesmo, sem sair do cardápio. |
-| 8 | 26,2 s | O pedido chega inteiro, num lugar só. |
-| 9 | 29,2 s | Item, observação, endereço e a taxa do bairro já somada. |
-| 10 | 33,4 s | Quer ver funcionando? menufacildelivery ponto com ponto br. |
+| # | em | dura | frase |
+|---|------|------|------|
+| 1 | 0,4 s | 2,78 s | O pedido chega assim: no meio da conversa. |
+| 2 | 3,6 s | 2,32 s | Um pedaço aqui, outro lá embaixo. |
+| 3 | 6,8 s | 4,57 s | O item numa mensagem. A observação em outra. O endereço em outra. |
+| 4 | 11,9 s | 3,02 s | E é você quem junta tudo, com a cozinha cheia. |
+| 5 | 15,6 s | 2,94 s | No Menu Fácil, quem monta o pedido é o cliente. |
+| 6 | 19,0 s | 3,76 s | Ele escolhe o prato, escreve a observação e põe o endereço. |
+| 7 | 23,0 s | 2,86 s | E paga no Pix ali mesmo, sem sair do cardápio. |
+| 8 | 26,6 s | 2,47 s | O pedido chega inteiro, num lugar só. |
+| 9 | 29,4 s | 4,08 s | Item, observação, endereço e a taxa do bairro já somada. |
+| 10 | 34,0 s | 3,99 s | Quer ver funcionando? menufacildelivery ponto com ponto br. |
 
-Os tempos de agora são **estimativa**. Quando o áudio chegar, mede-se
-cada faixa e as cenas se ajustam ao que a voz realmente dura — o vídeo
-pode crescer um ou dois segundos.
+Os tempos acima são os da locução de verdade (voz Daniel, 07/12/2026),
+medidos faixa por faixa. O arquivo inteiro fica em
+`public/narracao-perdido.mp3`; os cortes saem dele com
+`scripts/corta-voz.mjs`.
 
 ---
 
@@ -65,7 +65,7 @@ O resto da conversa apaga. Três bolhas acendem em laranja, **uma por
 vez**, cada uma na palavra da locução: **o item**, **a observação**, **o
 endereço**.
 
-**3 · O pedido sendo feito — 15,2 a 25,6 s**
+**3 · O pedido sendo feito — 15,2 a 26,2 s**
 Telas de verdade do sistema, na ordem em que o cliente as vê:
 o cardápio rolando · o prato aberto (Contra filé, R$ 34,00) com o campo
 **"Alguma observação?"** aceso · toque em *Adicionar* · o carrinho ·
@@ -75,11 +75,11 @@ aceso · toque no *Pix* · o QR virando **Pagamento confirmado**.
 Os dois realces repetem os rótulos da conversa de propósito: é o que
 liga as duas metades do vídeo.
 
-**4 · A comanda — 25,6 a 33,0 s**
+**4 · A comanda — 26,2 a 33,6 s**
 O pedido inteiro no painel, já **Pago · Pix**. As linhas acendem na
 ordem em que a locução as lista: item, observação, endereço, total.
 
-**5 · O fecho — 33,0 a 37 s**
+**5 · O fecho — 33,6 a 38,5 s**
 A marca, "Quer ver uma demonstração?" e `menufacildelivery.com.br`.
 
 ---
