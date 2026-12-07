@@ -14,14 +14,7 @@ export default async function NewRestaurantPage({ searchParams }: PageProps<"/ad
   const sp = await searchParams;
   const leadId = typeof sp.contato === "string" ? sp.contato : null;
 
-  const [categories, lead] = await Promise.all([
-    db.platformCategory.findMany({
-      where: { active: true },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, icon: true },
-    }),
-    leadId ? db.restaurantLead.findUnique({ where: { id: leadId } }) : null,
-  ]);
+  const lead = leadId ? await db.restaurantLead.findUnique({ where: { id: leadId } }) : null;
 
   // cadastro a partir de um contato do site: já vem preenchido
   const initial = lead
@@ -42,7 +35,7 @@ export default async function NewRestaurantPage({ searchParams }: PageProps<"/ad
         title="Novo restaurante"
         description="Ele começa em implantação: não aparece no site até você ativar."
       />
-      <NewRestaurantForm categories={categories} initial={initial} />
+      <NewRestaurantForm initial={initial} />
     </div>
   );
 }

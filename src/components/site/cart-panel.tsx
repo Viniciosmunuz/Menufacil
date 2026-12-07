@@ -48,7 +48,7 @@ export function CartPanel({
           {restaurantId ? "Toque em um produto para adicionar." : storeSlug ? "Escolha no cardápio e monte seu pedido." : "Escolha um restaurante e monte seu pedido."}
         </p>
         {!restaurantId && (
-          <Link href={storeSlug ? `/restaurante/${storeSlug}` : "/restaurantes"} className={buttonClasses("primary", "md", "mt-5")}>
+          <Link href={storeSlug ? `/restaurante/${storeSlug}` : "/"} className={buttonClasses("primary", "md", "mt-5")}>
             {storeSlug ? "Ver o cardápio" : "Ver restaurantes"}
           </Link>
         )}

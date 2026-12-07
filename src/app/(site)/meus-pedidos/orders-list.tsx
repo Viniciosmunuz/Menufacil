@@ -52,7 +52,7 @@ export function MyOrdersList({ storeSlug }: { storeSlug?: string | null }) {
       <EmptyState icon={<ReceiptText />} title="Nenhum pedido ainda">
         Os pedidos que você fizer neste aparelho aparecem aqui, com o andamento de cada um.
         <div className="mt-4">
-          <Link href={storeSlug ? `/restaurante/${storeSlug}` : "/restaurantes"} className={buttonClasses("primary")}>
+          <Link href={storeSlug ? `/restaurante/${storeSlug}` : "/"} className={buttonClasses("primary")}>
             Ver o cardápio
           </Link>
         </div>

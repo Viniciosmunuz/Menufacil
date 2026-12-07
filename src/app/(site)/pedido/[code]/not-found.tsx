@@ -17,7 +17,7 @@ export default async function OrderNotFound() {
         O link pode estar incompleto, ou o pedido foi apagado pelo restaurante. Se você acabou de pedir, o link certo está na
         mensagem que você mandou no WhatsApp.
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href={store ? `/restaurante/${store.slug}` : "/restaurantes"} className={buttonClasses("primary")}>
+          <Link href={store ? `/restaurante/${store.slug}` : "/"} className={buttonClasses("primary")}>
             Ver o cardápio
           </Link>
           <Link href="/meus-pedidos" className={buttonClasses("secondary")}>

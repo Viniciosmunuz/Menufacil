@@ -1,12 +1,10 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { RestaurantCard } from "@/components/public/restaurant-card";
 import { useFavorites } from "@/components/site/favorites";
-import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { PublicRestaurantCard } from "@/server/public/restaurants";
 
@@ -34,11 +32,6 @@ export function FavoritesList() {
     return (
       <EmptyState icon={<Heart />} title="Nenhum favorito ainda">
         Toque no coração na página de um restaurante para guardar aqui.
-        <span className="mt-4 block">
-          <Link href="/restaurantes" className={buttonClasses("primary")}>
-            Ver restaurantes
-          </Link>
-        </span>
       </EmptyState>
     );
   }

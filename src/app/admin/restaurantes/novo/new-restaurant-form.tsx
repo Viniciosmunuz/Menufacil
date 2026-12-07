@@ -14,17 +14,10 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { cn } from "@/lib/cn";
 
 import { createRestaurant, type AdminFormState } from "../actions";
-import { CategoryPicker } from "../category-picker";
 
 type Initial = Partial<Record<"leadId" | "name" | "city" | "whatsapp" | "ownerName" | "ownerPhone", string>>;
 
-export function NewRestaurantForm({
-  categories,
-  initial,
-}: {
-  categories: { id: string; name: string; icon: string | null }[];
-  initial: Initial;
-}) {
+export function NewRestaurantForm({ initial }: { initial: Initial }) {
   const [state, action] = useActionState<AdminFormState, FormData>(createRestaurant, {});
   const [ownerMode, setOwnerMode] = useState<"new" | "later">(
     (state.values?.ownerMode as "new" | "later" | undefined) ?? "new",
@@ -54,7 +47,6 @@ export function NewRestaurantForm({
 
   const v: Record<string, string | undefined> = { ...initial, ...state.values };
   const err = state.fieldErrors ?? {};
-  const selected = new Set(v.categoryIds?.split(",") ?? []);
 
   return (
     <form action={action} className="flex max-w-3xl flex-col gap-6">
@@ -84,10 +76,6 @@ export function NewRestaurantForm({
           >
             <Input id="whatsapp" name="whatsapp" type="tel" inputMode="tel" defaultValue={v.whatsapp} placeholder="(92) 99999-0000" aria-invalid={!!err.whatsapp} />
           </Field>
-          <div className="flex flex-col gap-2 sm:col-span-6">
-            <span className="text-sm font-bold">Categorias</span>
-            <CategoryPicker categories={categories} selected={selected} />
-          </div>
         </div>
       </Card>
 

@@ -49,9 +49,6 @@ export function RestaurantMiniCard({ data, priority = false }: { data: Restauran
       </span>
       <span className="flex flex-1 flex-col gap-1 px-1.5 pt-2.5 pb-1">
         <span className="truncate text-[0.95rem] leading-tight font-extrabold sm:text-base">{data.name}</span>
-        {data.categories.length > 0 && (
-          <span className="truncate text-xs text-muted">{data.categories.slice(0, 3).join(" • ")}</span>
-        )}
         {place && (
           <span className="flex items-center gap-1 truncate text-xs text-muted">
             <MapPin className="size-3.5 shrink-0" aria-hidden="true" />

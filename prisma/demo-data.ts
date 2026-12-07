@@ -15,7 +15,6 @@ export type DemoRestaurant = {
   slug: string;
   name: string;
   description: string;
-  categories: string[];
   owner: { name: string; email: string };
   logo: string;
   cover: string;
@@ -33,7 +32,6 @@ export const demoRestaurants: DemoRestaurant[] = [
     slug: "pizzaria-forno-de-pedra",
     name: "Pizzaria Forno de Pedra",
     description: "Pizzas artesanais assadas no forno a lenha, com massa de fermentação natural de 48 horas.",
-    categories: ["pizzas", "calzone", "bebidas", "sobremesas"],
     owner: { name: "Dono da Pizzaria (demo)", email: "pizzaria@demo.menufacil.app" },
     logo: img("pizzaria/logo"),
     cover: img("pizzaria/capa"),
@@ -79,7 +77,6 @@ export const demoRestaurants: DemoRestaurant[] = [
     slug: "burger-da-praca",
     name: "Burger da Praça",
     description: "Hambúrgueres artesanais de 160 g na chapa, pão brioche e batata frita crocante.",
-    categories: ["lanches", "hamburguer", "porcoes", "bebidas"],
     owner: { name: "Dono do Burger (demo)", email: "burger@demo.menufacil.app" },
     logo: img("burger/logo"),
     cover: img("burger/capa"),
@@ -120,7 +117,6 @@ export const demoRestaurants: DemoRestaurant[] = [
     slug: "sushi-da-serra",
     name: "Sushi da Serra",
     description: "Culinária japonesa feita na hora: sushis, hot rolls, yakisoba e combinados para dividir.",
-    categories: ["japonesa", "peixes-e-frutos-do-mar", "bebidas"],
     owner: { name: "Dono do Sushi (demo)", email: "sushi@demo.menufacil.app" },
     logo: img("sushi/logo"),
     cover: img("sushi/capa"),
@@ -164,7 +160,6 @@ export const demoRestaurants: DemoRestaurant[] = [
     slug: "tropical-acai",
     name: "Tropical Açaí",
     description: "Açaí da região batido na hora, sorvetes e milk-shakes. Monte do seu jeito!",
-    categories: ["acai", "sorvete", "sobremesas"],
     owner: { name: "Dono do Açaí (demo)", email: "acai@demo.menufacil.app" },
     logo: img("acai/logo"),
     cover: img("acai/capa"),

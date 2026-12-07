@@ -13,7 +13,6 @@ export type RestaurantCardData = {
   coverUrl: string | null;
   city: string | null;
   state: string | null;
-  categories: string[];
   open: boolean;
   ratingAverage: number | null;
   ratingCount: number;
@@ -74,9 +73,6 @@ export function RestaurantCard({ data, href }: { data: RestaurantCardData; href?
           </span>
           <div className="min-w-0 flex-1">
             <h3 className="truncate text-lg leading-tight font-extrabold">{data.name}</h3>
-            {data.categories.length > 0 && (
-              <p className="truncate text-sm text-muted">{data.categories.join(" · ")}</p>
-            )}
           </div>
           {data.ratingCount > 0 && data.ratingAverage ? (
             <span className="flex shrink-0 items-center gap-1 text-sm font-extrabold">

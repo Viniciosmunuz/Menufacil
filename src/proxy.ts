@@ -12,7 +12,7 @@ const SESSION_COOKIE = "mf_sessao";
 // os outros voltam para ele. Assim um restaurante não perde o cliente que
 // ele mesmo trouxe. Abrir o link da plataforma (o início) é outro caminho.
 const STORE_DAYS = 30;
-const MARKETPLACE = ["/", "/restaurantes", "/categorias", "/favoritos", "/sobre", "/contato", "/cadastre-seu-restaurante"];
+const MARKETPLACE = ["/", "/favoritos", "/sobre", "/contato", "/cadastre-seu-restaurante"];
 
 /** navegação vinda de fora do site (a navegação interna do Next não conta) */
 function isExternalEntry(request: NextRequest) {

@@ -1,6 +1,5 @@
 import { Mail, MessageCircle, ReceiptText } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
 
 import { PageHeader } from "@/components/panel/page-header";
 import { Card } from "@/components/ui/card";
@@ -27,9 +26,6 @@ export default function ContactPage() {
           <p className="text-sm text-muted">
             Fale direto com o restaurante: o botão do WhatsApp fica na página do seu pedido.
           </p>
-          <Link href="/restaurantes" className="text-sm font-bold text-brand hover:underline">
-            Ver restaurantes
-          </Link>
         </Card>
         {(email || whatsapp) && (
           <Card className="flex flex-col gap-3 text-sm">

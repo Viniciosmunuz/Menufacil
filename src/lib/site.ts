@@ -1,8 +1,5 @@
 // Constantes do site público, usadas no servidor e no navegador.
 
-/** cidade escolhida no topo do site */
-export const CITY_COOKIE = "mf_cidade";
-
 /** restaurante em que o cliente entrou pelo link: o site fica só nele (proxy.ts) */
 export const STORE_COOKIE = "mf_loja";
 

@@ -31,7 +31,6 @@ export type LaunchRestaurant = {
   slug: string;
   name: string;
   description: string;
-  categories: string[];
   logo: string;
   /** logos que a equipe já usou: se o restaurante ainda está com uma delas, o seed troca pela atual */
   previousLogos?: string[];
@@ -168,7 +167,6 @@ export const launchRestaurants: LaunchRestaurant[] = [
     name: "Papaléguas",
     description:
       "Lanchonete e restaurante na Praça da Cultura, no Centro de Presidente Figueiredo. Grelhados, sanduíches, pizzas, yakisoba, massas e petiscos. Algumas fotos são ilustrativas.",
-    categories: ["lanches", "pizzas", "massas", "porcoes", "comida-regional", "bebidas"],
     // desenho da capa do cardápio; a foto de perfil do Instagram só vem em 150 px
     logo: pl("logo-cardapio"),
     previousLogos: [pl("logo")],

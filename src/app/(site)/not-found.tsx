@@ -15,7 +15,7 @@ export default async function SiteNotFound() {
       <EmptyState icon={<Compass />} title="Esta página não existe">
         O link pode estar incompleto ou ter mudado de endereço.
         <div className="mt-5 flex flex-wrap justify-center gap-2">
-          <Link href={store ? `/restaurante/${store.slug}` : "/restaurantes"} className={buttonClasses("primary")}>
+          <Link href={store ? `/restaurante/${store.slug}` : "/"} className={buttonClasses("primary")}>
             {store ? "Ver o cardápio" : "Ver os restaurantes"}
           </Link>
           {!store && (

@@ -7,8 +7,6 @@ import { OwnerCtaSmall } from "@/components/site/owner-cta";
 import { SiteHeader } from "@/components/site/site-header";
 import { BottomNav, SiteNavLinks } from "@/components/site/site-nav";
 import { StoreHeader } from "@/components/site/store-header";
-import { selectedCity } from "@/server/public/city";
-import { listCities, listPopularCategories } from "@/server/public/restaurants";
 import { lockedStore } from "@/server/public/store";
 
 // Casca do site público: topo com busca, menu lateral no computador e
@@ -26,14 +24,12 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
     );
   }
 
-  const [cities, city, categories] = await Promise.all([listCities(), selectedCity(), listPopularCategories()]);
-
   return (
     <div className="min-h-dvh">
-      <SiteHeader cities={cities} city={city} categories={categories} />
+      <SiteHeader />
       <div className="mx-auto flex max-w-[90rem] gap-8 px-4 lg:px-6">
         <aside className="sticky top-[4.75rem] hidden h-[calc(100dvh-4.75rem)] w-60 shrink-0 flex-col gap-8 overflow-y-auto py-6 lg:flex">
-          <SiteNavLinks categories={categories} />
+          <SiteNavLinks />
           <OwnerCtaSmall />
           <div className="mt-auto flex flex-col gap-4 px-2 pb-2 text-sm">
             <Link href="/entrar" className="flex items-center gap-2 font-bold text-muted hover:text-ink">

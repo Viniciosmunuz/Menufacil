@@ -45,9 +45,9 @@ export default async function MyRestaurantPage({ params }: PageProps<"/painel/[r
         <aside className="flex flex-col gap-3 lg:order-2 lg:self-stretch">
           {/* O cartão da vitrine ("Como aparece no site") ficava aqui em
               cima e saiu em 16/11/2026. Mostrava o restaurante como ele
-              aparece na lista de /restaurantes -- uma página por onde
-              quase ninguém chega, já que o cliente vem pelo link direto
-              ou pela Lia. E dizia, em miniatura, o que o celular logo
+              aparecia na lista de restaurantes do site -- uma página por
+              onde quase ninguém chegava, já que o cliente vem pelo link
+              direto ou pela Lia, e que saiu do ar em 07/12/2026. E dizia, em miniatura, o que o celular logo
               abaixo já diz inteiro e de verdade: eram duas prévias
               disputando a mesma coluna. */}
 

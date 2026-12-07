@@ -10,11 +10,9 @@ import { Field, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
 
 import { updateRestaurantBasics, type AdminFormState } from "../actions";
-import { CategoryPicker } from "../category-picker";
 
 export function BasicsForm({
   restaurant,
-  categories,
 }: {
   restaurant: {
     id: string;
@@ -23,14 +21,11 @@ export function BasicsForm({
     city: string | null;
     state: string | null;
     featured: boolean;
-    categoryIds: string[];
   };
-  categories: { id: string; name: string; icon: string | null }[];
 }) {
   const [state, action] = useActionState<AdminFormState, FormData>(updateRestaurantBasics, {});
   const v = state.values;
   const err = state.fieldErrors ?? {};
-  const selected = new Set(v ? (v.categoryIds?.split(",") ?? []) : restaurant.categoryIds);
 
   return (
     <Card>
@@ -71,10 +66,6 @@ export function BasicsForm({
           <Field label="Estado" htmlFor="state" error={err.state}>
             <Input id="state" name="state" maxLength={2} defaultValue={v?.state ?? restaurant.state ?? ""} className="uppercase" aria-invalid={!!err.state} />
           </Field>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-sm font-bold">Categorias</span>
-          <CategoryPicker categories={categories} selected={selected} />
         </div>
         <Checkbox
           name="featured"

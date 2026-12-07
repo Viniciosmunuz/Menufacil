@@ -46,7 +46,6 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
   const restaurant = await db.restaurant.findUnique({
     where: { id },
     include: {
-      categories: { select: { id: true } },
       // Dono e garçom moram na mesma tabela de vínculos, separados pelo
       // papel: OWNER entra no painel inteiro, STAFF é a conta de salão que
       // só lança pedido na mesa. Sem o filtro, os dois apareciam
@@ -91,13 +90,8 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
   const donos = restaurant.owners.filter((o) => o.role === "OWNER");
   const garcons = restaurant.owners.filter((o) => o.role === "STAFF");
 
-  const [checklist, categories, logs, resumoExclusao, fullDelivery, saude, mensalidades, cardapioDaqui, cardapiosDosOutros] = await Promise.all([
+  const [checklist, logs, resumoExclusao, fullDelivery, saude, mensalidades, cardapioDaqui, cardapiosDosOutros] = await Promise.all([
     activationChecklist(id),
-    db.platformCategory.findMany({
-      where: { OR: [{ active: true }, { restaurants: { some: { id } } }] },
-      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: { id: true, name: true, icon: true },
-    }),
     db.auditLog.findMany({
       where: { restaurantId: id },
       orderBy: { createdAt: "desc" },
@@ -198,9 +192,7 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
               city: restaurant.city,
               state: restaurant.state,
               featured: restaurant.featured,
-              categoryIds: restaurant.categories.map((c) => c.id),
             }}
-            categories={categories}
           />
           {resumoExclusao && <DeletePanel resumo={resumoExclusao} />}
         </div>

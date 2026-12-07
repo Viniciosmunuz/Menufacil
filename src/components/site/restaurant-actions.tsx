@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 const round =
   "grid size-11 shrink-0 place-items-center rounded-full border border-white/10 bg-bg/60 text-ink backdrop-blur-md transition hover:bg-bg/80 active:scale-95";
 
-/** voltar: para a página anterior do site ou para a lista de restaurantes */
+/** voltar: para a página anterior do site, ou para o início quando não há uma */
 export function BackButton({ className }: { className?: string }) {
   const router = useRouter();
   return (
@@ -18,7 +18,7 @@ export function BackButton({ className }: { className?: string }) {
       onClick={() => {
         const sameSite = document.referrer.startsWith(window.location.origin);
         if (sameSite && window.history.length > 1) router.back();
-        else router.push("/restaurantes");
+        else router.push("/");
       }}
       className={cn(round, className)}
       aria-label="Voltar"

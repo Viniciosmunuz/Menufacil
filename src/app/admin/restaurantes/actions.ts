@@ -52,13 +52,6 @@ class ActionError extends Error {
   }
 }
 
-async function existingCategoryIds(raw: FormDataEntryValue[]) {
-  const ids = raw.filter((v): v is string => typeof v === "string" && v.length > 0);
-  if (ids.length === 0) return [];
-  const found = await db.platformCategory.findMany({ where: { id: { in: ids } }, select: { id: true } });
-  return found.map((c) => c.id);
-}
-
 // ---- Cadastro ----------------------------------------------------------
 
 const createSchema = z
@@ -88,7 +81,6 @@ export async function createRestaurant(_prev: AdminFormState, formData: FormData
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error), values };
 
   const data = parsed.data;
-  const categoryIds = await existingCategoryIds(formData.getAll("categoryIds"));
   const ownerEmail = data.ownerEmail?.toLowerCase() ?? null;
   const temp = data.ownerMode === "new" ? await prepareTemporaryPassword() : null;
   const newSlug = await availableSlug(data.name);
@@ -103,7 +95,6 @@ export async function createRestaurant(_prev: AdminFormState, formData: FormData
           city: data.city,
           state: data.state,
           whatsapp: data.whatsapp,
-          categories: { connect: categoryIds.map((id) => ({ id })) },
         },
       });
 
@@ -218,7 +209,6 @@ export async function updateRestaurantBasics(_prev: AdminFormState, formData: Fo
     return { fieldErrors: { slug: "Esse endereço já é de outro restaurante." }, values };
   }
 
-  const categoryIds = await existingCategoryIds(formData.getAll("categoryIds"));
   await db.restaurant.update({
     where: { id: data.restaurantId },
     data: {
@@ -227,7 +217,6 @@ export async function updateRestaurantBasics(_prev: AdminFormState, formData: Fo
       city: data.city,
       state: data.state,
       featured: data.featured,
-      categories: { set: categoryIds.map((id) => ({ id })) },
     },
   });
 
@@ -241,7 +230,7 @@ export async function updateRestaurantBasics(_prev: AdminFormState, formData: Fo
     actorUserId: admin.id,
     action: "restaurant.update",
     restaurantId: data.restaurantId,
-    details: { changes, categories: categoryIds.length },
+    details: { changes },
   });
 
   refresh();

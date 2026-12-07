@@ -6,7 +6,6 @@ import { connection } from "next/server";
 
 import type { RestaurantCardData } from "@/components/public/restaurant-card";
 import type { Prisma } from "@/generated/prisma/client";
-import { combina, normalizar, palavrasDaBusca } from "@/lib/busca";
 import { db } from "@/lib/db";
 import { isOpenNow } from "@/lib/opening-hours";
 import { getRestaurantAccess } from "@/server/auth/dal";
@@ -33,7 +32,6 @@ const cardSelect = {
   deliveryAreas: { where: { active: true }, select: { feeCents: true } },
   deliveryTimeMin: true,
   deliveryTimeMax: true,
-  categories: { where: { active: true }, orderBy: { sortOrder: "asc" }, select: { name: true } },
   openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } },
 } satisfies Prisma.RestaurantSelect;
 
@@ -51,7 +49,6 @@ function toCard(r: CardRow): PublicRestaurantCard {
     coverUrl: r.coverUrl,
     city: r.city,
     state: r.state,
-    categories: r.categories.map((c) => c.name),
     open: isOpenNow(r.openMode, r.openingHours),
     ratingAverage: r.ratingAverage,
     ratingCount: r.ratingCount,
@@ -87,94 +84,25 @@ export async function areasDeEntrega(restaurantId: string) {
   });
 }
 
-export async function listRestaurants(filters: {
-  q?: string | null;
-  category?: string | null;
-  city?: string | null;
-  featuredOnly?: boolean;
-  slugs?: string[];
-  take?: number;
-}): Promise<PublicRestaurantCard[]> {
+/**
+ * Os cartões de uma lista de restaurantes, pelos slugs.
+ *
+ * Nasceu servindo a vitrine, com busca por palavra, filtro de cidade, de
+ * categoria e de destaque. A vitrine saiu do site em 07/12/2026, e o que
+ * restou pede sempre a mesma coisa: estes slugs, nesta ordem -- os
+ * parceiros da página de venda e os favoritos do aparelho.
+ */
+export async function listRestaurants(filters: { slugs: string[]; take?: number }): Promise<PublicRestaurantCard[]> {
   await connection();
-  const palavras = palavrasDaBusca(filters.q ?? "");
-  const where: Prisma.RestaurantWhereInput = {
-    status: "ACTIVE",
-    ...(filters.featuredOnly ? { featured: true } : {}),
-    ...(filters.slugs ? { slug: { in: filters.slugs } } : {}),
-    ...(filters.city ? { city: { equals: filters.city, mode: "insensitive" } } : {}),
-    ...(filters.category ? { categories: { some: { slug: filters.category, active: true } } } : {}),
-  };
-
-  // Com busca, o filtro é feito aqui, e não no banco. O "contém" do banco
-  // não ignora acento ("hamburguer" não achava "Hambúrguer") e exige a
-  // frase exata ("pizza calabresa" não achava "Pizza de Calabresa"). A
-  // regra do site (src/lib/busca.ts) resolve os dois, e o número de
-  // restaurantes no ar é pequeno o bastante para olhar um por um.
-  //
-  // "pizza" acha a pizzaria pelo nome, pela categoria, por uma seção do
-  // cardápio ou por um prato.
-  if (palavras.length > 0) {
-    const candidatos = await db.restaurant.findMany({
-      where,
-      select: {
-        ...cardSelect,
-        menuCategories: { where: { active: true, somenteSalao: false }, select: { name: true } },
-        products: { where: { available: true, category: { active: true, somenteSalao: false } }, select: { name: true } },
-      },
-      orderBy: [{ featured: "desc" }, { name: "asc" }],
-      take: 300,
-    });
-    return candidatos
-      .filter((r) => {
-        const texto = normalizar(
-          [r.name, ...r.categories.map((c) => c.name), ...r.menuCategories.map((c) => c.name), ...r.products.map((p) => p.name)].join(" "),
-        );
-        return combina(texto, palavras);
-      })
-      .slice(0, filters.take ?? 60)
-      .map(toCard)
-      .sort((a, b) => Number(b.open) - Number(a.open));
-  }
-
+  if (filters.slugs.length === 0) return [];
   const rows = await db.restaurant.findMany({
-    where,
+    where: { status: "ACTIVE", slug: { in: filters.slugs } },
     select: cardSelect,
     orderBy: [{ featured: "desc" }, { name: "asc" }],
     take: filters.take ?? 60,
   });
   // abertos primeiro, mantendo destaque e nome
   return rows.map(toCard).sort((a, b) => Number(b.open) - Number(a.open));
-}
-
-/** cidades com restaurante no ar, para o seletor do topo */
-export async function listCities() {
-  await connection();
-  const rows = await db.restaurant.groupBy({
-    by: ["city", "state"],
-    where: { status: "ACTIVE", city: { not: null } },
-    _count: { _all: true },
-    orderBy: { city: "asc" },
-  });
-  return rows.filter((r) => r.city).map((r) => ({ city: r.city!, state: r.state, count: r._count._all }));
-}
-
-export async function listPublicCategories() {
-  await connection();
-  return db.platformCategory.findMany({
-    where: { active: true },
-    orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-    select: { id: true, name: true, slug: true, icon: true, _count: { select: { restaurants: { where: { status: "ACTIVE" } } } } },
-  });
-}
-
-/** as categorias com mais restaurantes no ar (empate mantém a ordem do admin) */
-export async function listPopularCategories(limit = 6) {
-  const categories = await listPublicCategories();
-  return categories
-    .filter((c) => c._count.restaurants > 0)
-    .sort((a, b) => b._count.restaurants - a._count.restaurants)
-    .slice(0, limit)
-    .map(({ slug, name, icon }) => ({ slug, name, icon }));
 }
 
 /**

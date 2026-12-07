@@ -24,10 +24,7 @@ export default function AboutPage() {
             painel feito para usar no celular, no meio do expediente.
           </p>
           <div className="flex flex-wrap gap-2">
-            <Link href="/restaurantes" className={buttonClasses("primary")}>
-              Ver restaurantes
-            </Link>
-            <Link href="/" className={buttonClasses("secondary")}>
+            <Link href="/" className={buttonClasses("primary")}>
               Cadastrar meu restaurante
             </Link>
           </div>

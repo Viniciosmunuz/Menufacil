@@ -27,35 +27,6 @@ function temporaryPassword() {
   return Array.from(randomBytes(12), (b) => alphabet[b % alphabet.length]).join("");
 }
 
-const platformCategories = [
-  { slug: "lanches", name: "Lanches", icon: "sandwich" },
-  { slug: "pizzas", name: "Pizzas", icon: "pizza" },
-  { slug: "bebidas", name: "Bebidas", icon: "cup-soda" },
-  { slug: "porcoes", name: "Porções", icon: "drumstick" },
-  { slug: "sobremesas", name: "Sobremesas", icon: "cake-slice" },
-  { slug: "comida-caseira", name: "Comida caseira", icon: "soup" },
-  { slug: "marmitex", name: "Marmitex", icon: "package" },
-  { slug: "japonesa", name: "Japonesa", icon: "fish" },
-  { slug: "acai", name: "Açaí", icon: "ice-cream-bowl" },
-  { slug: "self-service", name: "Self service", icon: "utensils-crossed" },
-  { slug: "hamburguer", name: "Hambúrguer", icon: "hamburger" },
-  { slug: "massas", name: "Massas", icon: "wheat" },
-  { slug: "lasanha", name: "Lasanha", icon: "cooking-pot" },
-  { slug: "calzone", name: "Calzone", icon: "pizza" },
-  { slug: "drinks", name: "Drinks", icon: "martini" },
-  { slug: "sorvete", name: "Sorvete", icon: "ice-cream-cone" },
-  { slug: "churrasco", name: "Churrasco", icon: "beef" },
-  { slug: "espetinho", name: "Espetinho", icon: "flame" },
-  { slug: "peixes-e-frutos-do-mar", name: "Peixes e frutos do mar", icon: "shrimp" },
-  { slug: "comida-regional", name: "Comida regional", icon: "leaf" },
-  { slug: "pastel", name: "Pastel", icon: "croissant" },
-  { slug: "salgados", name: "Salgados", icon: "drumstick" },
-  { slug: "cachorro-quente", name: "Cachorro-quente", icon: "sandwich" },
-  { slug: "padaria-e-cafe", name: "Padaria e café", icon: "coffee" },
-  { slug: "saudavel", name: "Saudável", icon: "salad" },
-  { slug: "doces-e-bolos", name: "Doces e bolos", icon: "cake" },
-];
-
 async function seedAdmin() {
   const email = (process.env.ADMIN_EMAIL ?? "admin@menufacil.app").trim().toLowerCase();
   const existing = await db.user.findUnique({ where: { email } });
@@ -75,17 +46,6 @@ async function seedAdmin() {
   });
   console.log(`• Admin criado: ${email}`);
   if (!process.env.ADMIN_PASSWORD) console.log(`  senha provisória: ${password} (troca obrigatória no primeiro acesso)`);
-}
-
-async function seedCategories() {
-  for (const [i, c] of platformCategories.entries()) {
-    await db.platformCategory.upsert({
-      where: { slug: c.slug },
-      update: {},
-      create: { ...c, sortOrder: i },
-    });
-  }
-  console.log(`• ${platformCategories.length} categorias da plataforma`);
 }
 
 const DEMO_MARK = "demo.content";
@@ -147,10 +107,6 @@ async function seedDemo() {
     const restaurantId = restaurant.id;
 
     await db.$transaction(async (tx) => {
-      await tx.restaurant.update({
-        where: { id: restaurantId },
-        data: { categories: { set: demo.categories.map((slug) => ({ slug })) } },
-      });
       await tx.restaurantOwner.upsert({
         where: { restaurantId_userId: { restaurantId, userId: owner.id } },
         update: {},
@@ -333,7 +289,6 @@ async function seedLaunches() {
             pixKey: launch.pix.key,
             pixKeyType: launch.pix.type,
             pixHolderName: launch.pix.holder,
-            categories: { connect: launch.categories.map((slug) => ({ slug })) },
             openingHours: {
               create: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, opensAt: launch.hours.opensAt, closesAt: launch.hours.closesAt, closed: false })),
             },
@@ -565,7 +520,6 @@ async function nomearContatoDaIa() {
 
 async function main() {
   await seedAdmin();
-  await seedCategories();
   await seedLaunches();
   await updateLaunchCategories();
   await setupLaunchPizza();

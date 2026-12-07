@@ -137,18 +137,6 @@ enum PixKeyType {
 }
 
 // Categorias da plataforma (Lanches, Pizzas, Bebidas...), gerenciadas pelo admin.
-model PlatformCategory {
-  id        String   @id @default(cuid())
-  name      String
-  slug      String   @unique
-  icon      String? // nome do icone usado na interface
-  sortOrder Int      @default(0)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now())
-
-  restaurants Restaurant[]
-}
-
 model Restaurant {
   id          String           @id @default(cuid())
   slug        String           @unique
@@ -292,7 +280,6 @@ model Restaurant {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  categories          PlatformCategory[]
   owners              RestaurantOwner[]
   openingHours        OpeningHour[]
   /// o atendente de IA no WhatsApp (Menu Facil IA), quando existe
