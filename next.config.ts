@@ -46,6 +46,29 @@ const nextConfig: NextConfig = {
     ];
   },
   experimental: {
+    /**
+     * Voltar a uma tela aberta há pouco não vai mais ao servidor.
+     *
+     * Cada tela do painel é montada na Virgínia, onde está o banco, e
+     * medi de 400 a 900 ms por tela -- mais a ida e volta do Brasil. O
+     * balcão passa o dia indo e voltando entre Pedidos e Cardápio, e
+     * pagava esse preço em cada volta.
+     *
+     * Com meio minuto de validade, a volta é instantânea e não toca nem
+     * a função nem o banco. É cache do navegador, por aba: nada é
+     * guardado na borda, então não há como a tela de um restaurante
+     * aparecer para outro -- era esse o risco de cachear o painel de
+     * fora, e é por isso que não fizemos aquilo.
+     *
+     * O que se paga: um dado de até trinta segundos atrás ao voltar. Na
+     * tela de Pedidos isso não atrasa pedido nenhum, porque o
+     * atualizador de lá pergunta de dez em dez segundos e recarrega
+     * sozinho quando algo muda.
+     *
+     * De lambuja, alivia o compute do Neon, que em 30/11/2026 estava em
+     * 80% da franquia do mês.
+     */
+    staleTimes: { dynamic: 30 },
     serverActions: {
       // fotos do cardápio: o navegador já reduz antes de enviar, isto é folga
       bodySizeLimit: "6mb",
