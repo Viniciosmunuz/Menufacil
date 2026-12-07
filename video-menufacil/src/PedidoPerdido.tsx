@@ -221,7 +221,7 @@ const Bolha: React.FC<{ fala: Fala; apaga: number }> = ({ fala, apaga }) => {
           lineHeight: 1.3,
           scale: String(0.97 + entra * 0.03 + anel * 0.02),
           boxShadow: fala.realce
-            ? `0 2px 3px rgba(11,20,26,0.13), 0 0 0 ${anel * (3 + pulso * 2)}px ${COR.brand}, 0 0 ${anel * (30 + pulso * 22)}px rgba(249,104,11,${0.45 * anel})`
+            ? `0 2px 3px rgba(11,20,26,0.13), 0 0 0 ${anel * (3 + pulso * 2)}px ${COR.brand}, 0 0 ${anel * (22 + pulso * 14)}px rgba(249,104,11,${0.45 * anel})`
             : "0 2px 3px rgba(11,20,26,0.13)",
         }}
       >
@@ -315,7 +315,7 @@ const JanelaDoDono: React.FC<{ apaga: number }> = ({ apaga }) => {
       </div>
 
       {/* o papel de parede, com a textura discreta de sempre */}
-      <div style={{ position: "relative", padding: "30px 30px 34px" }}>
+      <div style={{ position: "relative", padding: "30px 0 34px" }}>
         <div
           style={{
             position: "absolute",
@@ -332,6 +332,7 @@ const JanelaDoDono: React.FC<{ apaga: number }> = ({ apaga }) => {
             position: "relative",
             height: 1020,
             overflow: "hidden",
+            padding: "0 38px",
             display: "flex",
             flexDirection: "column",
             justifyContent: "flex-end",
