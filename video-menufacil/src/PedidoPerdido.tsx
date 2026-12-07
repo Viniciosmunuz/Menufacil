@@ -14,13 +14,20 @@ import {
 import { GROTESCA } from "./CarrosselComissao";
 import { COR, FONTE, seg } from "./marca";
 import { FundoVivo, Varredura } from "./motion";
+import { Celular } from "./pecas";
 
 /**
- * Reel de 15 segundos: o pedido perdido no meio da conversa.
+ * Reel do pedido perdido no WhatsApp.
  *
- * O roteiro dele, em três tempos: a conversa enchendo, o pedido
- * destacado espalhado entre os textos, e o mesmo pedido inteiro no
- * painel.
+ * O roteiro dele, em cinco tempos: a conversa enchendo, as três
+ * mensagens que formam o pedido acendendo uma a uma, o cliente montando
+ * o mesmo pedido no cardápio, a comanda inteira no painel e o fecho.
+ *
+ * **A primeira versão tinha 15 segundos e ele achou curta.** Agora são
+ * trinta, com locução -- e o tempo a mais não foi diluído no que já
+ * havia: entrou a cena do cardápio, que é o outro lado do argumento. Sem
+ * ela o vídeo só reclama do WhatsApp; com ela ele mostra de onde vem o
+ * pedido inteiro.
  *
  * **A tela é a do dono, e por isso os lados são estes.** Nos vídeos da
  * Lia quem segura o telefone é o cliente, e o verde fica com ele. Aqui
@@ -28,40 +35,68 @@ import { FundoVivo, Varredura } from "./motion";
  * entrada: o cliente chega branco à esquerda, a loja responde verde à
  * direita. Trocar isso faria a cena contar outra história.
  *
- * **O argumento é novo, e é só este.** Não é o sistema parte por parte
- * nem a conta da comissão -- é uma coisa só: o pedido chega partido em
- * quatro mensagens e alguém tem de juntar. Ver as outras peças em
- * `CarrosselWhatsapp.tsx` e `CarrosselComissao.tsx`.
- *
- * **O realce vive na própria bolha.** A primeira ideia era um anel
- * solto por cima, posicionado em fração de tela como o `Foco` do vídeo
- * de demonstração. Mas aqui a pilha é ancorada no fundo da janela e a
+ * **O realce vive na própria bolha.** A primeira ideia era um anel solto
+ * por cima, posicionado em fração de tela como o `Foco` do vídeo de
+ * demonstração. Mas aqui a pilha é ancorada no fundo da janela e a
  * altura de cada bolha depende de onde o texto quebra: qualquer
  * coordenada escrita à mão sai do lugar. Então quem acende é a bolha, e
  * não há posição nenhuma para errar.
  *
- * **Nada é medido.** O pedido, o nome e a rua são cena, como em todas
- * as peças. A taxa de R$ 3,00 é a que o Papaléguas cobra de verdade nos
+ * **O pé do quadro é do Instagram.** Legenda, botões e barra de
+ * progresso ficam por cima do vídeo: conteúdo nosso nessa faixa chega
+ * cortado ao telefone de quem assiste. Daí os 250 de margem embaixo.
+ *
+ * **Nada é medido.** O pedido, o nome e a rua são cena, como em todas as
+ * peças. A taxa de R$ 3,00 é a que o Papaléguas cobra de verdade nos
  * bairros dele; o resto é inventado.
  */
 
-export const DURACAO_PERDIDO = 15;
+export const DURACAO_PERDIDO = 30;
 
 const SUAVE = Easing.bezier(0.16, 1, 0.3, 1);
+
+/** a margem do quadro; os 250 de baixo são a faixa da interface do Instagram */
+const PADDING = "90px 70px 250px";
 
 /** os instantes do roteiro, em segundos */
 const T = {
   /** a janela do WhatsApp entra */
   janela: 0.5,
-  /** a conversa congela, o resto apaga e os realces acendem */
-  destaque: 6.1,
-  /** a varredura laranja que troca de assunto */
-  virada: 9.7,
-  /** o pedido no painel */
-  painel: 10.3,
+  /** o resto da conversa apaga e as três bolhas do pedido acendem */
+  destaque: 6.4,
+  /** o cliente montando o pedido no cardápio */
+  cardapio: 15.2,
+  /** a comanda no painel */
+  painel: 19.6,
   /** o fecho com o endereço do site */
-  cta: 13.1,
+  cta: 26.2,
 } as const;
+
+/**
+ * A narração.
+ *
+ * Mesmo caminho da `Chamada`: a locução sai do ElevenLabs, na mesma voz
+ * das outras peças, e é cortada em uma faixa por frase em
+ * `public/voz-perdido/1..7.wav`. Uma faixa por frase, e não um arquivo
+ * só, porque assim o respiro fica entre as frases e a cena pode andar no
+ * passo dela sem esticar a voz.
+ *
+ * Enquanto as faixas não chegam, `TEM_VOZ` fica falso e o vídeo roda
+ * mudo -- os tempos abaixo são a estimativa da fala, e viram a medida
+ * real quando o áudio existir.
+ */
+const TEM_VOZ = false;
+
+/** o texto da locução, frase por frase, e quando cada uma entra */
+export const NARRACAO: { t: number; texto: string }[] = [
+  { t: 0.35, texto: "O pedido chega assim: no meio da conversa." },
+  { t: 3.6, texto: "Um pedaço aqui, outro lá embaixo." },
+  { t: 6.8, texto: "O item numa mensagem. A observação em outra. O endereço em outra." },
+  { t: 11.9, texto: "E é você quem junta tudo, com a cozinha cheia." },
+  { t: 15.6, texto: "No Menu Fácil, quem monta o pedido é o cliente, pelo cardápio." },
+  { t: 20.0, texto: "E ele chega inteiro: item, observação, endereço e a taxa do bairro já somada." },
+  { t: 26.5, texto: "Quer ver funcionando? menufacildelivery ponto com ponto br." },
+];
 
 /**
  * As cores do WhatsApp.
@@ -90,17 +125,19 @@ type Fala = {
   texto: string;
   /** o rótulo do realce, nas bolhas que compõem o pedido */
   realce?: string;
+  /** quando esta bolha acende: cada uma na palavra dela, na locução */
+  acendeEm?: number;
 };
 
 const FALAS: Fala[] = [
-  { de: "cliente", t: 1.05, hora: "19:38", texto: "boa noite, tão entregando?" },
-  { de: "loja", t: 1.55, hora: "19:38", texto: "Boa noite! Tamo sim 😊" },
-  { de: "cliente", t: 2.05, hora: "19:39", texto: "manda o cardápio?" },
-  { de: "loja", t: 2.55, hora: "19:39", texto: "Já te mando!" },
-  { de: "cliente", t: 3.1, hora: "19:40", texto: "quero 2 lasanha de frango", realce: "o item" },
-  { de: "cliente", t: 3.8, hora: "19:40", texto: "sem cebola na minha", realce: "a observação" },
-  { de: "cliente", t: 4.5, hora: "19:41", texto: "rua das Flores, 212 — do lado da igreja", realce: "o endereço" },
-  { de: "cliente", t: 5.2, hora: "19:41", texto: "quanto deu?" },
+  { de: "cliente", t: 1.1, hora: "19:38", texto: "boa noite, tão entregando?" },
+  { de: "loja", t: 1.7, hora: "19:38", texto: "Boa noite! Tamo sim 😊" },
+  { de: "cliente", t: 2.3, hora: "19:39", texto: "manda o cardápio?" },
+  { de: "loja", t: 2.9, hora: "19:39", texto: "Já te mando!" },
+  { de: "cliente", t: 3.7, hora: "19:40", texto: "quero 2 lasanha de frango", realce: "o item", acendeEm: 7.2 },
+  { de: "cliente", t: 4.4, hora: "19:40", texto: "sem cebola na minha", realce: "a observação", acendeEm: 8.6 },
+  { de: "cliente", t: 5.1, hora: "19:41", texto: "rua das Flores, 212 — do lado da igreja", realce: "o endereço", acendeEm: 10.1 },
+  { de: "cliente", t: 5.8, hora: "19:41", texto: "quanto deu?" },
 ];
 
 /** o rótulo laranja que diz o que aquela bolha é */
@@ -136,26 +173,36 @@ const Rotulo: React.FC<{ texto: string; atrasa: number }> = ({ texto, atrasa }) 
 };
 
 /** uma bolha da conversa, no padrão do WhatsApp */
-const Bolha: React.FC<{ fala: Fala; apaga: number; acende: number }> = ({ fala, apaga, acende }) => {
+const Bolha: React.FC<{ fala: Fala; apaga: number }> = ({ fala, apaga }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const t = frame / fps;
   const daLoja = fala.de === "loja";
 
-  const entra = interpolate(frame / fps, [fala.t, fala.t + 0.34], [0, 1], {
+  const entra = interpolate(t, [fala.t, fala.t + 0.34], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: SUAVE,
   });
+  // cada bolha acende na palavra dela, e não as três de uma vez: é o que
+  // faz a locução e a tela andarem juntas
+  const anel =
+    fala.acendeEm === undefined
+      ? 0
+      : interpolate(t, [fala.acendeEm, fala.acendeEm + 0.45], [0, 1], {
+          extrapolateLeft: "clamp",
+          extrapolateRight: "clamp",
+          easing: SUAVE,
+        });
   // o anel respira sem virar alarme, como no painel
-  const pulso = 0.5 + Math.sin((frame / fps - T.destaque) * 5) * 0.5;
-  const anel = fala.realce ? acende : 0;
+  const pulso = 0.5 + Math.sin((t - (fala.acendeEm ?? 0)) * 5) * 0.5;
 
   return (
     <div
       style={{
         display: "flex",
         justifyContent: daLoja ? "flex-end" : "flex-start",
-        opacity: entra * (fala.realce ? 1 : 1 - apaga * 0.74),
+        opacity: entra * (fala.realce ? 1 : 1 - apaga * 0.5),
         translate: `0px ${(1 - entra) * 24}px`,
       }}
     >
@@ -205,7 +252,7 @@ const Bolha: React.FC<{ fala: Fala; apaga: number; acende: number }> = ({ fala, 
           )}
         </div>
       </div>
-      {fala.realce && anel > 0.01 && <Rotulo texto={fala.realce} atrasa={0} />}
+      {fala.realce && anel > 0.01 && <Rotulo texto={fala.realce} atrasa={fala.acendeEm ?? 0} />}
     </div>
   );
 };
@@ -217,7 +264,7 @@ const Bolha: React.FC<{ fala: Fala; apaga: number; acende: number }> = ({ fala, 
  * continuaria ocupando o lugar dela, e a pilha ancorada embaixo subiria
  * antes da hora -- a conversa começaria pelo meio.
  */
-const JanelaDoDono: React.FC<{ apaga: number; acende: number }> = ({ apaga, acende }) => {
+const JanelaDoDono: React.FC<{ apaga: number }> = ({ apaga }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -263,7 +310,7 @@ const JanelaDoDono: React.FC<{ apaga: number; acende: number }> = ({ apaga, acen
         </div>
         <div style={{ fontFamily: FONTE, minWidth: 0 }}>
           <div style={{ fontSize: 40, fontWeight: 800, color: "#fff" }}>Cliente</div>
-          <div style={{ fontSize: 28, fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>digitando…</div>
+          <div style={{ fontSize: 28, fontWeight: 600, color: "rgba(255,255,255,0.8)" }}>online</div>
         </div>
       </div>
 
@@ -283,16 +330,16 @@ const JanelaDoDono: React.FC<{ apaga: number; acende: number }> = ({ apaga, acen
         <div
           style={{
             position: "relative",
-            height: 1200,
+            height: 1020,
             overflow: "hidden",
             display: "flex",
             flexDirection: "column",
             justifyContent: "flex-end",
-            gap: 18,
+            gap: 24,
           }}
         >
           {chegaram.map((f) => (
-            <Bolha key={f.t} fala={f} apaga={apaga} acende={acende} />
+            <Bolha key={f.t} fala={f} apaga={apaga} />
           ))}
         </div>
       </div>
@@ -303,18 +350,14 @@ const JanelaDoDono: React.FC<{ apaga: number; acende: number }> = ({ apaga, acen
 // ─── o pedido no painel ───────────────────────────────────────────────
 
 /**
- * A comanda do painel, desenhada em tamanho de vídeo.
+ * Uma linha da comanda.
  *
- * Mesmo critério da `TelaDoPainel`: captura do painel exigiria uma
- * máquina com login, e reduzida ao tamanho do quadro os nomes e os
- * valores -- que são o assunto da cena -- ficariam ilegíveis. Então é o
- * layout do sistema, nas cores do sistema e na Nunito do sistema, com a
- * letra grande o bastante para alguém ler no celular.
+ * O realce chega e vai embora: ele serve para o olho reencontrar o que
+ * estava espalhado na conversa, e depois sai da frente do conteúdo.
  */
 const Linha: React.FC<{
   children: React.ReactNode;
   atrasa: number;
-  /** quando esta linha acende em laranja, ligando-a à bolha de onde veio */
   acende?: number;
   style?: React.CSSProperties;
 }> = ({ children, atrasa, acende, style }) => {
@@ -327,12 +370,10 @@ const Linha: React.FC<{
     extrapolateRight: "clamp",
     easing: SUAVE,
   });
-  // o realce chega e vai embora: ele serve para o olho reencontrar o que
-  // estava espalhado, e depois sai da frente do conteúdo
   const brilho =
     acende === undefined
       ? 0
-      : interpolate(t, [acende, acende + 0.22, acende + 0.9, acende + 1.3], [0, 1, 1, 0], {
+      : interpolate(t, [acende, acende + 0.22, acende + 1.1, acende + 1.5], [0, 1, 1, 0], {
           extrapolateLeft: "clamp",
           extrapolateRight: "clamp",
         });
@@ -340,11 +381,11 @@ const Linha: React.FC<{
   return (
     <div
       style={{
-        ...style,
         padding: "18px 26px",
         borderRadius: 20,
         background: brilho > 0 ? COR.brandTint : COR.surface,
         border: `2px solid ${brilho > 0 ? COR.brandLine : COR.line}`,
+        ...style,
         opacity: entra,
         translate: `0px ${(1 - entra) * 26}px`,
       }}
@@ -354,6 +395,15 @@ const Linha: React.FC<{
   );
 };
 
+/**
+ * A comanda do painel, desenhada em tamanho de vídeo.
+ *
+ * Mesmo critério da `TelaDoPainel`: captura do painel exigiria uma
+ * máquina com login, e reduzida ao tamanho do quadro os nomes e os
+ * valores -- que são o assunto da cena -- ficariam ilegíveis. Então é o
+ * layout do sistema, nas cores do sistema e na Nunito do sistema, com a
+ * letra grande o bastante para alguém ler no celular.
+ */
 const Comanda: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -384,8 +434,8 @@ const Comanda: React.FC = () => {
         fontFamily: FONTE,
         color: COR.ink,
         opacity: entra,
-        translate: `0px ${(1 - entra) * 40 - recua * 58}px`,
-        scale: String(0.96 + entra * 0.04 - recua * 0.05),
+        translate: `0px ${(1 - entra) * 40 - recua * 70}px`,
+        scale: String(0.96 + entra * 0.04 - recua * 0.06),
       }}
     >
       {/* o topo da comanda: número, hora e o tipo do pedido */}
@@ -411,7 +461,7 @@ const Comanda: React.FC = () => {
       </div>
 
       <div style={{ display: "flex", flexDirection: "column", gap: 14, marginTop: 28 }}>
-        <Linha atrasa={P + 0.35} acende={11.55}>
+        <Linha atrasa={P + 0.35} acende={21.6}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 16 }}>
             <span style={{ fontSize: 40, fontWeight: 800, color: COR.brandPress }}>2×</span>
             <span style={{ fontSize: 40, fontWeight: 800 }}>Lasanha de frango</span>
@@ -419,12 +469,12 @@ const Comanda: React.FC = () => {
           </div>
         </Linha>
 
-        <Linha atrasa={P + 0.6} acende={11.95}>
+        <Linha atrasa={P + 0.6} acende={22.5}>
           <div style={{ fontSize: 28, fontWeight: 800, color: COR.muted, letterSpacing: "0.04em" }}>OBSERVAÇÃO</div>
           <div style={{ fontSize: 38, fontWeight: 700, marginTop: 4 }}>sem cebola na dela</div>
         </Linha>
 
-        <Linha atrasa={P + 0.85} acende={12.35}>
+        <Linha atrasa={P + 0.85} acende={23.4}>
           <div style={{ fontSize: 28, fontWeight: 800, color: COR.muted, letterSpacing: "0.04em" }}>ENDEREÇO</div>
           <div style={{ fontSize: 38, fontWeight: 700, marginTop: 4 }}>Rua das Flores, 212 — Centro</div>
           <div style={{ fontSize: 30, fontWeight: 700, color: COR.muted, marginTop: 2 }}>do lado da igreja</div>
@@ -432,16 +482,18 @@ const Comanda: React.FC = () => {
       </div>
 
       {/* o pé: a taxa do bairro e o total, que o sistema soma sozinho */}
-      <div style={{ marginTop: 26, paddingTop: 22, borderTop: `2px dashed ${COR.lineForte}` }}>
-        <div style={{ display: "flex", fontSize: 32, fontWeight: 700, color: COR.muted }}>
-          <span>Taxa de entrega · Centro</span>
-          <span style={{ marginLeft: "auto" }}>R$ 3,00</span>
+      <Linha atrasa={P + 1.1} acende={24.3} style={{ marginTop: 20, background: "transparent", border: "none", padding: 0 }}>
+        <div style={{ paddingTop: 22, borderTop: `2px dashed ${COR.lineForte}` }}>
+          <div style={{ display: "flex", fontSize: 32, fontWeight: 700, color: COR.muted }}>
+            <span>Taxa de entrega · Centro</span>
+            <span style={{ marginLeft: "auto" }}>R$ 3,00</span>
+          </div>
+          <div style={{ display: "flex", alignItems: "baseline", marginTop: 12 }}>
+            <span style={{ fontSize: 44, fontWeight: 800 }}>Total</span>
+            <span style={{ marginLeft: "auto", fontSize: 60, fontWeight: 800, letterSpacing: "-0.03em" }}>R$ 65,00</span>
+          </div>
         </div>
-        <div style={{ display: "flex", alignItems: "baseline", marginTop: 12 }}>
-          <span style={{ fontSize: 44, fontWeight: 800 }}>Total</span>
-          <span style={{ marginLeft: "auto", fontSize: 60, fontWeight: 800, letterSpacing: "-0.03em" }}>R$ 65,00</span>
-        </div>
-      </div>
+      </Linha>
     </div>
   );
 };
@@ -449,11 +501,16 @@ const Comanda: React.FC = () => {
 // ─── o texto de tela ──────────────────────────────────────────────────
 
 /**
- * As três frases, uma por tempo do roteiro.
+ * O texto grande.
  *
- * Bricolage pesada, uma fonte só, destaque pela cor: é a letra das
- * peças de divulgação. A Nunito fica onde ela mora, dentro das telas do
+ * Bricolage pesada, uma fonte só, destaque pela cor: é a letra das peças
+ * de divulgação. A Nunito fica onde ela mora, dentro das telas do
  * sistema.
+ *
+ * **Com locução, o texto não repete a fala.** Só o gancho dele e o fecho
+ * aparecem escritos; no meio quem conta são a conversa, o cardápio e a
+ * comanda, para quem assiste sem som acompanhar sem ler legenda do que
+ * já está sendo dito.
  */
 const Frase: React.FC<{
   /** uma linha por item; a última sai em laranja */
@@ -500,7 +557,7 @@ const Frase: React.FC<{
   );
 };
 
-/** o fecho: a marca e o endereço do site */
+/** o fecho: a marca, a pergunta e o endereço do site */
 const Fecho: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -517,7 +574,7 @@ const Fecho: React.FC = () => {
         position: "absolute",
         left: 70,
         right: 70,
-        bottom: 96,
+        bottom: 36,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -549,6 +606,64 @@ const Fecho: React.FC = () => {
   );
 };
 
+// ─── as cenas ─────────────────────────────────────────────────────────
+
+/** 1 e 2: a conversa enchendo, e depois as três mensagens acendendo */
+const CenaDaConversa: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const t = frame / fps;
+
+  const apaga = interpolate(t, [T.destaque, T.destaque + 0.45], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: SUAVE,
+  });
+  // a câmera aproxima devagar: nada fica parado
+  const zoom = interpolate(t, [T.janela, T.destaque, T.cardapio], [1, 1.03, 1.05], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: SUAVE,
+  });
+
+  return (
+    <AbsoluteFill style={{ padding: PADDING, transformOrigin: "50% 66%", scale: String(zoom) }}>
+      <div style={{ height: 300, display: "flex", flexDirection: "column", justifyContent: "flex-end", paddingBottom: 30 }}>
+        <Frase linhas={["Quando o pedido", "fica perdido", "no meio da conversa…"]} de={0.15} ate={T.cardapio - 0.4} />
+      </div>
+      <JanelaDoDono apaga={apaga} />
+    </AbsoluteFill>
+  );
+};
+
+/**
+ * 3: o cliente montando o pedido no cardápio.
+ *
+ * É a cena que o vídeo de 15 segundos não tinha, e sem ela a peça só
+ * reclamava do WhatsApp. A tela é captura do cardápio no ar, não
+ * desenho: é o que o cliente vê quando abre o link.
+ *
+ * Vai dentro de uma `Sequence`, e por isso os tempos aqui são contados
+ * do começo da cena, e não do vídeo.
+ */
+const CenaDoCardapio: React.FC = () => (
+  <AbsoluteFill style={{ padding: PADDING, alignItems: "center", justifyContent: "center" }}>
+    <div style={{ scale: "1.5" }}>
+      <Celular arquivo="telas/cardapio-longo.png" atrasa={0.25} escorre={760} />
+    </div>
+  </AbsoluteFill>
+);
+
+/** 4 e 5: a comanda inteira, e o fecho */
+const CenaDoPainel: React.FC = () => (
+  <AbsoluteFill style={{ padding: PADDING }}>
+    <div style={{ flex: 1, display: "grid", placeItems: "center stretch", paddingBottom: 150 }}>
+      <Comanda />
+    </div>
+    <Fecho />
+  </AbsoluteFill>
+);
+
 // ─── o vídeo ──────────────────────────────────────────────────────────
 
 export const PedidoPerdido: React.FC = () => {
@@ -556,57 +671,23 @@ export const PedidoPerdido: React.FC = () => {
   const { fps } = useVideoConfig();
   const t = frame / fps;
 
-  // o resto da conversa apaga e as três bolhas do pedido acendem
-  const apaga = interpolate(t, [T.destaque, T.destaque + 0.45], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: SUAVE,
-  });
-  const acende = interpolate(t, [T.destaque + 0.15, T.destaque + 0.6], [0, 1], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: SUAVE,
-  });
-  // a câmera aproxima devagar enquanto a conversa enche, e fecha mais um
-  // pouco no destaque: nada fica parado
-  const zoom = interpolate(t, [T.janela, T.destaque, T.virada], [1, 1.03, 1.05], {
-    extrapolateLeft: "clamp",
-    extrapolateRight: "clamp",
-    easing: SUAVE,
-  });
-
-  const naConversa = t < T.virada;
-
   return (
     <AbsoluteFill>
       <FundoVivo />
 
-      {naConversa ? (
-        <AbsoluteFill style={{ padding: "90px 70px 70px", transformOrigin: "50% 70%", scale: String(zoom) }}>
-          <div style={{ height: 300 }}>
-            <Frase
-              linhas={["Quando o pedido", "fica perdido", "no meio da conversa…"]}
-              de={0.15}
-              ate={T.destaque - 0.1}
-            />
-            <Frase linhas={["Está tudo aí.", "Em três mensagens."]} de={T.destaque + 0.2} ate={T.virada} />
-          </div>
-          <JanelaDoDono apaga={apaga} acende={acende} />
-        </AbsoluteFill>
-      ) : (
-        <AbsoluteFill style={{ padding: "90px 70px 70px" }}>
-          <div style={{ height: 230 }}>
-            <Frase linhas={["No Menu Fácil, o pedido", "chega pronto."]} de={T.painel + 0.1} tamanho={80} />
-          </div>
-          <div style={{ flex: 1, display: "grid", placeItems: "center stretch", paddingBottom: 260 }}>
-            <Comanda />
-          </div>
-          <Fecho />
-        </AbsoluteFill>
-      )}
+      {t < T.cardapio ? <CenaDaConversa /> : t < T.painel ? null : <CenaDoPainel />}
 
-      {/* a virada: a faixa laranja atravessa e cobre o corte */}
-      <Sequence from={seg(T.virada)} durationInFrames={seg(0.7)}>
+      {/* a cena do cardápio tem relógio próprio: o celular conta o
+          escorrer da tela a partir do quadro em que ele entra */}
+      <Sequence from={seg(T.cardapio)} durationInFrames={seg(T.painel - T.cardapio)}>
+        <CenaDoCardapio />
+      </Sequence>
+
+      {/* as viradas: a faixa laranja atravessa e cobre o corte */}
+      <Sequence from={seg(T.cardapio)} durationInFrames={seg(0.7)}>
+        <Varredura />
+      </Sequence>
+      <Sequence from={seg(T.painel)} durationInFrames={seg(0.7)}>
         <Varredura />
       </Sequence>
 
@@ -619,6 +700,14 @@ export const PedidoPerdido: React.FC = () => {
           <Audio src={staticFile(f.de === "loja" ? "sons/sai.wav" : "sons/chega.wav")} volume={0.26} />
         </Sequence>
       ))}
+
+      {/* a locução, uma faixa por frase */}
+      {TEM_VOZ &&
+        NARRACAO.map((n, i) => (
+          <Sequence key={`voz-${i}`} from={seg(n.t)}>
+            <Audio src={staticFile(`voz-perdido/${i + 1}.wav`)} />
+          </Sequence>
+        ))}
     </AbsoluteFill>
   );
 };
