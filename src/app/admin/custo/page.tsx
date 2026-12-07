@@ -5,7 +5,7 @@ import Link from "next/link";
 import { PageHeader } from "@/components/panel/page-header";
 import { Alert } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
-import { formatCents } from "@/lib/format";
+import { TIME_ZONE, formatCents } from "@/lib/format";
 import { CICLOS } from "@/lib/labels";
 import { NOMES, SALDO_NO_CONSOLE, cotacaoDoDolar, dolares, emReais, gastoDaIa, totalDoBalde } from "@/server/anthropic";
 import { assinaturas, porMes } from "@/server/assinaturas";
@@ -51,52 +51,60 @@ export default async function AdminCustoPage() {
     }
   const modelos = [...porModelo.entries()].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const dias = (ia.baldes ?? []).filter((b) => totalDoBalde(b) > 0).reverse();
+  // a que mês tudo isto se refere: o fixo é o deste mês, e o gasto da Lia
+  // é contado do dia 1 até hoje
+  const mes = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: TIME_ZONE });
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Custo"
-        description={
-          total === null ? (
-            <>
-              <strong className="text-ink">{formatCents(fixoCents)}</strong> de fixo por mês
-            </>
-          ) : (
-            <>
-              <strong className="text-ink">{formatCents(total)}</strong> por mês, somando tudo
-            </>
-          )
-        }
-      />
+      <PageHeader title="Custo" description={mes} />
 
-      {/* As duas naturezas lado a lado, porque é a comparação que diz o que
-          fazer: cortar fixo é negociar uma vez, cortar a IA é mexer no
-          código. */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-4">
-        <Card className="flex flex-col gap-1">
-          <p className="flex items-center gap-2 text-sm font-bold text-muted">
-            <CreditCard className="size-4 text-faint" aria-hidden="true" />
-            Fixo
+      {/* A soma é o cartão, e não mais uma linha de legenda debaixo do
+          título. Fixo e Lia viviam em dois cartões do mesmo tamanho, cada
+          um com o seu número grande, e o total -- que é a pergunta que faz
+          abrir esta tela -- era o menor texto da página. Aqui eles viram as
+          duas parcelas de um número só. */}
+      <Card className="flex flex-col gap-4">
+        <div>
+          <p className="text-sm font-bold text-muted">Total do mês</p>
+          <p className="text-4xl font-extrabold tracking-tight text-brand tabular-nums sm:text-5xl">
+            {total === null ? (
+              <>
+                {formatCents(fixoCents)} <span className="text-2xl text-muted sm:text-3xl">+ {dolares(ia.noMes)}</span>
+              </>
+            ) : (
+              formatCents(total)
+            )}
           </p>
-          <p className="text-2xl font-extrabold tabular-nums sm:text-3xl">{formatCents(fixoCents)}</p>
-          <p className="text-xs text-faint">
-            {ligadas.length} assinatura{ligadas.length === 1 ? "" : "s"}
-          </p>
-        </Card>
-        <Card className="flex flex-col gap-1">
-          <p className="flex items-center gap-2 text-sm font-bold text-muted">
-            <Sparkles className="size-4 text-faint" aria-hidden="true" />
-            Lia, neste mês
-          </p>
-          <p className="text-2xl font-extrabold tabular-nums sm:text-3xl">
-            {iaCents === null ? dolares(ia.noMes) : formatCents(iaCents)}
-          </p>
-          <p className="text-xs text-faint">
-            {dolares(ia.noMes)}
-            {cotacao && ` · dólar a ${cotacao.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`}
-          </p>
-        </Card>
-      </div>
+        </div>
+        {/* as duas naturezas, porque é a comparação que diz o que fazer:
+            cortar fixo é negociar uma vez, cortar a IA é mexer no código */}
+        <div className="grid grid-cols-2 gap-3 border-t border-line pt-4 sm:gap-4">
+          <div>
+            <p className="flex items-center gap-2 text-sm font-bold text-muted">
+              <CreditCard className="size-4 text-faint" aria-hidden="true" />
+              Fixo
+            </p>
+            <p className="text-xl font-extrabold tabular-nums sm:text-2xl">{formatCents(fixoCents)}</p>
+            <p className="text-xs text-faint">
+              {ligadas.length} assinatura{ligadas.length === 1 ? "" : "s"}
+            </p>
+          </div>
+          <div>
+            <p className="flex items-center gap-2 text-sm font-bold text-muted">
+              <Sparkles className="size-4 text-faint" aria-hidden="true" />
+              Lia
+            </p>
+            <p className="text-xl font-extrabold tabular-nums sm:text-2xl">
+              {iaCents === null ? dolares(ia.noMes) : formatCents(iaCents)}
+            </p>
+            <p className="text-xs text-faint">
+              {dolares(ia.noMes)}
+              {cotacao && ` · dólar a ${cotacao.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`}
+            </p>
+          </div>
+        </div>
+      </Card>
 
       {ia.semChave && (
         <Card className="flex flex-col gap-3">

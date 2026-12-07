@@ -34,21 +34,46 @@ export const dolares = (centavos: number) =>
 /** centavos de real a partir de centavos de dólar, pela cotação do dia */
 export const emReais = (centavosDeDolar: number, cotacao: number) => Math.round((centavosDeDolar / 100) * cotacao * 100);
 
-/**
- * Quanto vale um dólar em reais, pela cotação pública da AwesomeAPI
- * (gratuita, sem chave). Guardada por uma hora. Se não responder, quem
- * chama mostra só o dólar e segue.
- */
-export async function cotacaoDoDolar(): Promise<{ valor: number; quando: string } | null> {
+type Cotacao = { valor: number; quando: string } | null;
+
+const cotacao = (valor: unknown, quando: string): Cotacao =>
+  Number.isFinite(Number(valor)) && Number(valor) > 0 ? { valor: Number(valor), quando } : null;
+
+/** a AwesomeAPI: gratuita, sem chave, com limite por IP */
+async function daAwesomeApi(): Promise<Cotacao> {
   try {
     const r = await fetch("https://economia.awesomeapi.com.br/json/last/USD-BRL", { next: { revalidate: 3600 } });
     if (!r.ok) return null;
     const j = (await r.json()) as { USDBRL?: { ask?: string; create_date?: string } };
-    const valor = Number(j.USDBRL?.ask);
-    return Number.isFinite(valor) && valor > 0 ? { valor, quando: j.USDBRL?.create_date ?? "" } : null;
+    return cotacao(j.USDBRL?.ask, j.USDBRL?.create_date ?? "");
   } catch {
     return null;
   }
+}
+
+/** a reserva: open.er-api, também gratuita e sem chave */
+async function daErApi(): Promise<Cotacao> {
+  try {
+    const r = await fetch("https://open.er-api.com/v6/latest/USD", { next: { revalidate: 3600 } });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { rates?: { BRL?: number }; time_last_update_utc?: string };
+    return cotacao(j.rates?.BRL, j.time_last_update_utc ?? "");
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Quanto vale um dólar em reais. Guardada por uma hora.
+ *
+ * São duas fontes públicas porque a tela do custo depende desta conta para
+ * existir: sem cotação, o gasto da Lia fica em dólar e o total do mês não
+ * pode ser somado. Em 07/12/2026 a tela mostrava só "R$ 151,29 de fixo por
+ * mês" -- a AwesomeAPI limita por IP, e o IP de onde o site roda é
+ * compartilhado com muita gente. A reserva não tem esse limite.
+ */
+export async function cotacaoDoDolar(): Promise<Cotacao> {
+  return (await daAwesomeApi()) ?? (await daErApi());
 }
 
 async function custosDoMes(chave: string) {
