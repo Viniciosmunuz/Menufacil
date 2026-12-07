@@ -153,8 +153,8 @@ export function InfoSection({ r }: { r: RestaurantFormData }) {
               />
               {/* O ajuste fica fora do formulário de propósito: ele
                   grava sozinho ao soltar o controle, e passar pelo
-                  Salvar faria cada arrasto regravar nome, descrição e
-                  as duas fotos. */}
+                  Salvar faria cada arrasto regravar o nome e as
+                  duas fotos. */}
               <AjusteDaCapa
                 // foto nova, ajuste novo: a `key` remonta o controle
                 key={r.coverUrl ?? "sem-capa"}
@@ -166,20 +166,6 @@ export function InfoSection({ r }: { r: RestaurantFormData }) {
               />
             </div>
           </div>
-
-          {/* A Lia lê isto para responder "vocês são o quê?", e o cardápio
-              mostra embaixo do nome. Estava no banco desde sempre e não
-              tinha campo em tela nenhuma: ninguém conseguia preencher. */}
-          <Field label="Sobre o restaurante" htmlFor="description" error={s.fieldErrors?.description}>
-            <Textarea
-              id="description"
-              name="description"
-              maxLength={300}
-              rows={2}
-              placeholder="Ex.: Lanches, pizzas e porções. Entregamos em toda Presidente Figueiredo."
-              defaultValue={pick(s.values, "description", r.description)}
-            />
-          </Field>
         </>
       )}
     </SectionForm>
