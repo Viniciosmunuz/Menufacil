@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PLANOS, receitaPrevista, situacaoDaCobranca } from "@/lib/cobranca";
+import { PLANOS, competenciasSeguidas, receitaPrevista, situacaoDaCobranca } from "@/lib/cobranca";
 
 // A mensalidade dos restaurantes. As datas são montadas ao meio-dia de
 // Manaus (16h UTC) para o dia não depender do fuso de quem roda o teste.
@@ -44,5 +44,43 @@ describe("receitaPrevista", () => {
       { plan: null, billingDay: 10 },
     ]);
     expect(total).toBe(PLANOS.DELIVERY.centavos + PLANOS.IA.centavos);
+  });
+});
+
+// O valor combinado na conversa, que manda sobre o preço de tabela, e os
+// meses pagos de uma vez. Os dois nasceram do mesmo acerto: seis meses
+// adiantados do Papaléguas, a R$ 150 em vez dos R$ 199,90 do plano.
+describe("mensalidade combinada", () => {
+  it("o combinado manda sobre o preço do plano", () => {
+    const s = situacaoDaCobranca({ plan: "IA", billingDay: 10, mensalidadeCents: 150_00 }, null, dia(2026, 11, 5));
+    expect(s.estado).toBe("a-vencer");
+    expect(s.estado !== "sem-plano" && s.centavos).toBe(150_00);
+  });
+
+  it("sem combinado, continua o preço do plano", () => {
+    const s = situacaoDaCobranca({ plan: "IA", billingDay: 10, mensalidadeCents: null }, null, dia(2026, 11, 5));
+    expect(s.estado !== "sem-plano" && s.centavos).toBe(PLANOS.IA.centavos);
+  });
+
+  it("a receita prevista usa o combinado de quem tem", () => {
+    const total = receitaPrevista([
+      { plan: "IA", billingDay: 5, mensalidadeCents: 150_00 },
+      { plan: "DELIVERY", billingDay: 10 },
+    ]);
+    expect(total).toBe(150_00 + PLANOS.DELIVERY.centavos);
+  });
+});
+
+describe("competenciasSeguidas", () => {
+  it("um mês é ele mesmo", () => {
+    expect(competenciasSeguidas("2026-12", 1)).toEqual(["2026-12"]);
+  });
+
+  it("seis meses atravessam o ano", () => {
+    expect(competenciasSeguidas("2026-12", 6)).toEqual(["2026-12", "2027-01", "2027-02", "2027-03", "2027-04", "2027-05"]);
+  });
+
+  it("menos de um mês não existe: vale um", () => {
+    expect(competenciasSeguidas("2026-12", 0)).toEqual(["2026-12"]);
   });
 });

@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClasses } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { describeAudit } from "@/lib/audit-labels";
-import { competenciaDe, situacaoDaCobranca } from "@/lib/cobranca";
+import { competenciaDe, competenciasSeguidas, situacaoDaCobranca } from "@/lib/cobranca";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { restaurantStatusLabel, restaurantStatusTone } from "@/lib/labels";
@@ -124,6 +124,12 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
 
   const doMes = mensalidades.find((m) => m.competencia === competenciaDe()) ?? null;
   const situacao = situacaoDaCobranca(restaurant, doMes);
+  // O primeiro mês em aberto, que é o que a tela oferece para registrar.
+  // Quem pagou seis meses adiantados tem este mês quitado e continua
+  // podendo pagar o sétimo: sem isto, o formulário sumia junto com a
+  // dívida e não havia por onde adiantar mais nada.
+  const pagas = new Set(mensalidades.map((m) => m.competencia));
+  const emAberto = competenciasSeguidas(competenciaDe(), 24).find((c) => !pagas.has(c)) ?? competenciaDe();
 
   return (
     <div className="flex flex-col gap-6">
@@ -172,7 +178,9 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
             restaurantId={restaurant.id}
             plan={restaurant.plan}
             billingDay={restaurant.billingDay}
+            mensalidadeCents={restaurant.mensalidadeCents}
             situacao={situacao}
+            emAberto={emAberto}
             historico={mensalidades}
           />
 

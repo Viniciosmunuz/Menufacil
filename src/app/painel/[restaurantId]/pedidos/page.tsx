@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AvisosDaIa } from "@/components/panel/avisos-da-ia";
+import { AvisoDeFatura } from "@/components/panel/aviso-de-fatura";
 import { AvisoDoSuporte } from "@/components/panel/aviso-do-suporte";
 import { AvisosDeMensagem } from "@/components/panel/avisos-de-mensagem";
 import { BotaoImprimir } from "@/components/panel/botao-imprimir";
@@ -20,6 +21,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { OrderStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
+import { competenciaDe, situacaoDaCobranca } from "@/lib/cobranca";
 import { db } from "@/lib/db";
 import { iaAvisaOCliente } from "@/server/ia/avisar-cliente";
 import { nextStatusNotice } from "@/server/whatsapp/messages";
@@ -96,7 +98,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
   // tela dele, com o mapa das mesas.
   const where = { restaurantId: restaurant.id, origin: { not: "SALAO" as const }, ...(statuses ? { status: { in: [...statuses] } } : {}) };
 
-  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, recadoDoSuporte, conversasDoBalcao, printFacilLigado, ultimos, expediente] = await Promise.all([
+  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, recadoDoSuporte, conversasDoBalcao, printFacilLigado, ultimos, cobranca, expediente] = await Promise.all([
     db.order.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, select: orderSummarySelect }),
     db.order.count({ where }),
     db.order.groupBy({ by: ["status"], where: { restaurantId: restaurant.id, origin: { not: "SALAO" } }, _count: { _all: true } }),
@@ -158,6 +160,20 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
       take: 12,
       select: { id: true, number: true, customerName: true, status: true, updatedAt: true },
     }),
+    // A mensalidade, para o aviso do alto: o dono passa o dia nesta tela,
+    // e era na de Resumo que a conta aparecia -- depois de vencida. Só para
+    // quem é dono: garçom não paga mensalidade nem precisa saber da conta.
+    papel !== "STAFF"
+      ? db.restaurant.findUnique({
+          where: { id: restaurant.id },
+          select: {
+            plan: true,
+            billingDay: true,
+            mensalidadeCents: true,
+            payments: { where: { competencia: competenciaDe() }, take: 1, select: { amountCents: true, paidAt: true } },
+          },
+        })
+      : Promise.resolve(null),
     // O expediente, para a tela saber se vale ficar perguntando.
     //
     // Fechado, o laço de dez em dez segundos para -- e é ele que mantinha
@@ -169,6 +185,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
     }),
   ]);
 
+  const mensalidade = cobranca ? situacaoDaCobranca(cobranca, cobranca.payments[0] ?? null) : null;
   const aberto = expediente ? isOpenNow(expediente.openMode, expediente.openingHours) : true;
   const faltaParaAbrir = expediente ? minutosAteAbrir(expediente.openMode, expediente.openingHours) : null;
 
@@ -224,6 +241,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
           diz onde se está, e a lista sobe para perto da faixa do alto */}
       <h1 className="sr-only">Pedidos</h1>
       <AvisoDePagosSemPedido quantos={pagosSemPedido} href={`/painel/${restaurant.id}/totem`} />
+      {mensalidade && <AvisoDeFatura situacao={mensalidade} />}
       <PrintSettings
         base={base}
         panelUrl={`${appUrl()}/painel`}

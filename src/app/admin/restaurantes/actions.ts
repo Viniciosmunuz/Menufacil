@@ -4,8 +4,9 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
-import { PLANOS, competenciaLabel } from "@/lib/cobranca";
+import { PLANOS, competenciaLabel, competenciasSeguidas, mensalidadeDe } from "@/lib/cobranca";
 import { db } from "@/lib/db";
+import { formatCents } from "@/lib/format";
 import { FEATURES, type FeatureKey } from "@/lib/features";
 import { STATUS_TRANSITIONS, isStatusTransition } from "@/lib/restaurant-status";
 import {
@@ -16,6 +17,7 @@ import {
   optionalPhone,
   optionalState,
   optionalText,
+  parseMoneyToCents,
   slug,
   text,
   type FieldErrors,
@@ -397,6 +399,8 @@ const planoSchema = z.object({
   restaurantId: z.string().min(1),
   plan: z.enum(["", "DELIVERY", "IA"]),
   billingDay: z.string().trim(),
+  /** o valor combinado, em reais; vazio = o preço de tabela do plano */
+  mensalidade: z.string().trim().default(""),
 });
 
 /** define (ou tira) o plano e o dia de vencimento do restaurante */
@@ -409,7 +413,11 @@ export async function setPlano(_prev: AdminFormState, formData: FormData): Promi
   // sem plano, o dia some junto: um vencimento órfão só serviria para a
   // tela cobrar um valor que ninguém definiu
   if (!plan) {
-    await db.restaurant.update({ where: { id: restaurantId }, data: { plan: null, billingDay: null }, select: { id: true } });
+    await db.restaurant.update({
+      where: { id: restaurantId },
+      data: { plan: null, billingDay: null, mensalidadeCents: null },
+      select: { id: true },
+    });
     await audit({ actorUserId: admin.id, restaurantId, action: "admin.plano", details: { plano: null } });
     refresh();
     return { ok: true, message: "Restaurante sem plano. Ele sai da cobrança." };
@@ -420,10 +428,22 @@ export async function setPlano(_prev: AdminFormState, formData: FormData): Promi
     return { fieldErrors: { billingDay: "O dia do vencimento vai de 1 a 31." } };
   }
 
-  await db.restaurant.update({ where: { id: restaurantId }, data: { plan, billingDay: dia }, select: { id: true } });
-  await audit({ actorUserId: admin.id, restaurantId, action: "admin.plano", details: { plano: plan, dia } });
+  // O valor combinado. Vazio volta ao preço de tabela, e é assim que se
+  // desfaz um desconto: apagando o campo, não procurando onde desligar.
+  const combinado = parsed.data.mensalidade ? parseMoneyToCents(parsed.data.mensalidade) : null;
+  if (parsed.data.mensalidade && (combinado === null || combinado <= 0)) {
+    return { fieldErrors: { mensalidade: "Valor inválido. Deixe vazio para cobrar o preço do plano." } };
+  }
+
+  await db.restaurant.update({
+    where: { id: restaurantId },
+    data: { plan, billingDay: dia, mensalidadeCents: combinado },
+    select: { id: true },
+  });
+  await audit({ actorUserId: admin.id, restaurantId, action: "admin.plano", details: { plano: plan, dia, combinado } });
   refresh();
-  return { ok: true, message: `Plano ${PLANOS[plan].nome}, vencendo todo dia ${dia}.` };
+  const quanto = formatCents(combinado ?? PLANOS[plan].centavos);
+  return { ok: true, message: `Plano ${PLANOS[plan].nome}, ${quanto} todo dia ${dia}.` };
 }
 
 /**
@@ -432,6 +452,12 @@ export async function setPlano(_prev: AdminFormState, formData: FormData): Promi
  * O MenuFácil não cobra ninguém: quem cobra é o Vinicios, por fora. Isto é
  * só a anotação de que entrou, para a próxima pergunta ("pagou setembro?")
  * ter uma resposta com data em vez de memória.
+ *
+ * Dá para marcar vários meses de uma vez, e isso não é atalho de tela: o
+ * restaurante que fecha seis meses adiantados paga uma vez e fica seis
+ * meses em dia. Cada mês vira a sua própria linha, com o valor daquele
+ * mês -- um registro de R$ 900 em dezembro não responderia "paguei
+ * março?".
  */
 export async function registrarMensalidade(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
   const admin = await requireAdmin();
@@ -441,20 +467,40 @@ export async function registrarMensalidade(_prev: AdminFormState, formData: Form
 
   if (!/^\d{4}-\d{2}$/.test(competencia)) return { error: "Mês inválido." };
 
-  const restaurant = await db.restaurant.findUnique({ where: { id: restaurantId }, select: { plan: true } });
+  const meses = Math.min(Math.max(Number(formData.get("meses") ?? 1) || 1, 1), 12);
+
+  const restaurant = await db.restaurant.findUnique({
+    where: { id: restaurantId },
+    select: { plan: true, mensalidadeCents: true },
+  });
   if (!restaurant?.plan) return { error: "Defina o plano antes de registrar um pagamento." };
 
   // o valor é gravado junto: mudar o preço amanhã não pode reescrever o que
   // foi recebido ontem
-  const amountCents = PLANOS[restaurant.plan].centavos;
-  await db.restaurantPayment.upsert({
-    where: { restaurantId_competencia: { restaurantId, competencia } },
-    create: { restaurantId, competencia, amountCents, note },
-    update: { amountCents, note, paidAt: new Date() },
+  const amountCents = mensalidadeDe(restaurant);
+  const competencias = competenciasSeguidas(competencia, meses);
+  for (const c of competencias) {
+    await db.restaurantPayment.upsert({
+      where: { restaurantId_competencia: { restaurantId, competencia: c } },
+      create: { restaurantId, competencia: c, amountCents, note },
+      update: { amountCents, note, paidAt: new Date() },
+    });
+  }
+  await audit({
+    actorUserId: admin.id,
+    restaurantId,
+    action: "admin.mensalidade",
+    details: { competencias, centavos: amountCents },
   });
-  await audit({ actorUserId: admin.id, restaurantId, action: "admin.mensalidade", details: { competencia, centavos: amountCents } });
   refresh();
-  return { ok: true, message: `${competenciaLabel(competencia)} marcado como pago.` };
+  const total = formatCents(amountCents * competencias.length);
+  return {
+    ok: true,
+    message:
+      competencias.length === 1
+        ? `${competenciaLabel(competencia)} marcado como pago.`
+        : `${competencias.length} meses pagos: de ${competenciaLabel(competencias[0])} a ${competenciaLabel(competencias.at(-1)!)} · ${total}.`,
+  };
 }
 
 /** desfaz o registro, para quando a anotação foi engano */

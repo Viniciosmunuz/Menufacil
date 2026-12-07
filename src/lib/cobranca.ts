@@ -44,12 +44,31 @@ export function competenciaDe(date = new Date()) {
   return `${ano}-${mes}`;
 }
 
+/** os `meses` seguintes a partir de uma competência, ela inclusive: ["2026-12", "2027-01", ...] */
+export function competenciasSeguidas(competencia: string, meses: number) {
+  const [ano, mes] = competencia.split("-").map(Number);
+  return Array.from({ length: Math.max(1, meses) }, (_, i) => {
+    const d = new Date(Date.UTC(ano, mes - 1 + i, 1));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  });
+}
+
 /** "outubro de 2026", para a tela */
 export function competenciaLabel(competencia: string) {
   const [ano, mes] = competencia.split("-").map(Number);
   const nomes = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
   return `${nomes[mes - 1] ?? "?"} de ${ano}`;
 }
+
+/**
+ * Quanto este restaurante paga por mês.
+ *
+ * O combinado manda sobre o preço de tabela. Fechar preço na conversa é a
+ * regra, não a exceção: seis meses adiantados, o primeiro cliente da
+ * cidade, quem entrou com desconto de lançamento.
+ */
+export const mensalidadeDe = (r: { plan: Plan | null; mensalidadeCents?: number | null }) =>
+  r.mensalidadeCents ?? (r.plan ? PLANOS[r.plan].centavos : 0);
 
 export type SituacaoDaCobranca =
   | { estado: "sem-plano" }
@@ -70,14 +89,14 @@ function diaDeHoje(now: Date) {
  * mês seguinte.
  */
 export function situacaoDaCobranca(
-  restaurante: { plan: Plan | null; billingDay: number | null },
+  restaurante: { plan: Plan | null; billingDay: number | null; mensalidadeCents?: number | null },
   pagamentoDoMes: { amountCents: number; paidAt: Date } | null,
   now = new Date(),
 ): SituacaoDaCobranca {
   if (!restaurante.plan || !restaurante.billingDay) return { estado: "sem-plano" };
 
   const competencia = competenciaDe(now);
-  const centavos = PLANOS[restaurante.plan].centavos;
+  const centavos = mensalidadeDe(restaurante);
   if (pagamentoDoMes) {
     return { estado: "pago", competencia, centavos: pagamentoDoMes.amountCents, pagoEm: pagamentoDoMes.paidAt };
   }
@@ -95,5 +114,5 @@ export function situacaoDaCobranca(
 }
 
 /** quanto a plataforma espera receber por mês, somando os planos ativos */
-export const receitaPrevista = (restaurantes: { plan: Plan | null; billingDay: number | null }[]) =>
-  restaurantes.reduce((soma, r) => (r.plan && r.billingDay ? soma + PLANOS[r.plan].centavos : soma), 0);
+export const receitaPrevista = (restaurantes: { plan: Plan | null; billingDay: number | null; mensalidadeCents?: number | null }[]) =>
+  restaurantes.reduce((soma, r) => (r.plan && r.billingDay ? soma + mensalidadeDe(r) : soma), 0);

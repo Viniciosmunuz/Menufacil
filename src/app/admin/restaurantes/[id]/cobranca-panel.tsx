@@ -74,18 +74,24 @@ export function CobrancaPanel({
   restaurantId,
   plan,
   billingDay,
+  mensalidadeCents,
   situacao,
+  emAberto,
   historico,
 }: {
   restaurantId: string;
   plan: Plan | null;
   billingDay: number | null;
+  /** o valor combinado; nulo = o preço de tabela do plano */
+  mensalidadeCents: number | null;
   situacao: SituacaoDaCobranca;
+  /** o primeiro mês ainda não pago: é ele que o formulário registra */
+  emAberto: string;
   historico: { competencia: string; amountCents: number; paidAt: Date; note: string | null }[];
 }) {
   const [planoState, salvarPlano] = useActionState<AdminFormState, FormData>(setPlano, vazio);
   const [pagoState, registrar] = useActionState<AdminFormState, FormData>(registrarMensalidade, vazio);
-  const esteMes = situacao.estado !== "sem-plano" ? situacao.competencia : null;
+  const temPlano = situacao.estado !== "sem-plano";
 
   return (
     <Card className="flex flex-col gap-5">
@@ -129,6 +135,22 @@ export function CobrancaPanel({
               aria-invalid={!!planoState.fieldErrors?.billingDay}
             />
           </Field>
+          {/* o preço fechado na conversa, que manda sobre o de tabela */}
+          <Field
+            label="Valor combinado"
+            htmlFor="mensalidade"
+            error={planoState.fieldErrors?.mensalidade}
+            hint="Vazio cobra o preço do plano."
+          >
+            <Input
+              id="mensalidade"
+              name="mensalidade"
+              inputMode="decimal"
+              defaultValue={mensalidadeCents === null ? "" : (mensalidadeCents / 100).toFixed(2).replace(".", ",")}
+              placeholder={plan ? formatCents(PLANOS[plan].centavos).replace("R$", "").trim() : "150,00"}
+              aria-invalid={!!planoState.fieldErrors?.mensalidade}
+            />
+          </Field>
         </div>
         {/* o que cada plano entrega, para quem está vendendo não precisar
             lembrar de cor na hora de combinar com o dono */}
@@ -156,13 +178,25 @@ export function CobrancaPanel({
         </SubmitButton>
       </form>
 
-      {esteMes && situacao.estado !== "pago" && (
+      {temPlano && (
         <form action={registrar} className="flex flex-col gap-3 border-t border-line pt-4">
           <input type="hidden" name="restaurantId" value={restaurantId} />
-          <input type="hidden" name="competencia" value={esteMes} />
-          <Field label={`Recebeu ${competenciaLabel(esteMes)}?`} htmlFor="note" hint="Opcional: como recebeu, combinado, qualquer lembrete.">
-            <Input id="note" name="note" maxLength={120} placeholder="Pix do dono, 05/10" />
-          </Field>
+          <input type="hidden" name="competencia" value={emAberto} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_9rem]">
+            <Field label={`Recebeu ${competenciaLabel(emAberto)}?`} htmlFor="note" hint="Opcional: como recebeu, combinado, qualquer lembrete.">
+              <Input id="note" name="note" maxLength={120} placeholder="Pix do dono, 05/10" />
+            </Field>
+            {/* seis meses adiantados viram seis linhas, uma por mês */}
+            <Field label="Quantos meses" htmlFor="meses">
+              <Select id="meses" name="meses" defaultValue="1">
+                {[1, 2, 3, 4, 5, 6, 9, 12].map((n) => (
+                  <option key={n} value={n}>
+                    {n === 1 ? "1 mês" : `${n} meses`}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          </div>
           <SubmitButton size="sm" pendingText="Registrando...">
             Marcar como pago
           </SubmitButton>

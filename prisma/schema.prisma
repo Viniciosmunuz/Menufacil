@@ -259,6 +259,14 @@ model Restaurant {
   /// faz quem cobra ter de olhar o painel todo dia. Com dia fixo da para
   /// olhar uma vez e resolver tudo.
   billingDay Int?
+  /// quanto ele paga por mes, quando nao e o preco de tabela do plano.
+  /// Nulo = o preco do plano.
+  ///
+  /// Existe porque preco fechado na conversa e a regra, nao a excecao:
+  /// seis meses adiantados, o primeiro cliente da cidade, o restaurante
+  /// que entrou com desconto. Sem isto, a tela cobrava R$ 199,90 de quem
+  /// combinou R$ 150, e a conta do mes mentia.
+  mensalidadeCents Int?
 
   // avaliacao (preenchida no futuro por avaliacoes reais)
   ratingAverage Float?
