@@ -26,15 +26,15 @@ import { COR, FONTE, seg } from "./marca";
  * história.
  */
 
-export const DURACAO_HISTORIA = 15;
+export const DURACAO_HISTORIA = 26;
 
 const SUAVE = Easing.bezier(0.16, 1, 0.3, 1);
 
 /** os três cartões, em segundos */
 const CARTAO = {
-  capa: [0, 5.0],
-  lista: [5.0, 10.6],
-  fecho: [10.6, 15.0],
+  capa: [0, 8.5],
+  lista: [8.5, 18.0],
+  fecho: [18.0, 26.0],
 } as const;
 
 /** o preço publicado no site, plano Delivery */
@@ -139,7 +139,7 @@ const Chip: React.FC<{ texto: string; em: number; recuo: number }> = ({ texto, e
   );
 };
 
-/** o botão do pé, que fica em cena do começo ao fim */
+/** o botão do pé, só no cartão do fecho */
 const Botao: React.FC<{ escuro?: boolean }> = ({ escuro = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -150,7 +150,7 @@ const Botao: React.FC<{ escuro?: boolean }> = ({ escuro = false }) => {
         position: "absolute",
         left: 80,
         right: 80,
-        bottom: 300,
+        bottom: 320,
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
@@ -194,6 +194,24 @@ const Botao: React.FC<{ escuro?: boolean }> = ({ escuro = false }) => {
   );
 };
 
+/**
+ * A câmera lenta de cada cartão.
+ *
+ * Com cinco segundos por cartão dava para deixar tudo assentar e parar.
+ * Com oito e meio, não: cartão imóvel na tela vira imagem, e story que
+ * virou imagem o dedo passa. Uma aproximação de 4% ao longo do cartão
+ * resolve -- ninguém vê o movimento, todo mundo sente.
+ */
+const Vivo: React.FC<{ children: React.ReactNode; dura: number }> = ({ children, dura }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const v = interpolate(frame / fps, [0, dura], [1, 1.04], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  return <AbsoluteFill style={{ scale: String(v) }}>{children}</AbsoluteFill>;
+};
+
 /** o celular com a tela de verdade do cardápio */
 const Celular: React.FC<{ em: number }> = ({ em }) => {
   const frame = useCurrentFrame();
@@ -205,7 +223,7 @@ const Celular: React.FC<{ em: number }> = ({ em }) => {
     easing: SUAVE,
   });
   // escorre devagar: aparelho parado é print, não anúncio
-  const y = interpolate(t, [em, em + 4.5], [0, 220], {
+  const y = interpolate(t, [em, em + 7.5], [0, 420], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -237,7 +255,7 @@ const Celular: React.FC<{ em: number }> = ({ em }) => {
 // ─── os cartões ───────────────────────────────────────────────────────
 
 /** 1: a capa, laranja cheia -- o único cartão em que a cor toma a tela */
-const Capa: React.FC = () => (
+const Capa: React.FC<{ dura: number }> = ({ dura }) => (
   <AbsoluteFill style={{ background: COR.brand, overflow: "hidden" }}>
     {/* a mancha mais escura do fundo, como no anúncio da referência */}
     <div
@@ -252,7 +270,8 @@ const Capa: React.FC = () => (
         opacity: 0.45,
       }}
     />
-    <AbsoluteFill style={{ padding: "140px 70px 560px", alignItems: "center", justifyContent: "center" }}>
+    <Vivo dura={dura}>
+    <AbsoluteFill style={{ padding: "150px 70px 280px", alignItems: "center", justifyContent: "center" }}>
       <Img src={staticFile("logo-menufacil.svg")} style={{ height: 60, filter: "brightness(0) invert(1)" }} />
       <div style={{ marginTop: 48 }}>
         <Recado linhas={["O DELIVERY", "DO SEU RESTAURANTE,", "DE PONTA A PONTA."]} tamanho={84} cor="#fff" />
@@ -261,30 +280,32 @@ const Capa: React.FC = () => (
         <Celular em={0.6} />
       </div>
     </AbsoluteFill>
-    <Botao escuro />
+    </Vivo>
   </AbsoluteFill>
 );
 
 /** 2: a lista que se monta sozinha */
-const Lista: React.FC = () => (
+const Lista: React.FC<{ dura: number }> = ({ dura }) => (
   <AbsoluteFill style={{ background: `linear-gradient(180deg, ${COR.surface}, ${COR.surface3})` }}>
-    <AbsoluteFill style={{ padding: "150px 70px 560px", alignItems: "center", justifyContent: "center" }}>
+    <Vivo dura={dura}>
+    <AbsoluteFill style={{ padding: "150px 70px 280px", alignItems: "center", justifyContent: "center" }}>
       <Recado linhas={["No seu delivery:"]} tamanho={82} />
       <div style={{ marginTop: 56, display: "flex", flexDirection: "column", gap: 24, width: "100%" }}>
-        <Chip texto="CARDÁPIO PELO LINK" em={0.9} recuo={0} />
-        <Chip texto="PEDIDO DIRETO NO PAINEL" em={1.5} recuo={52} />
-        <Chip texto="PIX PAGO NA HORA" em={2.1} recuo={18} />
-        <Chip texto="COMANDA NA COZINHA" em={2.7} recuo={68} />
-        <Chip texto="IA QUE ATENDE NO WHATSAPP" em={3.3} recuo={0} />
+        <Chip texto="CARDÁPIO PELO LINK" em={1.0} recuo={0} />
+        <Chip texto="PEDIDO DIRETO NO PAINEL" em={1.9} recuo={52} />
+        <Chip texto="PIX PAGO NA HORA" em={2.8} recuo={18} />
+        <Chip texto="COMANDA NA COZINHA" em={3.7} recuo={68} />
+        <Chip texto="IA QUE ATENDE NO WHATSAPP" em={4.6} recuo={0} />
       </div>
     </AbsoluteFill>
-    <Botao />
+    </Vivo>
   </AbsoluteFill>
 );
 
 /** 3: o preço e o fecho */
-const Fecho: React.FC = () => (
+const Fecho: React.FC<{ dura: number }> = ({ dura }) => (
   <AbsoluteFill style={{ background: `linear-gradient(180deg, ${COR.bg}, ${COR.surface2})` }}>
+    <Vivo dura={dura}>
     <AbsoluteFill style={{ padding: "150px 70px 560px", alignItems: "center", justifyContent: "center" }}>
       <Img src={staticFile("logo-menufacil.svg")} style={{ height: 76 }} />
       <div style={{ marginTop: 70 }}>
@@ -298,6 +319,7 @@ const Fecho: React.FC = () => (
         plano Delivery
       </span>
     </AbsoluteFill>
+    </Vivo>
     <Botao />
   </AbsoluteFill>
 );
@@ -314,7 +336,7 @@ export const Historia: React.FC = () => (
       ] as const
     ).map(([Cartao, [de, ate]], i) => (
       <Sequence key={i} from={seg(de)} durationInFrames={seg(ate - de)}>
-        <Cartao />
+        <Cartao dura={ate - de} />
       </Sequence>
     ))}
   </AbsoluteFill>
