@@ -13,6 +13,7 @@ import { DURACAO_EM_SEGUNDOS, Explicacao } from "./Explicacao";
 import { DURACAO_LIA, Lia } from "./Lia";
 import { DURACAO_LIAFALA, LiaFala } from "./LiaFala";
 import { DURACAO_PAINEL, PainelDoDia } from "./Painel";
+import { DURACAO_HISTORIA, Historia } from "./Historia";
 import { DURACAO_PERDIDO, PedidoPerdido } from "./PedidoPerdido";
 import { QUADROS_RESULTADOS, Resultados } from "./Resultados";
 import { DURACAO_LINKEDIN, TecnicoLinkedIn } from "./TecnicoLinkedIn";
@@ -36,6 +37,17 @@ loadSerif();
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* O story de venda, no molde do patrocinado da concorrencia que
+          ele mandou: um recado por cartao, letra enorme, a lista se
+          montando e o botao no pe o tempo todo. */}
+      <Composition
+        id="Historia"
+        component={Historia}
+        durationInFrames={Math.round(DURACAO_HISTORIA * FPS)}
+        fps={FPS}
+        width={1080}
+        height={1920}
+      />
       {/* O reel de 15 segundos: o pedido que chega partido em quatro
           mensagens no WhatsApp, e o mesmo pedido inteiro no painel. */}
       <Composition
