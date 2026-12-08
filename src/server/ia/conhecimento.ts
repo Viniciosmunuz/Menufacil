@@ -378,9 +378,25 @@ export async function conhecimentoDoRestaurante(
     minute: "2-digit",
   }).format(new Date());
   const pausada = r.deliveryEnabled && entregaPausada(r.pickupOnlyUntil);
+  // O botão do painel pode deixar a loja aberta fora da lista de horários
+  // -- é o que o dono faz quando a cozinha vai virar a noite. Aí os dois
+  // blocos se contradizem: o fixo diz "terça: 18:00 às 23:30", o agora diz
+  // ABERTO, e são 23:50.
+  //
+  // A IA resolvia essa contradição do pior jeito possível: chamava alguém
+  // do restaurante para confirmar que ainda dava para pedir. Em 08/12/2026
+  // ela fez isso com uma cliente que só tinha perguntado "tá funcionando?",
+  // com a loja aberta no botão. Interromper o dono para perguntar se está
+  // aberto, quando o dono já respondeu isso apertando o botão.
+  //
+  // Não é o modelo que erra: é a ficha que não diz quem ganha. Agora diz.
+  const peloHorario = isOpenNow("AUTO", horas);
   const agora = [
     `Agora: ${hora}.`,
     aberto ? "O restaurante está ABERTO e recebendo pedidos." : "O restaurante está FECHADO agora.",
+    aberto && !peloHorario
+      ? "Ele está aberto FORA da lista de horários acima, porque o restaurante abriu no botão do painel. O botão vale mais que a lista: está aberto, dá para pedir, e não há nada para confirmar com ninguém."
+      : "",
     pausada ? "A ENTREGA ESTÁ PAUSADA no momento: só retirada no local." : "",
   ]
     .filter(Boolean)
