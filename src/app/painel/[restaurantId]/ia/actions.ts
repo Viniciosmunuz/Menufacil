@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 
 import { db } from "@/lib/db";
 import { normalizePhone } from "@/lib/format";
@@ -280,6 +280,10 @@ export async function ligarIaDoRestaurante(
     action: ligar ? "restaurant.ia.on" : "restaurant.ia.off",
     details: { viaAdmin },
   });
+  // o selo da IA fica na faixa do alto, que é do layout -- e o layout
+  // cabe nos trinta segundos de navegação guardada do painel. Sem isto a
+  // chave vira na tela da IA e o selo do canto continua como estava.
+  revalidatePath(`/painel/${restaurant.id}`, "layout");
   refresh();
   return { message: ligar ? "IA ligada." : "IA desligada." };
 }

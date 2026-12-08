@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import type { OpenMode } from "@/generated/prisma/enums";
@@ -213,6 +213,27 @@ export async function saveHours(_prev: SectionState, formData: FormData): Promis
 }
 
 /** botão rápido do início do painel: abrir/fechar agora ou voltar ao automático */
+/**
+ * Joga fora a tela inteira do painel, menu lateral e selos do alto
+ * incluídos.
+ *
+ * O `refresh` sozinho não bastava. O painel guarda meio minuto de
+ * navegação por aba (`staleTimes` no next.config), e nesse meio minuto
+ * cabe o layout -- que é onde moram os selos de "Aberto" e da IA. Dava
+ * para fechar a loja no botão, ver o cartão virar "Fechado manualmente"
+ * e o selo do canto continuar verde, dizendo "Aberto", até os trinta
+ * segundos passarem ou a janela recarregar. Foi o que ele viu em
+ * 08/12/2026: os dois na mesma tela, discordando.
+ *
+ * Trinta segundos de atraso numa lista de pedidos não machucam ninguém.
+ * No interruptor da casa, machucam: é a única coisa da tela que diz se
+ * o restaurante está vendendo.
+ */
+function derrubarOPainel(restaurantId: string) {
+  revalidatePath(`/painel/${restaurantId}`, "layout");
+  refresh();
+}
+
 export async function setOpenMode(formData: FormData) {
   const acc = await access(formData);
   const openMode = String(formData.get("openMode") ?? "") as OpenMode;
@@ -230,7 +251,7 @@ export async function setOpenMode(formData: FormData) {
   // a mais urgente das invalidações: o dono fechou a loja no botão, e o
   // link não pode continuar aceitando pedido nem por um minuto
   await derrubarCardapio(acc.restaurant.slug);
-  refresh();
+  derrubarOPainel(acc.restaurant.id);
 }
 
 /**
@@ -254,7 +275,7 @@ export async function alternarSoRetirada(formData: FormData) {
   await db.restaurant.update({ where: { id: acc.restaurant.id }, data: { pickupOnlyUntil: ate } });
   await panelAudit(acc, "restaurant.so_retirada", { ligado: ate !== null, ate: ate?.toISOString() ?? null });
   await derrubarCardapio(acc.restaurant.slug);
-  refresh();
+  derrubarOPainel(acc.restaurant.id);
 }
 
 // ---- Entrega e retirada -------------------------------------------------
