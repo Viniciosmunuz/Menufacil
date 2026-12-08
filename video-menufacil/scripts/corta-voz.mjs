@@ -1,8 +1,11 @@
-// Corta a narração do reel do pedido perdido em uma faixa por frase.
+// Corta a narração de uma peça em uma faixa por frase.
 //
 // Rodar de dentro de video-menufacil, com o mp3 ja decodificado em WAV:
 //   npx remotion ffmpeg -i public/narracao-perdido.mp3 -ar 44100 -ac 1 //     -c:a pcm_s16le narracao.wav
 //   node scripts/corta-voz.mjs narracao.wav public/voz-perdido
+//
+// A pasta de saída é que diz quais são os cortes: o nome dela é a chave
+// da tabela CORTES abaixo.
 //
 // O ffmpeg que vem com o Remotion é enxuto: não traz afade nem loudnorm.
 // Como o trabalho aqui é pouco (recortar, dar um fade de alguns
@@ -14,11 +17,23 @@ const TAXA = 44100;
 const ENTRADA = process.argv[2];
 const SAIDA = process.argv[3];
 
-/** [começo, fim] de cada frase, em segundos, medidos com silencedetect */
-const FRASE = [
-  [0.0, 2.78], [3.08, 5.4], [5.69, 10.26], [10.59, 13.61], [14.11, 17.05],
-  [17.37, 21.13], [21.44, 24.3], [24.68, 27.15], [27.57, 31.65], [32.06, 36.05],
-];
+/** [começo, fim] de cada frase, em segundos, medidos pelos silêncios */
+const CORTES = {
+  "voz-perdido": [
+    [0.0, 2.78], [3.08, 5.4], [5.69, 10.26], [10.59, 13.61], [14.11, 17.05],
+    [17.37, 21.13], [21.44, 24.3], [24.68, 27.15], [27.57, 31.65], [32.06, 36.05],
+  ],
+  // o story: oito frases, e duas delas trazem uma pausa por dentro, no
+  // ponto final do meio. Por isso os silêncios medidos são nove, e não
+  // sete: duas frases vão inteiras, pausa junto.
+  "voz-historia": [
+    [0.0, 2.52], [2.62, 6.17], [6.26, 9.24], [9.3, 11.98],
+    [12.03, 16.08], [16.2, 19.16], [19.23, 22.03], [22.14, 23.88],
+  ],
+};
+
+const FRASE = CORTES[SAIDA.split(/[\\/]/).filter(Boolean).pop()];
+if (!FRASE) throw new Error("não sei cortar para " + SAIDA);
 
 const bruto = fs.readFileSync(ENTRADA);
 // o cabeçalho WAV deste arquivo é o padrão de 44 bytes; as amostras são

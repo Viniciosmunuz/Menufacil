@@ -1,5 +1,5 @@
 import React from "react";
-import { AbsoluteFill, Easing, Img, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import { AbsoluteFill, Audio, Easing, Img, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 
 import { GROTESCA } from "./CarrosselComissao";
 import { COR, FONTE, seg } from "./marca";
@@ -26,16 +26,33 @@ import { COR, FONTE, seg } from "./marca";
  * história.
  */
 
-export const DURACAO_HISTORIA = 26;
+export const DURACAO_HISTORIA = 32;
 
 const SUAVE = Easing.bezier(0.16, 1, 0.3, 1);
 
 /** os três cartões, em segundos */
 const CARTAO = {
-  capa: [0, 8.5],
-  lista: [8.5, 18.0],
-  fecho: [18.0, 26.0],
+  capa: [0, 9.0],
+  lista: [9.0, 21.0],
+  fecho: [21.0, 32.0],
 } as const;
+
+/**
+ * Uma frase da narração, no tempo dela dentro do cartão.
+ *
+ * O arquivo veio inteiro do ElevenLabs e saiu daqui em oito pedaços
+ * (`scripts/corta-voz.mjs`). Cortado em frases, cada uma entra onde o
+ * que ela diz aparece na tela -- com o inteiro seria a voz andando por
+ * um lado e a imagem pelo outro.
+ *
+ * O story continua feito para ser visto no mudo: a voz é por cima, não
+ * no lugar do que está escrito.
+ */
+const Voz: React.FC<{ n: number; em: number }> = ({ n, em }) => (
+  <Sequence from={seg(em)}>
+    <Audio src={staticFile("voz-historia/" + n + ".wav")} />
+  </Sequence>
+);
 
 /** o preço publicado no site, plano Delivery */
 const PRECO = "R$ 120";
@@ -140,10 +157,10 @@ const Chip: React.FC<{ texto: string; em: number; recuo: number }> = ({ texto, e
 };
 
 /** o botão do pé, só no cartão do fecho */
-const Botao: React.FC<{ escuro?: boolean }> = ({ escuro = false }) => {
+const Botao: React.FC<{ escuro?: boolean; em?: number }> = ({ escuro = false, em = 0.5 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const v = salta(frame / fps, 0.5);
+  const v = salta(frame / fps, em);
   return (
     <div
       style={{
@@ -236,7 +253,7 @@ const Celular: React.FC<{ em: number }> = ({ em }) => {
     easing: SUAVE,
   });
   // escorre devagar: aparelho parado é print, não anúncio
-  const y = interpolate(t, [em, em + 7.5], [0, ALTURA_DA_FOTO - TELA.altura], {
+  const y = interpolate(t, [em, em + 8.0], [0, ALTURA_DA_FOTO - TELA.altura], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
   });
@@ -315,6 +332,8 @@ const Capa: React.FC<{ dura: number }> = ({ dura }) => (
       </div>
     </AbsoluteFill>
     </Vivo>
+    <Voz n={1} em={0.5} />
+    <Voz n={2} em={3.4} />
   </AbsoluteFill>
 );
 
@@ -325,16 +344,39 @@ const Lista: React.FC<{ dura: number }> = ({ dura }) => (
     <AbsoluteFill style={{ padding: "150px 70px 280px", alignItems: "center", justifyContent: "center" }}>
       <Recado linhas={["No seu delivery:"]} tamanho={82} />
       <div style={{ marginTop: 56, display: "flex", flexDirection: "column", gap: 24, width: "100%" }}>
-        <Chip texto="CARDÁPIO PELO LINK" em={1.0} recuo={0} />
-        <Chip texto="PEDIDO DIRETO NO PAINEL" em={1.9} recuo={52} />
-        <Chip texto="PIX PAGO NA HORA" em={2.8} recuo={18} />
-        <Chip texto="COMANDA NA COZINHA" em={3.7} recuo={68} />
-        <Chip texto="IA QUE ATENDE NO WHATSAPP" em={4.6} recuo={0} />
+        <Chip texto="CARDÁPIO PELO LINK" em={0.8} recuo={0} />
+        <Chip texto="PEDIDO DIRETO NO PAINEL" em={2.15} recuo={52} />
+        <Chip texto="PIX PAGO NA HORA" em={4.2} recuo={18} />
+        <Chip texto="COMANDA NA COZINHA" em={5.6} recuo={68} />
+        <Chip texto="IA QUE ATENDE NO WHATSAPP" em={7.3} recuo={0} />
       </div>
     </AbsoluteFill>
     </Vivo>
+    {/* três frases para cinco faixas: duas delas trazem uma pausa por
+        dentro, e é nessa pausa que a faixa seguinte entra */}
+    <Voz n={3} em={0.8} />
+    <Voz n={4} em={4.2} />
+    <Voz n={5} em={7.3} />
   </AbsoluteFill>
 );
+
+/** o preço, que salta junto com a frase que o diz */
+const Preco: React.FC = () => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const v = salta(frame / fps, 3.8);
+  return (
+    <div style={{ opacity: Math.min(1, v * 1.6), scale: String(v), marginTop: 64, display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 16, fontFamily: GROTESCA }}>
+        <span style={{ fontSize: 132, fontWeight: 800, letterSpacing: "-0.05em", color: COR.brand }}>{PRECO}</span>
+        <span style={{ fontSize: 52, fontWeight: 800, color: COR.muted }}>/mês</span>
+      </div>
+      <span style={{ fontFamily: FONTE, fontSize: 34, fontWeight: 700, color: COR.muted, marginTop: 10 }}>
+        plano Delivery
+      </span>
+    </div>
+  );
+};
 
 /** 3: o preço e o fecho */
 const Fecho: React.FC<{ dura: number }> = ({ dura }) => (
@@ -345,16 +387,13 @@ const Fecho: React.FC<{ dura: number }> = ({ dura }) => (
       <div style={{ marginTop: 70 }}>
         <Recado linhas={["Mensalidade fixa.", "Sem comissão", "por pedido."]} tamanho={96} realce="Sem comissão" />
       </div>
-      <div style={{ marginTop: 64, display: "flex", alignItems: "baseline", gap: 16, fontFamily: GROTESCA }}>
-        <span style={{ fontSize: 132, fontWeight: 800, letterSpacing: "-0.05em", color: COR.brand }}>{PRECO}</span>
-        <span style={{ fontSize: 52, fontWeight: 800, color: COR.muted }}>/mês</span>
-      </div>
-      <span style={{ fontFamily: FONTE, fontSize: 34, fontWeight: 700, color: COR.muted, marginTop: 10 }}>
-        plano Delivery
-      </span>
+      <Preco />
     </AbsoluteFill>
     </Vivo>
-    <Botao />
+    <Botao em={7.0} />
+    <Voz n={6} em={0.6} />
+    <Voz n={7} em={3.95} />
+    <Voz n={8} em={7.2} />
   </AbsoluteFill>
 );
 
