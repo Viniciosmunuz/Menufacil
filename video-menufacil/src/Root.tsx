@@ -15,6 +15,7 @@ import { DURACAO_LIAFALA, LiaFala } from "./LiaFala";
 import { DURACAO_PAINEL, PainelDoDia } from "./Painel";
 import { DURACAO_HISTORIA, Historia } from "./Historia";
 import { DURACAO_PERDIDO, PedidoPerdido } from "./PedidoPerdido";
+import { PostCardapio } from "./Post";
 import { QUADROS_RESULTADOS, Resultados } from "./Resultados";
 import { DURACAO_LINKEDIN, TecnicoLinkedIn } from "./TecnicoLinkedIn";
 import { DURACAO_TUTORIAL, Tutorial } from "./Tutorial";
@@ -77,6 +78,10 @@ export const RemotionRoot: React.FC = () => {
       {/* A imagem de feed do Instagram sobre o sistema, feita das peças
           do comercial. Parada: sai com "remotion still PostSistema". */}
       <Still id="PostSistema" component={PostSistema} width={1080} height={1350} />
+      {/* O post da oferta: "me manda o seu cardapio, te devolvo no ar".
+          Uma ideia so, para o direct de prospeccao chegar morno.
+          Sai com "remotion still PostCardapio". */}
+      <Still id="PostCardapio" component={PostCardapio} width={1080} height={1350} />
       {/* O terceiro carrossel: o restaurante que vende pelo WhatsApp, que
           é o caso de Presidente Figueiredo. Mesmo molde do da comissão. */}
       {[Whats1, Whats2, Whats3, Whats4, Whats5, Whats6].map((L, i) => (
