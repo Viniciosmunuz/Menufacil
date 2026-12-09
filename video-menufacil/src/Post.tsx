@@ -34,8 +34,34 @@ import { COR } from "./marca";
  * cor e não por trocar de letra, e nada de abrir com dia e hora.
  */
 
+/**
+ * A escrita entra por fora (`--props`) porque ela é o que muda.
+ *
+ * O layout está resolvido e o texto não: a cada rodada são três ou
+ * quatro versões da mesma frase para ele escolher pelo olho. Com as
+ * linhas aqui dentro, escolher custava um arquivo editado por versão.
+ */
+export type EscritaDoPost = {
+  /** a primeira linha, na tinta */
+  linhaA: string;
+  /** a segunda, no laranja: é ela que carrega a ideia */
+  linhaB: string;
+  /** a única linha de explicação, embaixo */
+  apoio: string;
+};
+
+export const ESCRITA_PADRAO: EscritaDoPost = {
+  linhaA: "Seu cardápio",
+  linhaB: "vira um link.",
+  apoio: "Eu monto com as suas fotos e os seus preços. Você só confere.",
+};
+
 /** 1080x1350: o retrato do feed, que é o que mais ocupa a tela de quem rola */
-export const PostCardapio: React.FC = () => (
+export const PostCardapio: React.FC<Partial<EscritaDoPost>> = ({
+  linhaA = ESCRITA_PADRAO.linhaA,
+  linhaB = ESCRITA_PADRAO.linhaB,
+  apoio = ESCRITA_PADRAO.apoio,
+}) => (
   <AbsoluteFill
     style={{
       fontFamily: GROTESCA,
@@ -89,13 +115,13 @@ export const PostCardapio: React.FC = () => (
         lineHeight: 0.99,
       }}
     >
-      <div>Manda o cardápio.</div>
-      <div style={{ color: COR.brand }}>Te devolvo no ar.</div>
+      <div>{linhaA}</div>
+      <div style={{ color: COR.brand }}>{linhaB}</div>
     </div>
 
     {/* a única linha de explicação que a peça tem */}
     <div style={{ position: "absolute", top: 384, left: 74, right: 72, fontSize: 34, fontWeight: 600, color: COR.muted }}>
-      Com as suas fotos e os seus preços. Você só confere.
+      {apoio}
     </div>
 
     {/* o telefone: largo, centrado e cortado pela borda de baixo */}

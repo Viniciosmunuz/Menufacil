@@ -5,6 +5,7 @@ import { loadFont as loadMono } from "@remotion/google-fonts/JetBrainsMono";
 import { loadFont } from "@remotion/google-fonts/Nunito";
 import { Lamina2, Lamina3, Lamina4, Lamina5, Lamina6, QUADRO_DA_LAMINA } from "./Carrossel";
 import { Comissao1, Comissao2, Comissao3, Comissao4, Comissao5, Comissao6 } from "./CarrosselComissao";
+import { Link1, Link2, Link3, Link4, Link5, Link6 } from "./CarrosselLink";
 import { Whats1, Whats2, Whats3, Whats4, Whats5, Whats6 } from "./CarrosselWhatsapp";
 import { Chamada, QUADROS_DA_CHAMADA } from "./Chamada";
 import { Demonstracao, DURACAO_DEMO } from "./Demonstracao";
@@ -86,6 +87,12 @@ export const RemotionRoot: React.FC = () => {
           é o caso de Presidente Figueiredo. Mesmo molde do da comissão. */}
       {[Whats1, Whats2, Whats3, Whats4, Whats5, Whats6].map((L, i) => (
         <Still key={i} id={`Whats${i + 1}`} component={L} width={1080} height={1350} />
+      ))}
+      {/* O quarto carrossel: o que acontece depois que o cardapio vira
+          link. Segue um pedido do comeco ao fim, e nao a lista de
+          recursos -- essa o primeiro carrossel ja fez. */}
+      {[Link1, Link2, Link3, Link4, Link5, Link6].map((L, i) => (
+        <Still key={i} id={`Link${i + 1}`} component={L} width={1080} height={1350} />
       ))}
       {/* O segundo carrossel: a conta da comissão do aplicativo de
           delivery. Outro argumento e outra fonte; nada animado. */}
