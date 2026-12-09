@@ -1,0 +1,188 @@
+{
+  "restaurante": {
+    "nome": "Gostoso Burguer",
+    "cidade": "Presidente Figueiredo",
+    "estado": "AM",
+    "whatsapp": "5592991823391",
+    "horario": "18:00 as 02:00",
+    "instagram": "@gostoso_burguerr",
+    "fonte": "cardápio impresso + catálogo do WhatsApp, lidos em 09/12/2026"
+  },
+  "categorias": [
+    {
+      "nome": "Hambúrgueres artesanais",
+      "itens": [
+        {
+          "nome": "Double Crispy",
+          "preco": 4500,
+          "descricao": "Pão brioche, duas carnes de 130g, queijo cheddar, cebola crispy, geleia de alho com pimenta e maionese da casa"
+        },
+        {
+          "nome": "Burguer Crispy",
+          "preco": 3500,
+          "descricao": "Pão brioche, carne 130g, queijo cheddar, cebola caramelizada com pimenta, cebola crispy e maionese da casa"
+        },
+        {
+          "nome": "Cheese Bacon",
+          "preco": 3000,
+          "descricao": "Pão brioche, carne 130g, cebola caramelizada, bacon e maionese da casa"
+        },
+        {
+          "nome": "Double Smash",
+          "preco": 2800,
+          "descricao": "Pão brioche, duas carnes, dois queijos cheddar, cebola caramelizada e maionese da casa"
+        },
+        {
+          "nome": "Cheese Burguer",
+          "preco": 2600,
+          "descricao": "Pão brioche, carne 130g, queijo cheddar, cebola caramelizada e maionese da casa"
+        },
+        {
+          "nome": "Cheese Salada",
+          "preco": 2600,
+          "descricao": "Pão brioche, carne 130g, queijo mussarela ou cheddar, cebola caramelizada, salada e maionese da casa"
+        },
+        {
+          "nome": "Smash Burguer",
+          "preco": 2200,
+          "descricao": "Pão brioche, carne 70g, queijo cheddar e cebola caramelizada"
+        }
+      ]
+    },
+    {
+      "nome": "Combos",
+      "itens": [
+        {
+          "nome": "Combo Duck",
+          "preco": 6000,
+          "descricao": "2 Kikão, 2 X-Salada, 1 batata média com cheddar e refrigerante de 1L"
+        },
+        {
+          "nome": "Combo de X-Salada",
+          "preco": 4000,
+          "descricao": "3 X-Salada e refrigerante de 1L"
+        },
+        {
+          "nome": "Combo de Kikão",
+          "preco": 3000,
+          "descricao": "3 Kikão tradicional e refrigerante de 1L"
+        }
+      ]
+    },
+    {
+      "nome": "Kikão",
+      "itens": [
+        {
+          "nome": "Kikão de carne",
+          "preco": 2000,
+          "descricao": "Molho de Kikão, salsicha, queijo mussarela, ketchup, maionese da casa, queijo ralado e isca de carne"
+        },
+        {
+          "nome": "Kikão de bacon",
+          "preco": 1800,
+          "descricao": "Molho de Kikão, salsicha, queijo mussarela, ketchup, maionese da casa, queijo ralado e bacon em cubos"
+        },
+        {
+          "nome": "Kikão de calabresa",
+          "preco": 1600,
+          "descricao": "Molho de Kikão, salsicha, queijo mussarela, ketchup, maionese da casa, queijo ralado e calabresa"
+        },
+        {
+          "nome": "Kikão tradicional",
+          "preco": 1000,
+          "descricao": "Molho de Kikão, salsicha, queijo mussarela, ketchup, maionese da casa, queijo ralado"
+        }
+      ]
+    },
+    {
+      "nome": "Sanduíches tradicionais",
+      "itens": [
+        {
+          "nome": "X-Tudo",
+          "preco": 2300,
+          "descricao": "Carne de hambúrguer, bacon, calabresa, salsicha, ovo, queijo, presunto e salada"
+        },
+        {
+          "nome": "X-Bacon",
+          "preco": 1800,
+          "descricao": "Carne de hambúrguer, ovo, presunto, bacon, queijo e salada"
+        },
+        {
+          "nome": "X-Especial",
+          "preco": 1600,
+          "descricao": "Duas carnes de hambúrguer, ovo, queijo, presunto e salada"
+        },
+        {
+          "nome": "X-Calabresa",
+          "preco": 1500,
+          "descricao": "Carne de hambúrguer, ovo, presunto, calabresa, queijo e salada"
+        },
+        {
+          "nome": "X-Salsicha",
+          "preco": 1500,
+          "descricao": "Carne de hambúrguer, ovo, presunto, salsicha, queijo e salada"
+        },
+        {
+          "nome": "X-Salada",
+          "preco": 1200,
+          "descricao": "Carne de hambúrguer, ovo, presunto, queijo e salada"
+        },
+        {
+          "nome": "X-Burguer",
+          "preco": 1000,
+          "descricao": "Carne de hambúrguer, queijo e presunto"
+        },
+        {
+          "nome": "Misto",
+          "preco": 800,
+          "descricao": "Pão, queijo e presunto"
+        }
+      ]
+    },
+    {
+      "nome": "Bebidas",
+      "itens": [
+        {
+          "nome": "Suco 1L",
+          "preco": 2500,
+          "descricao": ""
+        },
+        {
+          "nome": "Coca-Cola 2L",
+          "preco": 1500,
+          "descricao": ""
+        },
+        {
+          "nome": "Suco 500ml",
+          "preco": 1500,
+          "descricao": ""
+        },
+        {
+          "nome": "Suco 300ml",
+          "preco": 1200,
+          "descricao": ""
+        },
+        {
+          "nome": "Coca-Cola 1L",
+          "preco": 1000,
+          "descricao": ""
+        },
+        {
+          "nome": "Fanta 1L",
+          "preco": 1000,
+          "descricao": ""
+        },
+        {
+          "nome": "Guaraná Taubá 1L",
+          "preco": 1000,
+          "descricao": ""
+        },
+        {
+          "nome": "Refrigerante lata",
+          "preco": 700,
+          "descricao": ""
+        }
+      ]
+    }
+  ]
+}
