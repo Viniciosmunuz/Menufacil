@@ -31,12 +31,26 @@ function isExternalEntry(request: NextRequest) {
 function storeRules(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  const entered = /^\/restaurante\/([a-z0-9-]+)(?:\/|$)/.exec(pathname)?.[1];
+
   // O celular da tela Restaurante, no painel, abre o cardápio do próprio
   // restaurante. Ele passa reto pela trava: quem já abriu o link de outro
   // restaurante neste navegador (o admin, testando) seria mandado para lá,
-  // e a prévia mostraria o cardápio errado. Também não grava a trava.
-  if (pathname.startsWith("/restaurante/") && request.nextUrl.searchParams.has("previa")) return NextResponse.next();
-  const entered = /^\/restaurante\/([a-z0-9-]+)(?:\/|$)/.exec(pathname)?.[1];
+  // e a prévia mostraria o cardápio errado.
+  //
+  // Mas a loja vale nesta resposta, e só nela: sem isso o layout não sabia
+  // em que restaurante estava e devolvia a casca do MenuFácil -- topo com
+  // o logo do sistema, barra de baixo com "Contato" --, enquanto o cliente
+  // que abre o link vê a casca do restaurante. A prévia mostrava uma tela
+  // que não existe para ninguém, e com o tema escuro ficou gritante: miolo
+  // preto dentro de uma moldura branca.
+  //
+  // Nada é gravado no navegador do dono, que é o ponto da linha de cima.
+  if (pathname.startsWith("/restaurante/") && request.nextUrl.searchParams.has("previa")) {
+    if (!entered) return NextResponse.next();
+    request.cookies.set(STORE_COOKIE, entered);
+    return NextResponse.next({ request: { headers: request.headers } });
+  }
 
   if (entered && isExternalEntry(request)) {
     // o cookie vale já nesta resposta: o layout lê e mostra só o restaurante
