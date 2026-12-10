@@ -1,3 +1,5 @@
+import type { ComponentPropsWithoutRef, ComponentType } from "react";
+
 import {
   Beef,
   Beer,
@@ -11,7 +13,6 @@ import {
   Hamburger,
   IceCreamCone,
   LeafyGreen,
-  Package,
   Pizza,
   Popcorn,
   Salad,
@@ -22,6 +23,14 @@ import {
   Wine,
   type LucideIcon,
 } from "lucide-react";
+
+import { IconeCombo, IconeKikao } from "@/components/site/icones-desenhados";
+
+/**
+ * Um ícone de seção: quase todos vêm do lucide, dois são desenhados aqui
+ * no mesmo traço. Quem usa não precisa saber de qual dos dois veio.
+ */
+export type IconeSecao = LucideIcon | ComponentType<ComponentPropsWithoutRef<"svg">>;
 
 /**
  * O ícone de uma seção do cardápio, adivinhado pelo nome que o dono deu.
@@ -42,18 +51,20 @@ import {
  * A ordem importa: ganha o primeiro que casar. "Salada de frango" é salada,
  * não frango, e por isso salada vem antes.
  */
-const REGRAS: [termos: string[], icone: LucideIcon][] = [
+const REGRAS: [termos: string[], icone: IconeSecao][] = [
   [["salada"], Salad],
   [["caldo", "sopa", "canja"], Soup],
   [["pizza", "calzone"], Pizza],
   [["massa", "macarrao", "lasanha", "espaguete", "nhoque", "talharim", "penne", "yakisoba", "yakissoba", "miojo"], Wheat],
   [["panqueca", "omelete", "omelette", "ovo", "crepe", "tapioca"], EggFried],
   [["grelhado", "grelha", "chapa", "na brasa"], Beef],
-  // "kikao" é o X-tudo do Norte: lanche grande, e lanche é hambúrguer
-  [["lanche", "burger", "burguer", "hamburguer", "sanduiche", "cachorro quente", "hot dog", "misto", "kikao"], Hamburger],
-  // o pacote fechado: vem mais de uma coisa junta. Fica depois de lanche
-  // porque "Combo de hambúrguer" é hambúrguer antes de ser combo.
-  [["combo"], Package],
+  // o kikão antes do lanche porque é o mais específico dos dois: "Lanche
+  // Kikão" é kikão.
+  [["kikao"], IconeKikao],
+  [["lanche", "burger", "burguer", "hamburguer", "sanduiche", "cachorro quente", "hot dog", "misto"], Hamburger],
+  // depois do lanche porque "Combo de hambúrguer" é hambúrguer antes de
+  // ser combo.
+  [["combo"], IconeCombo],
   [["isca", "frango", "drumet", "tulipa"], Drumstick],
   [["porcao", "fritas", "batata", "petisco", "aperitivo", "entrada"], Popcorn],
   [["churrasco", "carne", "espetinho", "picanha", "costela", "parrilla"], Beef],
@@ -80,7 +91,7 @@ const limpar = (texto: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 
-export function iconeDaSecao(nome: string): LucideIcon {
+export function iconeDaSecao(nome: string): IconeSecao {
   const alvo = limpar(nome);
   for (const [termos, icone] of REGRAS) {
     if (termos.some((t) => alvo.includes(limpar(t)))) return icone;
