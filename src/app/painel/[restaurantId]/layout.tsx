@@ -87,6 +87,8 @@ export default async function RestaurantPanelLayout({
         status: { label: restaurant.status === "ACTIVE" ? "Ativo" : "Inativo", ok: restaurant.status === "ACTIVE" },
         voltar: viaAdmin ? { href: `/admin/restaurantes/${restaurant.id}`, label: "Voltar ao admin" } : undefined,
       }}
+      // a paleta que o dono escolheu em Configurações
+      tema={restaurant.tema}
       // Dois grupos: o que é o trabalho do dia fica em cima, e o que se
       // acerta de vez em quando fica em Gestão. Os módulos que o admin
       // libera (salão, entregadores, totem) entram no primeiro, porque são

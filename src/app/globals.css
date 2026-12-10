@@ -410,3 +410,91 @@ details.drawer[open]::details-content {
 .ladrilhos-escuros {
   filter: brightness(0.52) saturate(0.55) contrast(1.25);
 }
+
+/* A segunda paleta: Brasa.
+ *
+ * A primeira vez que o sistema deixa de ter uma cor so. Ate aqui a
+ * paleta era a da marca MenuFacil e ponto; o dono que tem uma marca
+ * propria -- preto e vermelho, por exemplo -- via o cardapio dele sair
+ * laranja e creme, que nao e a cara da casa dele.
+ *
+ * Nao ha tela nova nem componente novo: as mesmas fichas de cor mudam de
+ * valor aqui dentro, igual ao `.tema-entregador`. Por isso o tema escuro
+ * ja nasce funcionando -- cartao, borda, campo e etiqueta leem os tokens
+ * e viram escuros sozinhos.
+ *
+ * O vermelho e a cor de acao, no lugar do laranja. O `danger` continua
+ * existindo e precisa nao se confundir com ele: por isso ele puxa para o
+ * rosa (#fb7185) enquanto a marca fica no vermelho cheio.
+ *
+ * Fica de fora de proposito: o admin, a pagina de venda e as telas de
+ * impressao (conta, fechamento, papel do caixa). Papel e branco. */
+.tema-brasa {
+  color-scheme: dark;
+
+  --color-bg: #0a0a0c;
+  --color-surface: #141417;
+  --color-surface-2: #1c1c21;
+  --color-surface-3: #26262c;
+  --color-line: #27272d;
+  --color-line-strong: #3a3a42;
+
+  --color-ink: #f6f6f7;
+  --color-muted: #a8a8b0;
+  --color-faint: #7a7a83;
+
+  /* o vermelho da marca deles, e o branco por cima dele: em laranja o
+     texto do botao era escuro, em vermelho cheio so o branco tem leitura */
+  --color-brand: #e11d2f;
+  --color-brand-hover: #f23344;
+  --color-brand-press: #ff4d5c;
+  --color-brand-ink: #ffffff;
+  --color-brand-soft: rgb(225 29 47 / 0.18);
+  --color-brand-tint: #4a0f15;
+  --color-brand-line: #8c2029;
+  --color-brand-deep: #f79aa2;
+
+  /* os mesmos tons vivos do tema escuro do entregador */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-info: #60a5fa;
+  /* o erro puxa para o rosa: no vermelho cheio ele viraria o botao */
+  --color-danger: #fb7185;
+
+  --color-zap: #25d366;
+  --color-zap-escuro: #3ddb7a;
+
+  --color-success-soft: #114524;
+  --color-success-line: #29854b;
+  --color-success-ink: #90e9b1;
+
+  --color-warning-soft: #4a330d;
+  --color-warning-line: #8c6421;
+  --color-warning-ink: #f7cc83;
+
+  --color-danger-soft: #4a1020;
+  --color-danger-line: #93304a;
+  --color-danger-ink: #fba5b6;
+
+  --color-info-soft: #0d284a;
+  --color-info-line: #21518c;
+  --color-info-ink: #82b7f7;
+
+  --color-agua: #2dd4bf;
+  --color-agua-soft: #0c3c38;
+  --color-agua-line: #1f7a72;
+  --color-agua-ink: #96e8df;
+
+  --color-uva: #a78bfa;
+  --color-uva-soft: #2e2250;
+  --color-uva-line: #5c45a3;
+  --color-uva-ink: #cbb8fc;
+
+  background: var(--color-bg);
+  color: var(--color-ink);
+}
+
+/* o mapa, no Brasa: mesmo alivio do tema do entregador */
+.tema-brasa .mapa-escuro .leaflet-tile-pane {
+  filter: brightness(0.58) saturate(0.6) contrast(1.2);
+}

@@ -63,6 +63,8 @@ export type RestaurantAccess = {
     name: string;
     slug: string;
     status: RestaurantStatus;
+    /// a paleta escolhida pelo dono; pinta o painel e o cardapio dele
+    tema: string;
     receiptWidth: number;
     // recursos liberados pelo admin: o painel usa para esconder e barrar
     printEnabled: boolean;
@@ -123,6 +125,7 @@ export const getRestaurantAccess = cache(
         name: true,
         slug: true,
         status: true,
+        tema: true,
         receiptWidth: true,
         printEnabled: true,
         totemEnabled: true,

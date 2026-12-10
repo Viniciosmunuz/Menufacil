@@ -13,6 +13,7 @@ import { BackButton } from "@/components/site/restaurant-actions";
 import { RestaurantMenu } from "@/components/site/restaurant-menu";
 import { cn } from "@/lib/cn";
 import { enquadramentoDaCapa } from "@/lib/enquadrar-capa";
+import { classeDoTema } from "@/lib/temas";
 import { soRetirada } from "@/lib/opening-hours";
 import { openStatusLabel } from "@/lib/opening-hours";
 import { SHARE_LOGO_SIZE, appUrl } from "@/lib/site";
@@ -122,7 +123,10 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
       : null;
 
   return (
-    <div className="flex flex-col">
+    // A classe tambem aqui, e nao so na casca: na previa do admin a loja
+    // ainda nao esta ACTIVE, o `lockedStore` devolve nulo e a casca cai no
+    // tema da marca. Repetida, a classe nao custa nada.
+    <div className={cn("flex flex-col", classeDoTema(r.tema))}>
       {isPreview && (
         <div className="mb-4 flex items-center gap-2 rounded-card border border-info/40 bg-info/10 px-4 py-3 text-sm font-bold text-info">
           <Eye className="size-4 shrink-0" aria-hidden="true" />

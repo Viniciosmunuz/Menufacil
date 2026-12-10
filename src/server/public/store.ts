@@ -12,7 +12,7 @@ export const lockedStore = cache(async () => {
   if (!slug) return null;
   const store = await db.restaurant.findUnique({
     where: { slug },
-    select: { slug: true, name: true, logoUrl: true, whatsapp: true, status: true },
+    select: { slug: true, name: true, logoUrl: true, whatsapp: true, status: true, tema: true },
   });
   return store?.status === "ACTIVE" ? store : null;
 });

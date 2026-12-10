@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, Download, LogOut, Printer, Repeat, SlidersHorizontal, Store, Truck, Users, Wallet } from "lucide-react";
+import { Bell, ChevronRight, Download, LogOut, Palette, Printer, Repeat, SlidersHorizontal, Store, Truck, Users, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -14,8 +14,10 @@ import { noAr } from "@/lib/features";
 import { logout } from "@/server/auth/actions";
 import { requireDono } from "@/server/auth/dal";
 import { prontoParaCobrar } from "@/server/pagamentos/conta";
+import { acharTema } from "@/lib/temas";
 
 import { ModoForm } from "../entrega/forms";
+import { Cores } from "./cores";
 
 export const metadata: Metadata = { title: "Ajustes" };
 
@@ -198,6 +200,12 @@ export default async function ConfiguracoesPage({ params }: PageProps<"/painel/[
           </div>
         </Gaveta>
       )}
+
+      {/* As cores, na mesma forma dos Modos: escolha de uma vez, que não
+          precisa ficar aberta. Muda o painel e o cardápio do cliente. */}
+      <Gaveta titulo="Cores" resumo={acharTema(restaurant.tema).nome} icone={<Palette />} tom="uva">
+        <Cores restaurantId={restaurant.id} atual={acharTema(restaurant.tema).chave} />
+      </Gaveta>
 
       <div className="gap-4 lg:columns-2">
         {categorias.map((c) => (

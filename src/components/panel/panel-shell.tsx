@@ -8,6 +8,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 
 import { Logo, LogoIcon } from "@/components/brand/logo";
 import { cn } from "@/lib/cn";
+import { classeDoTema } from "@/lib/temas";
 import { logout } from "@/server/auth/actions";
 
 import { BarraDeBaixo } from "./barra-de-baixo";
@@ -56,6 +57,7 @@ export function PanelShell({
   barraDeBaixo,
   foto,
   restaurante,
+  tema,
   papel,
   contaHref,
   semRodape,
@@ -112,6 +114,13 @@ export function PanelShell({
    * a linha de contexto.
    */
   restaurante?: { nome: string; status?: { label: string; ok: boolean }; voltar?: { href: string; label: string } };
+  /**
+   * A paleta escolhida pelo dono em Configurações.
+   *
+   * Vem como nome ("padrao", "brasa"); quem traduz para classe é o
+   * `temas.ts`. O admin não passa nada e fica no tema da marca.
+   */
+  tema?: string | null;
   /** a linha de baixo da conta, no rodapé do menu: "Conta do restaurante" */
   papel?: string;
   /**
@@ -257,6 +266,8 @@ export function PanelShell({
       style={{ "--trilho": trilho ? (trilhoAberto ? "15rem" : "4.75rem") : compacto ? "5rem" : "17rem" } as React.CSSProperties}
       className={cn(
         "tema-painel min-h-dvh bg-bg lg:grid",
+        // a paleta do restaurante, quando ele escolheu uma
+        classeDoTema(tema),
         trilho
           ? trilhoAberto
             ? "lg:grid-cols-[15rem_minmax(0,1fr)]"

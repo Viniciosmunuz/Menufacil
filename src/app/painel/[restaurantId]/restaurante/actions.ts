@@ -7,6 +7,7 @@ import type { OpenMode } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
 import { TIME_PATTERN, fimDoTurno, soRetirada } from "@/lib/opening-hours";
 import { isPixKeyType, normalizePixKey } from "@/lib/pix";
+import { temaValido } from "@/lib/temas";
 import {
   checkbox,
   fieldErrors,
@@ -499,4 +500,23 @@ export async function enquadrarCapa(formData: FormData) {
 
   await derrubarCardapio(acc.restaurant.slug);
   refresh();
+}
+
+/**
+ * A paleta do restaurante, escolhida em Configurações.
+ *
+ * Muda o painel do dono e o cardápio que o cliente abre pelo link. Quem
+ * pinta é o CSS: aqui só fica o nome do tema (ver `lib/temas.ts`).
+ *
+ * O cardápio guardado precisa cair junto -- a página vem do cache, e sem
+ * isso a cor nova só apareceria no minuto seguinte.
+ */
+export async function salvarTema(formData: FormData) {
+  const acc = await access(formData);
+  const tema = String(formData.get("tema") ?? "");
+  if (!temaValido(tema)) return;
+  await db.restaurant.update({ where: { id: acc.restaurant.id }, data: { tema } });
+  await panelAudit(acc, "restaurant.tema", { tema });
+  await derrubarCardapio(acc.restaurant.slug);
+  derrubarOPainel(acc.restaurant.id);
 }

@@ -2,6 +2,8 @@ import { LogIn } from "lucide-react";
 import Link from "next/link";
 
 import { LogoIcon } from "@/components/brand/logo";
+import { cn } from "@/lib/cn";
+import { classeDoTema } from "@/lib/temas";
 
 import { OwnerCtaSmall } from "@/components/site/owner-cta";
 import { SiteHeader } from "@/components/site/site-header";
@@ -16,7 +18,10 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const store = await lockedStore();
   if (store) {
     return (
-      <div className="min-h-dvh">
+      // Quem entrou pelo link de um restaurante ve a casca dele -- e, desde
+      // 09/12/2026, na paleta dele. O tema troca o valor das mesmas fichas
+      // de cor do globals.css; nenhuma tela daqui precisou mudar.
+      <div className={cn("min-h-dvh", classeDoTema(store.tema))}>
         <StoreHeader store={store} />
         <main className="mx-auto max-w-[90rem] px-4 pt-4 pb-28 lg:px-6 lg:pt-6 lg:pb-12">{children}</main>
         <BottomNav store={store} />

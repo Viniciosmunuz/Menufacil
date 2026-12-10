@@ -159,6 +159,16 @@ model Restaurant {
   /// logo abaixo das abas. Desligada, ela some e o cardápio começa pelos
   /// mais pedidos -- e é assim que todo restaurante nasce.
   destaquesLigados Boolean @default(false)
+  /// A paleta do painel do dono e do cardapio dele.
+  ///
+  /// As cores do sistema sao fichas (`--color-bg`, `--color-brand`...)
+  /// definidas no globals.css, e cada tema troca o valor delas por uma
+  /// classe -- e o mesmo caminho do `.tema-entregador`, que ja roda
+  /// escuro em producao. Aqui fica so o nome do tema; quem pinta e o CSS.
+  ///
+  /// "padrao" e a marca MenuFacil: branco, laranja e creme no miudo.
+  /// Todo restaurante nasce nele, e so muda se o dono escolher.
+  tema        String           @default("padrao")
   status      RestaurantStatus @default(DRAFT)
   featured    Boolean          @default(false)
 
