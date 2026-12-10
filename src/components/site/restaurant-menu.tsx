@@ -1290,12 +1290,10 @@ export function RestaurantMenu({
                   aria-current={active === id ? "true" : undefined}
                   className={cn(ABA, active === id ? ABA_NA_VEZ : ABA_PARADA)}
                 >
-                  {Icone && (
-                    <Icone
-                      className={cn("size-4", active === id ? "text-brand" : "text-faint")}
-                      aria-hidden="true"
-                    />
-                  )}
+                  <Icone
+                    className={cn("size-4", active === id ? "text-brand" : "text-faint")}
+                    aria-hidden="true"
+                  />
                   {c.name}
                 </button>
               );

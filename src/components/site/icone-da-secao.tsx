@@ -11,6 +11,7 @@ import {
   Hamburger,
   IceCreamCone,
   LeafyGreen,
+  Package,
   Pizza,
   Popcorn,
   Salad,
@@ -31,9 +32,12 @@ import {
  * restaurante. Assim funciona sozinho, no dia seguinte, em todos eles --
  * inclusive nos que já estão no ar.
  *
- * **Sem palpite:** o que não casa fica sem ícone nenhum. Seção com nome
- * próprio ("Promoção da semana", "Combo do Zé") não ganha um ícone errado,
- * que seria pior do que não ter. Por isso a lista só tem o que é inequívoco.
+ * **Nunca fica vazio.** O que não casa com nenhuma regra recebe o talher,
+ * que é o neutro: não afirma nada sobre o prato e não compete com os
+ * vizinhos. Antes essas seções ficavam sem ícone nenhum, e numa barra em
+ * que as outras têm, a que não tem parece defeito -- é o caso de "Kikão",
+ * nome que só existe dentro de um restaurante e que lista nenhuma vai
+ * adivinhar. O genérico resolve o buraco sem inventar um significado.
  *
  * A ordem importa: ganha o primeiro que casar. "Salada de frango" é salada,
  * não frango, e por isso salada vem antes.
@@ -45,7 +49,11 @@ const REGRAS: [termos: string[], icone: LucideIcon][] = [
   [["massa", "macarrao", "lasanha", "espaguete", "nhoque", "talharim", "penne", "yakisoba", "yakissoba", "miojo"], Wheat],
   [["panqueca", "omelete", "omelette", "ovo", "crepe", "tapioca"], EggFried],
   [["grelhado", "grelha", "chapa", "na brasa"], Beef],
-  [["lanche", "burger", "burguer", "hamburguer", "sanduiche", "cachorro quente", "hot dog", "misto"], Hamburger],
+  // "kikao" é o X-tudo do Norte: lanche grande, e lanche é hambúrguer
+  [["lanche", "burger", "burguer", "hamburguer", "sanduiche", "cachorro quente", "hot dog", "misto", "kikao"], Hamburger],
+  // o pacote fechado: vem mais de uma coisa junta. Fica depois de lanche
+  // porque "Combo de hambúrguer" é hambúrguer antes de ser combo.
+  [["combo"], Package],
   [["isca", "frango", "drumet", "tulipa"], Drumstick],
   [["porcao", "fritas", "batata", "petisco", "aperitivo", "entrada"], Popcorn],
   [["churrasco", "carne", "espetinho", "picanha", "costela", "parrilla"], Beef],
@@ -72,10 +80,10 @@ const limpar = (texto: string) =>
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "");
 
-export function iconeDaSecao(nome: string): LucideIcon | null {
+export function iconeDaSecao(nome: string): LucideIcon {
   const alvo = limpar(nome);
   for (const [termos, icone] of REGRAS) {
     if (termos.some((t) => alvo.includes(limpar(t)))) return icone;
   }
-  return null;
+  return Utensils;
 }
