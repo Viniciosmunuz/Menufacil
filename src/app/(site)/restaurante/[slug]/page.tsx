@@ -163,7 +163,6 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   <LogoIcon className="h-16 opacity-50" />
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-bg/70 via-transparent to-bg/30" aria-hidden="true" />
               <div className="absolute inset-x-3 top-3 flex items-center justify-between">
                 {standalone ? <span /> : <BackButton />}
                 {/* Sem o botão de compartilhar: saiu em 27/11/2026, a
