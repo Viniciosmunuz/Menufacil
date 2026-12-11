@@ -336,7 +336,7 @@ export type Plano = {
 export const PLANOS: Plano[] = [
   {
     nome: 'Menu Fácil Delivery',
-    preco: 'R$ 120',
+    preco: 'R$ 149,90',
     periodo: '/mês',
     icone: Bike,
     resumo: 'Para o restaurante que quer receber pedidos pelo próprio link, com tudo organizado.',
@@ -352,12 +352,12 @@ export const PLANOS: Plano[] = [
       'Suporte e atualizações',
     ],
     botao: 'Quero o Menu Fácil Delivery',
-    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 120/mês) para o meu restaurante.',
+    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 149,90/mês) para o meu restaurante.',
     destaque: true,
   },
   {
     nome: 'Menu Fácil IA',
-    preco: 'R$ 199,90',
+    preco: 'R$ 349,90',
     periodo: '/mês',
     icone: Bot,
     // O selo "Em implantação" saiu em 13/11/2026: ela já atende de
@@ -378,7 +378,7 @@ export const PLANOS: Plano[] = [
       'Chama você quando o cliente pede uma pessoa',
     ],
     botao: 'Quero a Lia no meu WhatsApp',
-    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 199,90/mês), com a Lia, para o meu restaurante.',
+    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 349,90/mês), com a Lia, para o meu restaurante.',
   },
 ];
 
