@@ -100,6 +100,16 @@ export const TOPO = {
   botao: "Quero conhecer o sistema",
   /** o segundo botão, para quem quer ver antes de falar */
   secundario: "Ver um cardápio funcionando",
+  /**
+   * A chamada do teste, embaixo dos botões: é a resposta à pergunta que o
+   * dono faz calado antes de clicar -- "e se não servir para mim?".
+   *
+   * Sete dias no plano Delivery, decidido por ele em 11/12/2026. A Lia
+   * ficou de fora de propósito: cada conversa dela gasta API da Anthropic,
+   * então um teste que a incluísse teria custo de verdade por curioso.
+   */
+  teste: "7 dias grátis",
+  testeDetalhe: "para testar o plano Delivery, recebendo pedidos de verdade.",
 };
 
 /** os quatro "sem" e "com" que o dono quer ouvir logo de cara */
@@ -554,7 +564,7 @@ export const TOTEM = {
     "O mesmo cardápio do delivery e do salão, sem cadastro em dobro",
   ],
   botao: "Saiba mais sobre o totem",
-  nota: "Disponível no plano Completo. Fale com a gente para montar junto com o seu balcão.",
+  nota: "Sob consulta. Fale com a gente para montar junto com o seu balcão.",
 };
 
 // ─── depoimentos ──────────────────────────────────────────────────────
@@ -607,7 +617,7 @@ export const DUVIDAS = [
   },
   {
     q: "Posso usar só o salão, sem delivery?",
-    a: "Pode. O plano Completo traz os dois, mas nada obriga você a ligar o delivery. Muita gente começa só com as mesas.",
+    a: "Pode. O salão é sob consulta e funciona sozinho: nada obriga você a ligar o delivery. Muita gente começa só com as mesas.",
   },
   {
     q: "O garçom precisa de celular da empresa?",

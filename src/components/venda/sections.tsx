@@ -274,6 +274,12 @@ export function Topo() {
             </Link>
           </div>
 
+          {/* o teste, colado nos botões e não numa faixa própria: é o que
+              tira o medo de clicar, e separado disso vira enfeite. */}
+          <p className="mt-4 text-sm font-bold text-muted">
+            <span className="text-brand">{TOPO.teste}</span> {TOPO.testeDetalhe}
+          </p>
+
           <Promessas className="mt-7" />
         </div>
 

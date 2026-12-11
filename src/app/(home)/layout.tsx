@@ -64,9 +64,13 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
       <main className="flex-1">{children}</main>
 
       {/* Rodapé enxuto, a pedido dele: uma linha com a marca, os mesmos
-          links do topo e os dois contatos. Saíram a frase de descrição, a
-          cidade e a lista longa de links -- quem chegou até aqui já passou
-          por todas as seções. */}
+          links do topo e os dois contatos. Saíram a frase de descrição e a
+          lista longa de links -- quem chegou até aqui já passou por todas as
+          seções.
+
+          A cidade voltou em 11/12/2026, na linha de baixo em vez de solta:
+          quem vende para o vizinho precisa dizer que é do lado. Não há CNPJ
+          para pôr ao lado dela, e inventar um é pior do que não ter. */}
       <footer className="bg-[#0f0b08] text-white">
         <div className="mx-auto max-w-6xl px-5 py-9 sm:px-6">
           <div className="flex flex-col items-center gap-6 lg:flex-row lg:justify-between">
@@ -118,7 +122,7 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
           </div>
 
           <p className="mt-7 border-t border-white/10 pt-5 text-center text-xs text-white/40 lg:text-left">
-            © {ano} MenuFácil. Todos os direitos reservados.
+            © {ano} MenuFácil · Presidente Figueiredo - AM. Todos os direitos reservados.
           </p>
         </div>
       </footer>
