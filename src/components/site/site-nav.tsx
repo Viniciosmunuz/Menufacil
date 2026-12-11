@@ -117,26 +117,14 @@ export function BottomNav({ store }: { store?: { slug: string } | null }) {
     >
       <ul className="mx-auto grid max-w-lg auto-cols-fr grid-flow-col">
         {items.map(({ href, label, icon: Icon, active, badge, badgeLabel = "novas", external, aoTocar }) => {
-          // 72px de altura. Eram 56, e o toque errava: 56 é o mínimo que
-          // passa na régua de acessibilidade, não o tamanho em que se acerta
-          // de primeira com o celular na mão e o pedido para fazer. A barra
-          // de navegação do Material tem 80, e os aplicativos que o dono usa
-          // o dia inteiro ficam por aí -- 72 é esse tamanho sem a barra
-          // comer a tela num celular pequeno.
-          const classes = cn("flex h-18 w-full flex-col items-center justify-center gap-1 text-xs font-bold", active ? "text-brand" : "text-muted");
+          // 56px de altura: mais fina que antes (64), com o ícone e o nome do mesmo tamanho
+          const classes = cn("flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs font-bold", active ? "text-brand" : "text-muted");
           const dentro = (
             <>
-              {/* a pílula atrás do ícone: é o que diz em que aba se está sem
-                  depender só da cor, que some na luz do sol */}
-              <span
-                className={cn(
-                  "relative grid h-8 w-16 place-items-center rounded-full transition-colors",
-                  active ? "bg-brand-soft" : "bg-transparent",
-                )}
-              >
+              <span className="relative">
                 <Icon className="size-6" aria-hidden="true" />
                 {badge !== undefined && (
-                  <span className="absolute top-0 right-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[0.7rem] font-extrabold text-brand-ink tabular-nums">
+                  <span className="absolute -top-2 -right-3 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[0.7rem] font-extrabold text-brand-ink tabular-nums">
                     {badge}
                   </span>
                 )}
