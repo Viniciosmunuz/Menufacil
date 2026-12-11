@@ -682,7 +682,9 @@ export function RestaurantMenu({
   canOrder,
   closedMessage,
   carrinhoHref = "/carrinho",
-  barraDoCarrinho = "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]",
+  // 4.5rem é a altura da barra de baixo do site: a barra do carrinho pousa
+  // em cima dela. Mudou junto com ela, de 3.5rem, em 11/12/2026.
+  barraDoCarrinho = "bottom-[calc(4.5rem+env(safe-area-inset-bottom))]",
   barraSempreVisivel = false,
   duasColunas = false,
   categoriasNaLateral = false,
