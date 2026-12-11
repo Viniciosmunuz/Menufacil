@@ -9,7 +9,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Gaveta } from "@/components/ui/gaveta";
-import { APP_SETUP_PATH, APP_VERSION } from "@/lib/app-release";
+import { APP_ANDROID_URL, APP_ANDROID_VERSION, APP_SETUP_PATH, APP_VERSION } from "@/lib/app-release";
 import { noAr } from "@/lib/features";
 import { logout } from "@/server/auth/actions";
 import { requireDono } from "@/server/auth/dal";
@@ -153,6 +153,31 @@ export default async function ConfiguracoesPage({ params }: PageProps<"/painel/[
             <Link href={`${base}/menu-facil-pc`} className={buttonClasses("secondary", "md")}>
               Parear o computador
             </Link>
+          </div>
+        </Card>
+      )}
+
+      {/* O mesmo cartão, para quem não tem computador: o celular no balcão
+          com a impressora Bluetooth faz o serviço do Menu Fácil PC.
+
+          O arquivo não é servido daqui. O botão leva ao GitHub, onde o APK
+          é gerado e guardado: 5 MB a menos no repositório e em todo deploy.
+          Para o dono não muda nada -- ele clica e o celular baixa. */}
+      {restaurant.printEnabled && (
+        <Card className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+          <Image src="/icone-192.png" alt="" width={56} height={56} className="size-14 shrink-0 rounded-2xl" />
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 className="font-extrabold">Menu Fácil Celular</h2>
+            <p className="text-sm text-muted">
+              Não tem computador? O celular do balcão imprime na impressora Bluetooth e toca o aviso. Android · versão{" "}
+              {APP_ANDROID_VERSION}.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a href={APP_ANDROID_URL} className={buttonClasses("primary", "md")}>
+              <Download className="size-4" aria-hidden="true" />
+              Baixar
+            </a>
           </div>
         </Card>
       )}
