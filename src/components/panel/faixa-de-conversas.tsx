@@ -219,7 +219,7 @@ export function FaixaDeConversas({ restaurantId, conversas }: { restaurantId: st
           A linha de cima é fina e da cor das outras linhas da tela. Era
           laranja de 2 px, e com isso virava o traço mais forte do painel:
           o olho batia nela antes de bater no pedido. */}
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface px-3 pt-2 pb-2 shadow-[0_-6px_16px_rgba(0,0,0,0.05)] lg:left-[var(--trilho)] lg:bottom-0 lg:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
+      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface px-3 pt-2 pb-2 shadow-[0_-6px_16px_rgba(0,0,0,0.05)] lg:left-[var(--trilho)] lg:bottom-0 lg:pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <div className="mx-auto flex max-w-[1400px] flex-col gap-1.5">
           <div className="flex items-center gap-1.5">
             <MessageSquare className="size-3 text-faint" aria-hidden="true" />

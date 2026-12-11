@@ -61,7 +61,20 @@ export function BarraDeBaixo({
   const noMais = items.filter((i) => !fixos.includes(i.href));
   const maisAceso = noMais.some((i) => isActive(pathname, i)) || (atalho ? pathname.startsWith(atalho.href) : false);
 
-  const botao = "relative flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 pt-1.5 text-[10.5px] font-bold tracking-tight whitespace-nowrap transition-colors [&_svg]:size-5";
+  // 72px de altura, ícone de 24 e rótulo de 12. Eram 56, 20 e 10,5: a
+  // barra mais apertada do sistema, justo a que o dono usa com o celular
+  // numa mão e o pedido na outra. 56 é o mínimo que passa na régua de
+  // acessibilidade, não o tamanho em que se acerta de primeira; a barra de
+  // navegação do Material tem 80, e 72 é esse tamanho sem comer a tela num
+  // celular pequeno. É a mesma medida da barra do cardápio.
+  const botao =
+    "relative flex min-h-18 flex-1 flex-col items-center justify-center gap-1 text-xs font-bold tracking-tight whitespace-nowrap transition-colors [&_svg]:size-6";
+
+  // a pílula atrás do ícone da aba em que se está. Aqui ela faz mais falta
+  // do que no cardápio: o ícone é laranja aceso ou parado, e sem ela a
+  // única diferença é a cor do rótulo.
+  const pilula = (aceso: boolean) =>
+    cn("relative grid h-8 w-14 place-items-center rounded-full transition-colors", aceso ? "bg-brand-soft" : "bg-transparent");
 
   // Dentro de uma mesa do salão a barra sai: a tela tem a seta de voltar e
   // o próprio rodapé, com a comanda e o Salvar -- que ficavam embaixo dela.
@@ -87,7 +100,7 @@ export function BarraDeBaixo({
                   aria-current={aceso ? "page" : undefined}
                   className={cn(botao, aceso ? "text-brand" : "text-faint [&_svg]:text-brand")}
                 >
-                  <span className="relative">
+                  <span className={pilula(aceso)}>
                     {item.icon}
                     {selos[item.href]}
                   </span>
@@ -103,7 +116,9 @@ export function BarraDeBaixo({
               aria-expanded={aberta}
               className={cn(botao, maisAceso ? "text-brand" : "text-faint")}
             >
-              <Ellipsis aria-hidden="true" />
+              <span className={pilula(maisAceso)}>
+                <Ellipsis aria-hidden="true" />
+              </span>
               Mais
             </button>
           </li>
@@ -194,7 +209,9 @@ export function SeloDePedidos({ restaurantId, inicial }: { restaurantId: string;
 
   if (n === 0) return null;
   return (
-    <span className="absolute -top-1.5 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-brand-ink tabular-nums">
+    // dentro da pílula, e não para fora dela: solto, o selo encostava na
+    // borda da barra agora que o ícone subiu
+    <span className="absolute top-0 right-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-brand px-1 text-[10px] font-extrabold text-brand-ink tabular-nums">
       {n > 9 ? "9+" : n}
     </span>
   );
