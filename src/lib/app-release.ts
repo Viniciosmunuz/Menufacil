@@ -18,6 +18,6 @@ export const APP_SETUP_PATH = `/app/MenuFacil-Setup-${APP_VERSION}.exe`;
 // repositório e em todo deploy da Vercel. Publicar versão nova é criar
 // uma tag `v*` no menufacil-celular; aqui não se mexe.
 
-export const APP_ANDROID_VERSION = "1.0.0";
+export const APP_ANDROID_VERSION = "1.1.0";
 
 export const APP_ANDROID_URL = "https://github.com/Viniciosmunuz/menufacil-celular/releases/latest/download/menu-facil-celular.apk";
