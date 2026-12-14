@@ -74,12 +74,12 @@ export function DesempenhoCard({ base }: { base: string }) {
           tom="agua"
           titulo="Clientes frequentes"
           apoio="Pedidos e valor gasto"
-          href={`${base}/clientes`}
+          href={`${base}/resumo#clientes`}
         />
         <Atalho
           icone={<Wallet className="size-5" aria-hidden="true" />}
           tom="success"
-          titulo="Fechamento mensal"
+          titulo="Relatório do mês"
           apoio="Vendas e resultados"
           href={`${base}/resumo`}
         />

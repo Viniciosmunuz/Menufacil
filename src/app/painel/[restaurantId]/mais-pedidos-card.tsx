@@ -11,7 +11,7 @@ import { formatCents } from "@/lib/format";
 
 export type MaisPedido = { nome: string; quantidade: number; centavos: number };
 
-export function MaisPedidosCard({ produtos, cardapioHref }: { produtos: MaisPedido[]; cardapioHref: string }) {
+export function MaisPedidosCard({ produtos, relatorioHref }: { produtos: MaisPedido[]; relatorioHref: string }) {
   return (
     <Card className="flex flex-col">
       <div className="flex items-start gap-3">
@@ -56,8 +56,8 @@ export function MaisPedidosCard({ produtos, cardapioHref }: { produtos: MaisPedi
         </ol>
       )}
 
-      <Link href={cardapioHref} className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold text-brand hover:underline">
-        Ver o cardápio
+      <Link href={relatorioHref} className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-bold text-brand hover:underline">
+        Ver o ranking completo
         <ChevronRight className="size-4" aria-hidden="true" />
       </Link>
     </Card>

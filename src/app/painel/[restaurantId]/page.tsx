@@ -171,7 +171,7 @@ export default async function RestaurantDashboardPage({ params }: PageProps<"/pa
         />
         <MaisPedidosCard
           produtos={topProducts.map((p) => ({ nome: p.productName, quantidade: p._sum.quantity ?? 0, centavos: p._sum.totalCents ?? 0 }))}
-          cardapioHref={`${base}/cardapio`}
+          relatorioHref={`${base}/resumo#produtos`}
         />
       </div>
 
@@ -214,7 +214,7 @@ export default async function RestaurantDashboardPage({ params }: PageProps<"/pa
           <ClientesQueVoltam
             deQuemVoltou={(rodape as QuemMaisPede).deQuemVoltou}
             totalDePedidos={(rodape as QuemMaisPede).totalDePedidos}
-            href={`${base}/clientes`}
+            href={`${base}/resumo#clientes`}
           />
         )}
       </div>

@@ -1,29 +1,35 @@
-import { Banknote, CalendarDays, CreditCard, QrCode, Trophy, Wallet } from "lucide-react";
+import { Banknote, Bike, CalendarDays, ChevronRight, CreditCard, QrCode, ShoppingBag, Trophy, Users, Wallet, XCircle } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { PageHeader } from "@/components/panel/page-header";
 import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/cn";
+import { competenciaLabel } from "@/lib/cobranca";
 import { db } from "@/lib/db";
-import { formatCents, startOfDaysAgo } from "@/lib/format";
+import { formatCents } from "@/lib/format";
 import { requireRestaurantAccess } from "@/server/auth/dal";
-import { fechamentoDoDia, mesAteAgora, mesesComVenda, type LinhaDoFechamento } from "@/server/stats";
+import { relatorioDoMes } from "@/server/relatorio";
+import { fechamentoDoDia, mesesComVenda, variacao, type LinhaDoFechamento } from "@/server/stats";
 
+import { GraficoDoMes } from "./grafico-do-mes";
 import { SeletorDeMes } from "./seletor-de-mes";
 
-export const metadata: Metadata = { title: "Resumo mensal" };
+export const metadata: Metadata = { title: "Relatórios" };
 
-// O mês e o caixa do dia, fora da tela de Início.
+// O relatório do mês, e o caixa do dia.
 //
-// São três perguntas que o dono faz sentado, não no meio do movimento:
-// quanto entrou no mês, que dias renderam mais, e quanto tem em cada forma
-// de pagamento para fechar a noite. Na tela inicial elas disputavam espaço
-// com o que precisa de decisão agora.
+// São as perguntas que o dono faz sentado, não no meio do movimento:
+// quanto entrou, que dias renderam, o que mais saiu, quem comprou, como
+// pagaram, e quanto tem em cada forma de pagamento para fechar a noite.
 //
-// Os produtos vêm junto porque respondem a pergunta seguinte -- o que
-// comprar amanhã -- e porque é a mesma sessão de pensar.
-
-const DIAS_DO_RANKING = 30;
+// Esta tela já existia como "Resumo mensal", escondida atrás de um
+// atalho, e o seletor de mês só mandava nos números do alto: os produtos
+// mais vendidos eram sempre os últimos 30 dias, de modo que pedir outubro
+// mostrava os campeões de novembro. Agora o mês manda em tudo, e cada
+// seção tem um nome de âncora, porque os cartões da tela de Início
+// apontam para dentro delas.
 
 const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -42,16 +48,74 @@ const ONDE: Record<LinhaDoFechamento["onde"], string> = {
   "em-maos": "recebido na entrega",
 };
 
-function Numero({ icone, fundo, rotulo: r, valor, apoio }: { icone: ReactNode; fundo: string; rotulo: string; valor: string; apoio?: string }) {
+/**
+ * Quanto subiu ou caiu contra o mês passado.
+ *
+ * Só aparece quando há com o que comparar: num mês sem base, "+100%" com
+ * um pedido engana mais do que informa. Verde para cima e vermelho para
+ * baixo, sem seta -- o sinal já diz.
+ */
+function Variacao({ agora, antes }: { agora: number; antes: number | undefined }) {
+  const pc = antes === undefined ? null : variacao(agora, antes);
+  if (pc === null) return null;
+  return (
+    <span className={cn("font-extrabold tabular-nums", pc < 0 ? "text-danger" : pc > 0 ? "text-success" : "text-muted")}>
+      {pc > 0 ? "+" : ""}
+      {pc}%
+    </span>
+  );
+}
+
+function Numero({
+  icone,
+  fundo,
+  rotulo: r,
+  valor,
+  apoio,
+}: {
+  icone: ReactNode;
+  fundo: string;
+  rotulo: string;
+  valor: string;
+  apoio?: ReactNode;
+}) {
   return (
     <div className="flex items-center gap-3 rounded-card border border-line bg-surface p-4">
       <span className={`grid size-11 shrink-0 place-items-center rounded-full text-white ${fundo}`}>{icone}</span>
       <div className="min-w-0">
         <p className="text-[0.8rem] leading-tight font-bold text-muted">{r}</p>
         <p className="mt-0.5 text-[1.5rem] leading-none font-extrabold tabular-nums">{valor}</p>
-        {apoio && <p className="mt-1 text-[0.7rem] text-muted">{apoio}</p>}
+        {apoio && <p className="mt-1 flex items-center gap-1.5 text-[0.7rem] text-muted">{apoio}</p>}
       </div>
     </div>
+  );
+}
+
+function Secao({ id, icone, titulo, apoio, children }: { id: string; icone: ReactNode; titulo: string; apoio: string; children: ReactNode }) {
+  return (
+    <Card id={id} className="flex scroll-mt-6 flex-col gap-4">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icone}</span>
+        <div className="min-w-0">
+          <h2 className="text-lg leading-tight font-extrabold">{titulo}</h2>
+          <p className="text-sm text-muted">{apoio}</p>
+        </div>
+      </div>
+      {children}
+    </Card>
+  );
+}
+
+/** a barra que mostra a fatia de cada linha dentro do total */
+function Fatia({ parte, total }: { parte: number; total: number }) {
+  const pc = total > 0 ? Math.round((parte / total) * 100) : 0;
+  return (
+    <span className="flex items-center gap-2">
+      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-3 sm:w-24">
+        <span className="block h-full rounded-full bg-brand" style={{ width: `${pc}%` }} />
+      </span>
+      <span className="w-9 shrink-0 text-right text-xs font-bold text-muted tabular-nums">{pc}%</span>
+    </span>
   );
 }
 
@@ -61,8 +125,6 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
   const { restaurant } = await requireRestaurantAccess(restaurantId);
 
   const escopo = { restaurantId: restaurant.id };
-  // o salão tem o caixa dele: aqui é o delivery, como no resto desta área
-  const semSalao = { ...escopo, origin: { not: "SALAO" as const } };
 
   /**
    * O mes pedido na URL, se for um dos que existem.
@@ -74,75 +136,308 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
   const meses = await mesesComVenda(restaurant.id);
   const competencia = typeof mesPedido === "string" && meses.includes(mesPedido) ? mesPedido : meses[0];
 
-  const [mes, horarios, produtos] = await Promise.all([
-    mesAteAgora(escopo, competencia),
+  const [mes, horarios] = await Promise.all([
+    relatorioDoMes(restaurant.id, competencia),
     db.restaurant.findUniqueOrThrow({
       where: { id: restaurant.id },
       select: { openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } } },
     }),
-    db.orderItem.groupBy({
-      by: ["productName"],
-      where: { order: { ...semSalao, status: { not: "CANCELED" }, createdAt: { gte: startOfDaysAgo(DIAS_DO_RANKING) } } },
-      _sum: { quantity: true, totalCents: true },
-      orderBy: { _sum: { quantity: "desc" } },
-      take: 20,
-    }),
   ]);
 
+  // o caixa é do turno, e o turno vem do horário: por isso depois
   const fechamento = await fechamentoDoDia(escopo, horarios.openingHours);
+  const base = `/painel/${restaurant.id}`;
+  const totalDeItens = mes.produtos.reduce((s, p) => s + p.quantidade, 0);
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        title="Fechamento e resumo mensal"
-        description="Vendas, pedidos e resultados do período."
-        back={{ href: `/painel/${restaurant.id}`, label: "Visão geral" }}
-        actions={<SeletorDeMes base={`/painel/${restaurant.id}/resumo`} mes={mes.competencia} meses={meses} />}
+        title="Relatórios"
+        description={`Vendas, pedidos, produtos e clientes de ${competenciaLabel(competencia)}.`}
+        back={{ href: base, label: "Visão geral" }}
+        actions={<SeletorDeMes base={`${base}/resumo`} mes={competencia} meses={meses} />}
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div id="visao" className="grid scroll-mt-6 grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Numero
           icone={<Wallet className="size-5" aria-hidden="true" />}
           fundo="bg-brand"
           rotulo="Faturado no mês"
           valor={formatCents(mes.centavos)}
-          apoio={`${mes.pedidos} ${mes.pedidos === 1 ? "pedido" : "pedidos"}`}
+          apoio={
+            mes.anterior ? (
+              <>
+                <Variacao agora={mes.centavos} antes={mes.anterior?.centavos} />
+                <span>contra o mês passado</span>
+              </>
+            ) : undefined
+          }
+        />
+        <Numero
+          icone={<ShoppingBag className="size-5" aria-hidden="true" />}
+          fundo="bg-info"
+          rotulo="Pedidos no mês"
+          valor={String(mes.pedidos)}
+          apoio={
+            mes.anterior ? (
+              <>
+                <Variacao agora={mes.pedidos} antes={mes.anterior?.pedidos} />
+                <span>contra o mês passado</span>
+              </>
+            ) : undefined
+          }
         />
         <Numero
           icone={<CalendarDays className="size-5" aria-hidden="true" />}
-          fundo="bg-info"
-          rotulo="Ticket médio do mês"
-          valor={mes.pedidos > 0 ? formatCents(Math.round(mes.centavos / mes.pedidos)) : "—"}
-          apoio="Por pedido"
-        />
-        <Numero
-          icone={<Trophy className="size-5" aria-hidden="true" />}
           fundo="bg-success"
-          rotulo="Dia de mais pedidos"
-          valor={mes.maisPedidos ? rotulo(mes.maisPedidos.key) : "—"}
-          apoio={mes.maisPedidos ? `${mes.maisPedidos.pedidos} ${mes.maisPedidos.pedidos === 1 ? "pedido" : "pedidos"}` : undefined}
+          rotulo="Ticket médio"
+          valor={mes.pedidos > 0 ? formatCents(mes.ticketCentavos) : "—"}
+          apoio={
+            mes.anterior ? (
+              <>
+                <Variacao agora={mes.ticketCentavos} antes={mes.anterior?.ticketCentavos} />
+                <span>por pedido</span>
+              </>
+            ) : undefined
+          }
         />
         <Numero
-          icone={<Trophy className="size-5" aria-hidden="true" />}
-          fundo="bg-info"
-          rotulo="Dia que mais vendeu"
-          valor={mes.maisVendido ? rotulo(mes.maisVendido.key) : "—"}
-          apoio={mes.maisVendido ? formatCents(mes.maisVendido.centavos) : undefined}
+          icone={<Users className="size-5" aria-hidden="true" />}
+          fundo="bg-brand"
+          rotulo="Clientes no mês"
+          valor={String(mes.clientes.pessoas)}
+          apoio={
+            mes.clientes.pessoas > 0 ? (
+              <span>
+                {mes.clientes.voltaram} {mes.clientes.voltaram === 1 ? "já pedia antes" : "já pediam antes"}
+              </span>
+            ) : undefined
+          }
         />
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <Card className="flex flex-col gap-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-              <Wallet className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-lg leading-tight font-extrabold">Fechamento do dia</h2>
-              <p className="text-sm text-muted">Onde está o dinheiro de hoje.</p>
+      <Secao
+        id="dias"
+        icone={<CalendarDays className="size-5" aria-hidden="true" />}
+        titulo="O mês dia a dia"
+        apoio="Quanto entrou em cada dia. A barra cinza é dia sem venda."
+      >
+        {mes.pedidos === 0 ? (
+          <p className="text-sm text-muted">Nenhum pedido neste mês.</p>
+        ) : (
+          <>
+            <GraficoDoMes competencia={competencia} dias={mes.porDia} />
+            <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2">
+              {/* "que dia saiu mais" e "que dia mais vendeu" são perguntas
+                  diferentes, e às vezes a resposta é o mesmo dia */}
+              <div>
+                <p className="text-[0.8rem] font-bold text-muted">Dia de mais pedidos</p>
+                <p className="mt-0.5 font-extrabold">{mes.maisPedidos ? rotulo(mes.maisPedidos.key) : "—"}</p>
+                {mes.maisPedidos && (
+                  <p className="text-sm text-muted tabular-nums">
+                    {mes.maisPedidos.pedidos} {mes.maisPedidos.pedidos === 1 ? "pedido" : "pedidos"}
+                  </p>
+                )}
+              </div>
+              <div>
+                <p className="text-[0.8rem] font-bold text-muted">Dia que mais vendeu</p>
+                <p className="mt-0.5 font-extrabold">{mes.maisVendido ? rotulo(mes.maisVendido.key) : "—"}</p>
+                {mes.maisVendido && <p className="text-sm text-muted tabular-nums">{formatCents(mes.maisVendido.centavos)}</p>}
+              </div>
             </div>
-          </div>
+          </>
+        )}
+      </Secao>
 
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        <Secao
+          id="produtos"
+          icone={<Trophy className="size-5" aria-hidden="true" />}
+          titulo="Produtos mais vendidos"
+          apoio={`Ranking e faturamento por item em ${competenciaLabel(competencia)}.`}
+        >
+          {mes.produtos.length === 0 ? (
+            <p className="text-sm text-muted">Nenhum produto saiu neste mês.</p>
+          ) : (
+            <ol className="flex flex-col divide-y divide-line">
+              {mes.produtos.map((p, i) => (
+                <li key={p.nome} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className={
+                        i === 0
+                          ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-extrabold text-brand-ink"
+                          : "grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-bold text-muted"
+                      }
+                    >
+                      {i + 1}
+                    </span>
+                    <span className="min-w-0 truncate text-sm font-semibold">{p.nome}</span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <Fatia parte={p.quantidade} total={totalDeItens} />
+                    <span className="w-20 text-right">
+                      <span className="block text-sm font-extrabold tabular-nums">{p.quantidade}x</span>
+                      <span className="block text-xs text-muted tabular-nums">{formatCents(p.centavos)}</span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Secao>
+
+        <Secao
+          id="clientes"
+          icone={<Users className="size-5" aria-hidden="true" />}
+          titulo="Clientes do mês"
+          apoio="Quem comprou, quem voltou e quem acabou de chegar."
+        >
+          {mes.clientes.pessoas === 0 ? (
+            <p className="text-sm text-muted">Nenhum cliente comprou neste mês.</p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-3 rounded-card border border-line bg-surface p-3 text-center">
+                <div>
+                  <p className="text-xl font-extrabold tabular-nums">{mes.clientes.pessoas}</p>
+                  <p className="text-[0.7rem] font-bold text-muted">compraram</p>
+                </div>
+                <div>
+                  <p className="text-xl font-extrabold text-success tabular-nums">{mes.clientes.voltaram}</p>
+                  <p className="text-[0.7rem] font-bold text-muted">voltaram</p>
+                </div>
+                <div>
+                  <p className="text-xl font-extrabold text-info tabular-nums">{mes.clientes.novas}</p>
+                  <p className="text-[0.7rem] font-bold text-muted">são novos</p>
+                </div>
+              </div>
+              {/* a conta que o dono quer de verdade: quanto do movimento do
+                  mês veio de freguês, e não de gente que passou uma vez */}
+              <p className="text-sm text-muted">
+                <span className="font-bold text-ink tabular-nums">{mes.clientes.pedidosDeQuemVoltou}</span> dos {mes.pedidos} pedidos vieram de
+                quem já pedia antes deste mês.
+              </p>
+              <ol className="flex flex-col divide-y divide-line">
+                {mes.clientes.maiores.map((c) => (
+                  <li key={c.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+                    <span className="min-w-0">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-sm font-semibold">{c.nome}</span>
+                        {!c.jaPediaAntes && (
+                          <span className="shrink-0 rounded-full bg-info/15 px-1.5 py-0.5 text-[0.6rem] font-extrabold text-info">novo</span>
+                        )}
+                      </span>
+                      <span className="block truncate text-xs text-muted tabular-nums">{c.whatsapp}</span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block text-sm font-extrabold tabular-nums">
+                        {c.pedidos} {c.pedidos === 1 ? "pedido" : "pedidos"}
+                      </span>
+                      <span className="block text-xs text-muted tabular-nums">{formatCents(c.centavos)}</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+              {/* a lista inteira continua na tela de Clientes, com o que
+                  cada um mais pede: aqui cabem os oito maiores, e o dono
+                  que quer procurar uma pessoa precisa da lista toda */}
+              <Link
+                href={`${base}/clientes`}
+                className="mt-auto inline-flex items-center gap-1 pt-1 text-sm font-bold text-brand hover:underline"
+              >
+                Ver todos os clientes
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </Link>
+            </>
+          )}
+        </Secao>
+
+        <Secao
+          id="pagamento"
+          icone={<Wallet className="size-5" aria-hidden="true" />}
+          titulo="Como pagaram"
+          apoio={`Formas de pagamento em ${competenciaLabel(competencia)}.`}
+        >
+          {mes.pagamentos.length === 0 ? (
+            <p className="text-sm text-muted">Nenhum pagamento neste mês.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {mes.pagamentos.map((p) => {
+                const Icone = ICONE[p.method];
+                return (
+                  <li key={p.method} className="flex items-center gap-3 py-3 first:pt-0">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-3 text-muted">
+                      <Icone className="size-5" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-bold">{NOME[p.method]}</span>
+                      <span className="block text-sm text-muted tabular-nums">
+                        {p.pedidos} {p.pedidos === 1 ? "pedido" : "pedidos"}
+                      </span>
+                    </span>
+                    <Fatia parte={p.centavos} total={mes.centavos} />
+                    <span className="w-24 shrink-0 text-right font-extrabold tabular-nums">{formatCents(p.centavos)}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Secao>
+
+        <Secao
+          id="entrega"
+          icone={<Bike className="size-5" aria-hidden="true" />}
+          titulo="Entrega, retirada e cancelados"
+          apoio="Como o pedido chegou ao cliente, e o que não chegou."
+        >
+          {mes.porTipo.length === 0 ? (
+            <p className="text-sm text-muted">Nenhum pedido neste mês.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {mes.porTipo.map((t) => (
+                <li key={t.tipo} className="flex items-center gap-3 py-3 first:pt-0">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-3 text-muted">
+                    {t.tipo === "DELIVERY" ? <Bike className="size-5" aria-hidden="true" /> : <ShoppingBag className="size-5" aria-hidden="true" />}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{t.tipo === "DELIVERY" ? "Entrega" : "Retirada no balcão"}</span>
+                    <span className="block text-sm text-muted tabular-nums">
+                      {t.pedidos} {t.pedidos === 1 ? "pedido" : "pedidos"}
+                    </span>
+                  </span>
+                  <Fatia parte={t.pedidos} total={mes.pedidos} />
+                  <span className="w-24 shrink-0 text-right font-extrabold tabular-nums">{formatCents(t.centavos)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* o cancelado fica fora de todo o resto desta tela, e por isso
+              aparece aqui embaixo: não some, mas também não polui o
+              faturamento */}
+          <div className="flex items-center gap-3 border-t border-line pt-4">
+            <span className="grid size-10 shrink-0 place-items-center rounded-control bg-surface-3 text-muted">
+              <XCircle className="size-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">Cancelados</span>
+              <span className="block text-sm text-muted">Não entram em nenhum número acima.</span>
+            </span>
+            <span className="shrink-0 text-right">
+              <span className="block font-extrabold tabular-nums">
+                {mes.cancelados.pedidos} {mes.cancelados.pedidos === 1 ? "pedido" : "pedidos"}
+              </span>
+              <span className="block text-xs text-muted tabular-nums">{formatCents(mes.cancelados.centavos)}</span>
+            </span>
+          </div>
+        </Secao>
+
+        <Secao
+          id="caixa"
+          icone={<Wallet className="size-5" aria-hidden="true" />}
+          titulo="Fechamento do dia"
+          apoio="Onde está o dinheiro de hoje. Este é o único bloco que não segue o mês escolhido."
+        >
           {fechamento.totalPedidos === 0 ? (
             <p className="text-sm text-muted">Nenhum pedido hoje ainda.</p>
           ) : (
@@ -175,46 +470,7 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
               <p className="text-sm text-muted">Pedido cancelado e pedido que ainda espera o Pix não entram nesta conta.</p>
             </>
           )}
-        </Card>
-
-        <Card id="produtos" className="flex scroll-mt-6 flex-col gap-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
-              <Trophy className="size-5" aria-hidden="true" />
-            </span>
-            <div className="min-w-0">
-              <h2 className="text-lg leading-tight font-extrabold">Produtos mais vendidos</h2>
-              <p className="text-sm text-muted">Ranking e faturamento por item, nos últimos {DIAS_DO_RANKING} dias.</p>
-            </div>
-          </div>
-
-          {produtos.length === 0 ? (
-            <p className="text-sm text-muted">Assim que chegarem os primeiros pedidos, os produtos aparecem aqui.</p>
-          ) : (
-            <ol className="flex flex-col divide-y divide-line">
-              {produtos.map((p, i) => (
-                <li key={p.productName} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={
-                        i === 0
-                          ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-extrabold text-brand-ink"
-                          : "grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-bold text-muted"
-                      }
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 truncate text-sm font-semibold">{p.productName}</span>
-                  </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-sm font-extrabold tabular-nums">{p._sum.quantity ?? 0}x</span>
-                    <span className="block text-xs text-muted tabular-nums">{formatCents(p._sum.totalCents ?? 0)}</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Card>
+        </Secao>
       </div>
     </div>
   );

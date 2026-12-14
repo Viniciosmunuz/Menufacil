@@ -1,4 +1,4 @@
-import { Bike, BookOpen, ClipboardList, Headset, LayoutGrid, MessageCircle, MonitorCheck, Settings, Store, UtensilsCrossed, Wallet } from "lucide-react";
+import { Bike, BookOpen, ChartColumn, ClipboardList, Headset, LayoutGrid, MessageCircle, MonitorCheck, Settings, Store, UtensilsCrossed, Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -111,6 +111,12 @@ export default async function RestaurantPanelLayout({
         // "Pagamentos": é ali que o restaurante conecta a conta do Mercado
         // Pago. Já se chamou "Entrega" e "Mercado Pago"; ninguém achava
         // procurando por uma bicicleta, e o nome do banco não diz o assunto.
+        // Relatórios abre a Gestão: é a tela de olhar o mês sentado, e é
+        // para onde os cartões da tela de Início apontam quando o dono
+        // clica para ver mais. Antes só se chegava nela por um atalho no
+        // rodapé da Início, e quem não achasse o atalho não sabia que o
+        // relatório existia.
+        { href: `${base}/resumo`, label: "Relatórios", icon: <ChartColumn />, grupo: GESTAO },
         ...(restaurant.fullDeliveryEnabled ? [{ href: `${base}/entrega`, label: "Pagamentos", icon: <Wallet />, grupo: GESTAO }] : []),
         // "WhatsApp IA", e não um robô: o dono procura pelo lugar onde a
         // Lia atende, que é o WhatsApp dele
