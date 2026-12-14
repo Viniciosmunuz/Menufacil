@@ -366,7 +366,21 @@ export async function toggleProduct(formData: FormData) {
   });
   if (!product) return;
   const value = !product[field];
-  await db.product.update({ where: { id: product.id }, data: { [field]: value } });
+
+  /**
+   * Desligou: anota a hora. Religou: apaga.
+   *
+   * E o que deixa a janela de abertura dizer "esgotado desde ontem a
+   * noite" em vez de so listar o nome. O updatedAt nao servia: ele muda
+   * quando o dono mexe no preco ou na foto, e diria que um item parado
+   * ha duas semanas foi esgotado hoje.
+   *
+   * So a chave de esgotado mexe nisto; fixar em "Mais pedidos" nao.
+   */
+  const data =
+    field === "available" ? { available: value, esgotadoEm: value ? null : new Date() } : { featured: value };
+
+  await db.product.update({ where: { id: product.id }, data });
   await panelAudit(acc, `menu.product_${field}`, { name: product.name, value });
   await aoMudarOCardapio(acc);
 }

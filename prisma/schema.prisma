@@ -581,6 +581,15 @@ model Product {
   priceCents      Int
   promoPriceCents Int?
   available       Boolean  @default(true)
+  /// Quando este item foi marcado como esgotado. Nulo quando ele esta
+  /// no ar -- e nulo tambem nos que ja estavam esgotados antes desta
+  /// coluna existir, porque nao havia como saber a data deles.
+  ///
+  /// Nao da para usar o updatedAt no lugar: ele muda em qualquer edicao,
+  /// entao trocar o preco de um item esgotado faria a tela dizer
+  /// "esgotado hoje" sobre uma coisa parada ha duas semanas. E essa data
+  /// e justamente o que faz o dono decidir se religa ou nao.
+  esgotadoEm      DateTime?
   /// fixado pelo dono na seção "Mais pedidos": aparece sempre, antes dos
   /// que o sistema escolhe sozinho pelas vendas do mês
   featured        Boolean  @default(false)

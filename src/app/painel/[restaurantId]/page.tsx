@@ -28,6 +28,7 @@ import { ClientesQueVoltam } from "./clientes-que-voltam";
 import { MesDaLia } from "./mes-da-lia";
 import { DesempenhoCard } from "./desempenho";
 import { Indicadores } from "./indicadores";
+import { JanelaDeEsgotados } from "./janela-de-esgotados";
 import { MaisPedidosCard } from "./mais-pedidos-card";
 import { MovimentacaoCard } from "./movimentacao-card";
 import { OperacaoCard } from "./open-now-card";
@@ -65,7 +66,7 @@ export default async function RestaurantDashboardPage({ params }: PageProps<"/pa
       // só para descobrir qual era.
       db.product.findMany({
         where: { ...escopo, available: false },
-        select: { id: true, name: true, category: { select: { name: true } } },
+        select: { id: true, name: true, imageUrl: true, esgotadoEm: true, category: { select: { name: true } } },
         orderBy: { name: "asc" },
       }),
       // os campeões do mês, não de sempre: é o mês que diz o que comprar amanhã
@@ -218,6 +219,21 @@ export default async function RestaurantDashboardPage({ params }: PageProps<"/pa
           />
         )}
       </div>
+
+      {/* Fora do fluxo da tela: só aparece quando o dono aperta "Abrir
+          agora", e só se houver o que perguntar. A lista vem pronta do
+          servidor para a janela abrir no toque, sem ir buscar nada. */}
+      <JanelaDeEsgotados
+        restaurantId={restaurant.id}
+        religar={toggleProduct}
+        esgotados={esgotados.map((p) => ({
+          id: p.id,
+          nome: p.name,
+          secao: p.category?.name ?? null,
+          foto: p.imageUrl,
+          desde: p.esgotadoEm?.toISOString() ?? null,
+        }))}
+      />
     </div>
   );
 }

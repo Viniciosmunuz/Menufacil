@@ -1,6 +1,7 @@
 import { Bike, Clock, DoorClosed, DoorOpen, Store } from "lucide-react";
 import Link from "next/link";
 
+import { BotaoDeAbrir } from "@/components/panel/botao-de-abrir";
 import { Card } from "@/components/ui/card";
 import type { OpenMode } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
@@ -76,20 +77,31 @@ export function OperacaoCard({ restaurantId, open, openMode, today, entregaAtiva
         role="group"
         aria-label="Operação do restaurante"
       >
-        {modes.map(({ value, label, icone: Icone }) => (
-          <form key={value} action={setOpenMode}>
-            <input type="hidden" name="restaurantId" value={restaurantId} />
-            <input type="hidden" name="openMode" value={value} />
-            <button
-              type="submit"
-              aria-pressed={openMode === value}
-              className={cn(botao, openMode === value ? "border-brand bg-brand-soft text-brand" : apagado)}
-            >
+        {modes.map(({ value, label, icone: Icone }) => {
+          const classe = cn(botao, openMode === value ? "border-brand bg-brand-soft text-brand" : apagado);
+          const dentro = (
+            <>
               <Icone className="size-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{label}</span>
-            </button>
-          </form>
-        ))}
+            </>
+          );
+          return (
+            <form key={value} action={setOpenMode}>
+              <input type="hidden" name="restaurantId" value={restaurantId} />
+              <input type="hidden" name="openMode" value={value} />
+              {/* Abrir agora é o começo do dia, e é só ali que faz sentido
+                  perguntar se o que acabou ontem já voltou. O botão envia a
+                  ação como sempre; o aviso à janela é um passageiro. */}
+              {value === "OPEN" ? (
+                <BotaoDeAbrir className={classe}>{dentro}</BotaoDeAbrir>
+              ) : (
+                <button type="submit" aria-pressed={openMode === value} className={classe}>
+                  {dentro}
+                </button>
+              )}
+            </form>
+          );
+        })}
 
         {/* Pausar a entrega fica aqui, e não nas configurações, porque é
             decisão de agora: o entregador sumiu, a cozinha não dá conta.
