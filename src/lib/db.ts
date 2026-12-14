@@ -34,7 +34,7 @@ const CODIGOS_DE_CONEXAO = new Set([
 ]);
 
 const TEXTOS_DE_CONEXAO =
-  /Server has closed the connection|Connection terminated|socket disconnected|ECONNRESET|ECONNREFUSED|EPIPE|ETIMEDOUT|Authentication timed out|Can't reach database server|Connection closed|ConnectionClosed/i;
+  /Server has closed the connection|Connection terminated|socket disconnected|ECONNRESET|ECONNREFUSED|EPIPE|ETIMEDOUT|Authentication timed out|Can.t reach database server|Connection closed|ConnectionClosed|timeout exceeded when trying to connect/i;
 
 /** o erro é de cano, e não da consulta em si? */
 export function ehErroDeConexao(erro: unknown): boolean {
@@ -76,30 +76,102 @@ const LEITURAS = new Set([
 ]);
 
 /**
- * Uma repetição, e só uma.
+ * A pausa entre uma tentativa e outra, que cresce a cada uma.
  *
- * A primeira tentativa é que paga o cano morto; a segunda já sai num novo.
- * Se a segunda também cair, o banco está fora mesmo, e insistir só faria o
- * cliente esperar mais para ver o mesmo erro.
- *
- * A pausa curta existe porque a troca de conexão não é instantânea: sem
- * ela, a segunda tentativa às vezes pega o mesmo cano meio fechado.
+ * Ela existe porque a troca de cano não é instantânea: sem pausa, a
+ * tentativa seguinte às vezes pega o mesmo cano meio fechado. E cresce
+ * porque o que derrubava o cardápio não era um cano morto isolado, e sim
+ * o banco engasgado no movimento da noite: 120 ms não bastavam para ele
+ * se recuperar, 240 ms dão mais chance sem o cliente sentir a espera.
  */
 const ESPERA_MS = 120;
 
+/**
+ * Os canos até o banco, escolhidos em vez de herdados.
+ *
+ * Tudo aqui estava no padrão de fábrica do `pg`, e cada padrão desses
+ * custou uma noite de erro no Papaléguas e na Gostoso Burguer:
+ *
+ * - **10 canos por cópia da função.** A Vercel sobe várias cópias no
+ *   movimento da noite, e viravam centenas de canos chegando no Neon ao
+ *   mesmo tempo. É de onde vem o "Authentication timed out": o banco não
+ *   dá conta de abrir todos e desiste. Cinco é o bastante para a
+ *   simultaneidade de uma cópia e não faz multidão.
+ *
+ * - **Espera eterna para abrir um cano.** Com o banco apertado a fila só
+ *   crescia. Dez segundos e desiste: a repetição logo abaixo tenta de
+ *   novo, e o cliente espera menos para ver a página.
+ *
+ * - **Cano sem prazo de validade.** Este é o pior. A função congela entre
+ *   um acesso e outro, e nesse tempo o banco fecha o cano do lado dele.
+ *   Ao descongelar, a função usa um cano morto sem saber -- o "Server has
+ *   closed the connection" e o "Connection terminated unexpectedly". Com
+ *   quatro minutos de validade o cano é trocado antes de apodrecer.
+ */
+const CANOS = 5;
+const ESPERA_PARA_ABRIR_MS = 10_000;
+const VALIDADE_DO_CANO_S = 240;
+const CANO_PARADO_MS = 10_000;
+
+/**
+ * O TLS dito em código, e não na URL.
+ *
+ * O `pg` 8.23 passou a tratar `sslmode=require` como verificação completa
+ * do certificado, e avisa a cada conexão -- eram milhares de linhas de
+ * aviso por dia no registro da Vercel. Tirando o `sslmode` da URL o aviso
+ * some, e o que fica é a mesma coisa dita sem ambiguidade: TLS com o
+ * certificado conferido, que é o que o Neon serve.
+ *
+ * `sslmode=disable` é o banco local do `prisma dev`, que não fala TLS. Ele
+ * continua valendo, senão nada roda nesta máquina.
+ */
+export function canoDoBanco(url: string | undefined) {
+  if (!url) return { connectionString: url, ssl: undefined };
+  try {
+    const endereco = new URL(url);
+    const modo = endereco.searchParams.get("sslmode");
+    endereco.searchParams.delete("sslmode");
+    return {
+      connectionString: endereco.toString(),
+      ssl: modo === "disable" ? false : { rejectUnauthorized: true },
+    };
+  } catch {
+    // URL que não parseia: deixa passar como veio, para o adapter dar o
+    // erro dele, que é mais claro do que qualquer coisa inventada aqui.
+    return { connectionString: url, ssl: undefined };
+  }
+}
+
 function createClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+  const adapter = new PrismaPg({
+    ...canoDoBanco(process.env.DATABASE_URL),
+    max: CANOS,
+    connectionTimeoutMillis: ESPERA_PARA_ABRIR_MS,
+    idleTimeoutMillis: CANO_PARADO_MS,
+    maxLifetimeSeconds: VALIDADE_DO_CANO_S,
+  });
   return new PrismaClient({ adapter }).$extends({
     query: {
       async $allOperations({ operation, args, query }) {
-        try {
-          return await query(args);
-        } catch (erro) {
-          if (!LEITURAS.has(operation) || !ehErroDeConexao(erro)) throw erro;
-          console.warn(`[db] conexão caiu em ${operation}, tentando de novo`);
-          await new Promise((r) => setTimeout(r, ESPERA_MS));
-          return await query(args);
+        let ultimo: unknown;
+        // Três tentativas, não duas. A primeira paga o cano morto; a
+        // segunda já sai num novo. A terceira existe porque, na noite de
+        // pico, a segunda chegava enquanto o banco ainda estava
+        // engasgado -- e foi aí que o cliente viu erro.
+        for (let tentativa = 1; tentativa <= 3; tentativa++) {
+          try {
+            return await query(args);
+          } catch (erro) {
+            if (!LEITURAS.has(operation) || !ehErroDeConexao(erro)) throw erro;
+            ultimo = erro;
+            if (tentativa === 3) break;
+            console.warn(`[db] conexão caiu em ${operation}, tentativa ${tentativa} de 3`);
+            // A pausa cresce: a troca de cano não é instantânea, e numa
+            // noite apertada vale dar mais tempo na segunda espera.
+            await new Promise((r) => setTimeout(r, ESPERA_MS * tentativa));
+          }
         }
+        throw ultimo;
       },
     },
   }) as unknown as PrismaClient;
