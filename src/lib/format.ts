@@ -1,3 +1,5 @@
+import { dddExiste } from "@/lib/ddd";
+
 const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
 /** 1250 -> "R$ 12,50" */
@@ -22,16 +24,20 @@ export function normalizePhone(input: string) {
 }
 
 /**
- * O número, já normalizado, tem cara de celular brasileiro: 55 + DDD + 9 e
- * mais oito dígitos.
+ * O número, já normalizado, tem cara de celular brasileiro: 55 + DDD que
+ * existe + 9 e mais oito dígitos.
  *
  * Serve para o campo em que o cliente digita o próprio WhatsApp. Fixo e
  * número faltando dígito passam na regra geral de telefone, e viram pedido
  * em que o botão de avisar o cliente não abre conversa nenhuma. Não vale
  * para número que veio do próprio WhatsApp: lá o 9 costuma vir cortado.
+ *
+ * O DDD é conferido contra a lista de verdade desde 14/12/2026. Antes
+ * bastava não começar com zero, e (23), (30) e (56) passavam sem existir.
  */
 export function pareceCelular(normalizado: string) {
-  return /^55[1-9]\d9\d{8}$/.test(normalizado);
+  if (!/^55\d{2}9\d{8}$/.test(normalizado)) return false;
+  return dddExiste(normalizado.slice(2, 4));
 }
 
 // Fuso usado para datas e para "hoje" nos painéis. O servidor na nuvem roda

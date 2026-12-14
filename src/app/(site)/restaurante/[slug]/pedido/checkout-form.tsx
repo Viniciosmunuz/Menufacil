@@ -15,7 +15,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import { SubmitButton } from "@/components/ui/submit-button";
 import type { CardType, PaymentMethod } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
-import { formatCents } from "@/lib/format";
+import { formatCents, normalizePhone, pareceCelular } from "@/lib/format";
 import { selectionProblems, type OptionGroupData } from "@/lib/options";
 import { cardTypeLabel } from "@/lib/payment";
 
@@ -142,7 +142,26 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
   const formRef = useRef<HTMLFormElement>(null);
   const reviewRef = useRef<HTMLDialogElement>(null);
   const confirmed = useRef(false);
-  const [review, setReview] = useState<{ place: string[]; payment: string; notes: string } | null>(null);
+  const [review, setReview] = useState<{ place: string[]; payment: string; notes: string; whatsapp: string } | null>(null);
+
+  /**
+   * O número preenchido não tem cara de WhatsApp.
+   *
+   * Quem já pediu com o número errado tinha ele de volta no campo, sem
+   * nada indicando, e só descobria o problema quando o aviso do pedido
+   * não chegava. O campo não é limpo -- apagar o que a pessoa digitou um
+   * dia é pior do que mostrar que precisa de conserto.
+   *
+   * É calculado, e não guardado. O que está salvo no aparelho só chega
+   * depois que a página hidrata; um `useState` nasceria com o campo vazio
+   * e nunca mais olharia o número de novo -- foi o que aconteceu na
+   * primeira tentativa, e o número errado passou sem marca nenhuma.
+   */
+  const [numeroDigitado, setNumeroDigitado] = useState<string | null>(null);
+  const numeroEmUso = numeroDigitado ?? saved.customerWhatsapp ?? "";
+  const numeroSuspeito =
+    numeroEmUso.replace(/\D/g, "").length > 2 && !pareceCelular(normalizePhone(numeroEmUso));
+  const conferirNumero = (valor: string) => setNumeroDigitado(valor);
 
   // erro num campo: rola até ele (no celular o botão fica longe do topo)
   useEffect(() => {
@@ -240,6 +259,7 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
   const missing = Math.max(0, restaurant.minOrderCents - subtotal);
   const err = state.fieldErrors ?? {};
   const v = (key: string) => state.values?.[key] ?? saved[key] ?? "";
+
   const items = JSON.stringify(
     cart.items.map((i) => ({
       productId: i.productId,
@@ -274,7 +294,18 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
             type !== "DELIVERY"
             ? "Dinheiro"
             : `Dinheiro${needsChange === "sim" && field("changeFor") ? `, troco para R$ ${field("changeFor")}` : ", sem troco"}`;
-    return { place: place.filter(Boolean) as string[], payment, notes: field("notes") };
+    return { place: place.filter(Boolean) as string[], payment, notes: field("notes"), whatsapp: field("customerWhatsapp") };
+  }
+
+
+  /** o "Corrigir" da revisão: fecha, volta ao campo e deixa o cursor nele */
+  function corrigirNumero() {
+    reviewRef.current?.close();
+    const campo = document.getElementById("customerWhatsapp");
+    campo?.scrollIntoView({ behavior: "smooth", block: "center" });
+    // o foco espera a rolagem começar, senão o navegador do celular
+    // puxa a tela de volta para o topo ao abrir o teclado
+    setTimeout(() => (campo as HTMLInputElement | null)?.focus(), 300);
   }
 
   function onSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -398,17 +429,21 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                   na página do pedido, então ali o WhatsApp é o caminho de
                   quando dá problema -- e continua sendo necessário. */}
               <Field
-                label="Seu número de WhatsApp"
+                label="Seu WhatsApp, para avisar do pedido"
                 htmlFor="customerWhatsapp"
-                error={err.customerWhatsapp}
-                hint="É por ele que o restaurante avisa do seu pedido."
+                error={
+                  err.customerWhatsapp ??
+                  (numeroSuspeito ? "Confira este número: ele precisa ter DDD e o 9 na frente, como (92) 99999-0000." : undefined)
+                }
+                hint="É nele que você recebe o status do pedido."
               >
                 <WhatsappInput
                   id="customerWhatsapp"
                   name="customerWhatsapp"
                   required
                   defaultValue={v("customerWhatsapp")}
-                  aria-invalid={!!err.customerWhatsapp}
+                  aria-invalid={!!err.customerWhatsapp || numeroSuspeito}
+                  onBlur={(e) => conferirNumero(e.currentTarget.value)}
                 />
               </Field>
             </Card>
@@ -853,6 +888,25 @@ export function CheckoutForm({ restaurant }: { restaurant: RestaurantInfo }) {
                   <dd className="tabular-nums">{formatCents(total)}</dd>
                 </div>
               </dl>
+
+              {/* O número em destaque, antes de confirmar.
+                  É o último momento em que o cliente ainda pode consertar
+                  sozinho. Depois do pedido criado, número errado vira
+                  aviso que não chega e ninguém no balcão sabe por quê:
+                  a uazapi só responde "is not on WhatsApp". */}
+              <div className="rounded-control border border-line bg-surface-2 p-4">
+                <p className="text-sm font-bold">Avisaremos neste WhatsApp</p>
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xl font-extrabold tabular-nums">{review.whatsapp}</p>
+                  <button
+                    type="button"
+                    onClick={corrigirNumero}
+                    className="rounded-control border border-line px-3 py-1.5 text-sm font-bold text-brand hover:border-line-strong"
+                  >
+                    Corrigir
+                  </button>
+                </div>
+              </div>
 
               <div className="rounded-control border border-line bg-surface-2 p-4 text-sm">
                 <p className="font-bold">{type === "DELIVERY" ? "Endereço da entrega" : "Retirada"}</p>
