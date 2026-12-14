@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { BotaoCelular } from "@/components/panel/botao-celular";
 import { PageHeader } from "@/components/panel/page-header";
 import { buttonClasses } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -174,10 +175,7 @@ export default async function ConfiguracoesPage({ params }: PageProps<"/painel/[
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <a href={APP_ANDROID_URL} className={buttonClasses("primary", "md")}>
-              <Download className="size-4" aria-hidden="true" />
-              Baixar
-            </a>
+            <BotaoCelular url={APP_ANDROID_URL} />
           </div>
         </Card>
       )}
