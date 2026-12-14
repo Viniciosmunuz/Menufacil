@@ -21,6 +21,24 @@ import { useEffect, useState } from "react";
 const INTERVALO_MS = 10_000;
 
 /**
+ * Escondida, a tela pergunta de minuto em minuto, e não de dez em dez
+ * segundos.
+ *
+ * Parar de vez seria o natural -- ninguém está olhando -- e foi o que me
+ * pediram. Só que nesta tela o aviso sonoro depende desta pergunta: é ela
+ * que traz o pedido novo, e o som toca quando ele chega. Com o Menu Fácil
+ * PC minimizado no balcão a aba conta como escondida, e parar aqui seria
+ * trazer de volta exatamente o defeito que a versão 1.6.1 do aplicativo
+ * consertou em 14/11/2026, quando o sino emudecia com a janela atrás de
+ * outro sistema.
+ *
+ * Seis vezes menos perguntas enquanto ninguém olha, sem calar o sino. E
+ * quem volta para a tela não espera nada: a volta dispara uma pergunta na
+ * hora.
+ */
+const INTERVALO_ESCONDIDA_MS = 60_000;
+
+/**
  * Um minuto de folga depois da hora de abrir.
  *
  * O relógio do navegador e o do servidor não batem no segundo, e
@@ -85,7 +103,7 @@ export function OrdersLive({
 
     const volta = async () => {
       await perguntar();
-      if (vivo) timer = setTimeout(volta, INTERVALO_MS);
+      if (vivo) timer = setTimeout(volta, document.visibilityState === "visible" ? INTERVALO_MS : INTERVALO_ESCONDIDA_MS);
     };
 
     if (aberto) {
@@ -99,9 +117,21 @@ export function OrdersLive({
       void perguntar();
     }
 
-    // voltou para a tela depois de um tempo: não espera a próxima volta
+    // Voltou para a tela: pergunta na hora e recomeça o ritmo rápido.
+    //
+    // Só perguntar não bastava. O ciclo marcado enquanto a tela estava
+    // escondida continuaria valendo por até um minuto, e nesse minuto um
+    // pedido novo demoraria a aparecer na cara de quem está olhando --
+    // justamente o que a economia não pode custar.
     const aoVoltar = () => {
-      if (document.visibilityState === "visible") void perguntar();
+      if (document.visibilityState !== "visible") return;
+      if (!aberto) {
+        void perguntar();
+        return;
+      }
+      if (timer) clearTimeout(timer);
+      timer = null;
+      void volta();
     };
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("focus", aoVoltar);
