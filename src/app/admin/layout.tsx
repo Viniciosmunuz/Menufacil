@@ -1,6 +1,11 @@
 import { CreditCard, LayoutDashboard, MessageSquareText, ReceiptText, Store, TriangleAlert, Wallet } from "lucide-react";
+import type { Viewport } from "next";
+
 import { PanelShell } from "@/components/panel/panel-shell";
+import { SemZoom, viewportSemZoom } from "@/components/sem-zoom";
 import { requireAdmin } from "@/server/auth/dal";
+
+export const viewport: Viewport = viewportSemZoom;
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await requireAdmin();
@@ -28,7 +33,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       // embaixo, e Contatos vai para "Mais"
       barraDeBaixo={{ fixos: ["/admin", "/admin/restaurantes", "/admin/pedidos"], nome: "Administração" }}
     >
-      {children}
+      <SemZoom>{children}</SemZoom>
     </PanelShell>
   );
 }

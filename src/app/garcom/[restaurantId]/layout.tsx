@@ -1,5 +1,7 @@
 import type { Viewport } from "next";
 
+import { SemZoom, viewportSemZoom } from "@/components/sem-zoom";
+
 // As telas do garçom se comportam como aplicativo, não como site.
 //
 // Quem usa está de pé, tocando rápido com uma mão: dois toques seguidos
@@ -16,21 +18,8 @@ import type { Viewport } from "next";
 // Vale só para o garçom: o cardápio do cliente continua deixando ampliar,
 // que é o que quem lê de longe ou tem a vista cansada precisa.
 
-export const viewport: Viewport = {
-  themeColor: "#ffffff",
-  width: "device-width",
-  initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
-};
-
-const SEM_ZOOM = "html,body{touch-action:manipulation;-webkit-text-size-adjust:100%}";
+export const viewport: Viewport = viewportSemZoom;
 
 export default function GarcomLayout({ children }: LayoutProps<"/garcom/[restaurantId]">) {
-  return (
-    <div className="touch-manipulation [&_input]:text-base [&_select]:text-base [&_textarea]:text-base">
-      <style dangerouslySetInnerHTML={{ __html: SEM_ZOOM }} />
-      {children}
-    </div>
-  );
+  return <SemZoom>{children}</SemZoom>;
 }

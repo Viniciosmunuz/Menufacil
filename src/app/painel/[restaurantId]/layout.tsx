@@ -1,5 +1,5 @@
 import { Bike, BookOpen, ChartColumn, ClipboardList, Headset, LayoutGrid, MessageCircle, MonitorCheck, Settings, Store, UtensilsCrossed, Wallet } from "lucide-react";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 
 import { EntregaPausada, SeloDePedidos } from "@/components/panel/barra-de-baixo";
@@ -7,6 +7,7 @@ import { CantoDosAvisos } from "@/components/panel/canto-dos-avisos";
 import { ImpressaoDoSalao } from "@/components/panel/impressao-do-salao";
 import { LembraATela } from "@/components/panel/lembra-a-tela";
 import { PanelShell } from "@/components/panel/panel-shell";
+import { SemZoom, viewportSemZoom } from "@/components/sem-zoom";
 import { SeloAbertoFechado, SeloDaIa } from "@/components/panel/selos-do-topo";
 import { SinoDoPainel } from "@/components/panel/sino-do-painel";
 import { db } from "@/lib/db";
@@ -23,6 +24,8 @@ const PRINCIPAL = "Menu principal";
 const GESTAO = "Gestão";
 
 // salvo na tela inicial do celular, o atalho do painel abre no painel
+export const viewport: Viewport = viewportSemZoom;
+
 export const metadata: Metadata = { manifest: "/painel/manifest" };
 
 export default async function RestaurantPanelLayout({
@@ -174,7 +177,7 @@ export default async function RestaurantPanelLayout({
           o mesmo defeito que o sino tinha, pela mesma causa. Fora para o
           admin pelo mesmo motivo dos outros dois. */}
       {!viaAdmin && <CantoDosAvisos restaurantId={restaurant.id} base={base} />}
-      {children}
+      <SemZoom>{children}</SemZoom>
     </PanelShell>
   );
 }
