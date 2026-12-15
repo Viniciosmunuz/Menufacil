@@ -54,6 +54,16 @@ export function formatTime(date: Date | string) {
   return new Date(date).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE });
 }
 
+/**
+ * A hora cheia de um instante, no fuso da casa: 0 a 23.
+ *
+ * Pelo fuso, e não pelo relógio do servidor: a Vercel roda em UTC, e
+ * sem isto o pico das 20h de Manaus apareceria à meia-noite.
+ */
+export function horaDaCasa(quando: Date) {
+  return Number(new Intl.DateTimeFormat("en-GB", { timeZone: TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(quando));
+}
+
 /** o dia de hoje no fuso da plataforma, como "2026-09-23" */
 export function todayKey(now = new Date()) {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);

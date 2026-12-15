@@ -2,7 +2,7 @@ import "server-only";
 
 import type { OrderType, PaymentMethod } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
-import { fimDaCompetencia, inicioDaCompetencia, todayKey } from "@/lib/format";
+import { fimDaCompetencia, horaDaCasa, inicioDaCompetencia, todayKey } from "@/lib/format";
 import { EXCLUDE_UNPAID } from "@/lib/order-flow";
 
 /**
@@ -35,6 +35,8 @@ import { EXCLUDE_UNPAID } from "@/lib/order-flow";
 const DO_DELIVERY = { origin: { not: "SALAO" as const }, ...EXCLUDE_UNPAID };
 
 export type DiaDoRelatorio = { key: string; pedidos: number; centavos: number };
+/** uma hora cheia do dia, somando todos os dias do mês */
+export type HoraDoRelatorio = { hora: number; pedidos: number; centavos: number };
 export type ProdutoDoRelatorio = { nome: string; quantidade: number; centavos: number };
 export type PagamentoDoRelatorio = { method: PaymentMethod; pedidos: number; centavos: number };
 
@@ -59,6 +61,10 @@ export type RelatorioDoMes = {
   porDia: DiaDoRelatorio[];
   maisPedidos: DiaDoRelatorio | null;
   maisVendido: DiaDoRelatorio | null;
+  /** as 24 horas do dia, sempre todas, inclusive as vazias */
+  porHora: HoraDoRelatorio[];
+  /** a hora de mais pedidos no mês; nula num mês sem venda */
+  horaDePico: HoraDoRelatorio | null;
   produtos: ProdutoDoRelatorio[];
   pagamentos: PagamentoDoRelatorio[];
   /** quantos pedidos de cada tipo, para saber se vale pagar entregador */
@@ -113,6 +119,9 @@ function contar(pedidos: PedidoLido[]) {
   const cancelados = pedidos.filter((p) => p.status === "CANCELED");
 
   const porDia = new Map<string, DiaDoRelatorio>();
+  // as 24 nascem zeradas: a hora sem pedido é informação, e um gráfico
+  // que pula das 18h para as 20h faz o dono achar que está lendo errado
+  const porHora: HoraDoRelatorio[] = Array.from({ length: 24 }, (_, hora) => ({ hora, pedidos: 0, centavos: 0 }));
   const pagamentos = new Map<PaymentMethod, PagamentoDoRelatorio>();
   const tipos = new Map<OrderType, { tipo: OrderType; pedidos: number; centavos: number }>();
   const porCliente = new Map<string, { pedidos: number; centavos: number }>();
@@ -123,6 +132,10 @@ function contar(pedidos: PedidoLido[]) {
     dia.pedidos += 1;
     dia.centavos += p.totalCents;
     porDia.set(key, dia);
+
+    const h = porHora[horaDaCasa(p.createdAt)];
+    h.pedidos += 1;
+    h.centavos += p.totalCents;
 
     const pg = pagamentos.get(p.paymentMethod) ?? { method: p.paymentMethod, pedidos: 0, centavos: 0 };
     pg.pedidos += 1;
@@ -153,6 +166,9 @@ function contar(pedidos: PedidoLido[]) {
     // pedido pequeno pede entregador, o de pedido grande pede cozinha
     maisPedidos: dias.reduce<DiaDoRelatorio | null>((m, d) => (m === null || d.pedidos > m.pedidos ? d : m), null),
     maisVendido: dias.reduce<DiaDoRelatorio | null>((m, d) => (m === null || d.centavos > m.centavos ? d : m), null),
+    porHora,
+    // empate fica com a hora mais cedo, que é a que começa o movimento
+    horaDePico: valem.length > 0 ? porHora.reduce((m, h) => (h.pedidos > m.pedidos ? h : m)) : null,
     pagamentos: [...pagamentos.values()].sort((a, b) => b.centavos - a.centavos),
     porTipo: [...tipos.values()].sort((a, b) => b.pedidos - a.pedidos),
     cancelados: { pedidos: cancelados.length, centavos: cancelados.reduce((s, p) => s + p.totalCents, 0) },
@@ -239,6 +255,8 @@ export async function relatorioDoMes(restaurantId: string, competencia: string, 
     porDia: mes.porDia,
     maisPedidos: mes.maisPedidos,
     maisVendido: mes.maisVendido,
+    porHora: mes.porHora,
+    horaDePico: mes.horaDePico,
     produtos: produtos.map((p) => ({
       nome: p.productName,
       quantidade: p._sum.quantity ?? 0,

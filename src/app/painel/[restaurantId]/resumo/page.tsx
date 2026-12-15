@@ -1,4 +1,4 @@
-import { Banknote, Bike, CalendarDays, ChevronRight, CreditCard, QrCode, ShoppingBag, Trophy, Users, Wallet, XCircle } from "lucide-react";
+import { Banknote, Bike, CalendarDays, ChevronRight, Clock, CreditCard, QrCode, ShoppingBag, Trophy, Users, Wallet, XCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -13,6 +13,7 @@ import { requireRestaurantAccess } from "@/server/auth/dal";
 import { relatorioDoMes } from "@/server/relatorio";
 import { fechamentoDoDia, mesesComVenda, variacao, type LinhaDoFechamento } from "@/server/stats";
 
+import { faixaDePico, GraficoDasHoras } from "./grafico-das-horas";
 import { GraficoDoMes } from "./grafico-do-mes";
 import { SeletorDeMes } from "./seletor-de-mes";
 
@@ -204,6 +205,7 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
   const fechamento = await fechamentoDoDia(escopo, horarios.openingHours);
   const base = `/painel/${restaurant.id}`;
   const totalDeItens = mes.produtos.reduce((s, p) => s + p.quantidade, 0);
+  const faixa = faixaDePico(mes.porHora, mes.pedidos);
 
   return (
     <div className="flex flex-col gap-5">
@@ -493,6 +495,50 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
               <span className="block text-xs text-muted tabular-nums">{formatCents(mes.cancelados.centavos)}</span>
             </span>
           </div>
+        </Secao>
+
+        {/* As horas em que o movimento chega.
+
+            Fica aqui, logo acima do caixa e na largura dele, porque é a
+            pergunta de escala -- quando pôr mais um na cozinha -- e não
+            cabe numa das colunas estreitas: vinte e quatro barras lá
+            dentro ficariam da grossura de um fio. */}
+        <Secao
+          id="horarios"
+          className="lg:col-span-2"
+          icone={<Clock className="size-5" aria-hidden="true" />}
+          titulo="Horários de pico"
+          apoio={`A que horas os pedidos entram, somando todos os dias de ${competenciaLabel(competencia)}.`}
+        >
+          {mes.pedidos === 0 ? (
+            <p className="text-sm text-muted">Nenhum pedido neste mês.</p>
+          ) : (
+            <>
+              <GraficoDasHoras horas={mes.porHora} />
+              <div className="grid grid-cols-1 gap-3 border-t border-line pt-4 sm:grid-cols-2">
+                <div>
+                  <p className="text-[0.8rem] font-bold text-muted">Hora de mais pedidos</p>
+                  <p className="mt-0.5 font-extrabold tabular-nums">{mes.horaDePico ? `${mes.horaDePico.hora}h` : "—"}</p>
+                  {mes.horaDePico && (
+                    <p className="text-sm text-muted tabular-nums">
+                      {mes.horaDePico.pedidos} {mes.horaDePico.pedidos === 1 ? "pedido" : "pedidos"} · {formatCents(mes.horaDePico.centavos)}
+                    </p>
+                  )}
+                </div>
+                {/* a faixa cheia, e não só o pico: o movimento não começa e
+                    acaba na hora campeã, e é a faixa que decide a escala */}
+                <div>
+                  <p className="text-[0.8rem] font-bold text-muted">Faixa mais movimentada</p>
+                  <p className="mt-0.5 font-extrabold tabular-nums">{faixa ? `${faixa.de}h às ${faixa.ate}h` : "—"}</p>
+                  {faixa && (
+                    <p className="text-sm text-muted tabular-nums">
+                      {faixa.parte}% dos pedidos do mês em {faixa.ate - faixa.de + 1} horas
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </Secao>
 
         <Secao
