@@ -8,6 +8,8 @@ import { Comissao1, Comissao2, Comissao3, Comissao4, Comissao5, Comissao6 } from
 import { Link1, Link2, Link3, Link4, Link5, Link6 } from "./CarrosselLink";
 import { Whats1, Whats2, Whats3, Whats4, Whats5, Whats6 } from "./CarrosselWhatsapp";
 import { Chamada, QUADROS_DA_CHAMADA } from "./Chamada";
+import { DemoBalcao, DURACAO_DEMOBALCAO } from "./DemoBalcao";
+import { PostImpressora } from "./PostImpressora";
 import { Demonstracao, DURACAO_DEMO } from "./Demonstracao";
 import { Comercial, DURACAO_COMERCIAL, PostSistema } from "./Comercial";
 import { DURACAO_EM_SEGUNDOS, Explicacao } from "./Explicacao";
@@ -42,6 +44,24 @@ export const RemotionRoot: React.FC = () => {
       {/* O story de venda, no molde do patrocinado da concorrencia que
           ele mandou: um recado por cartao, letra enorme, a lista se
           montando e o botao no pe o tempo todo. */}
+      {/* A demonstracao gravada no balcao: material dele, em 16:9. As
+          outras pecas sao 1080x1920 porque nascem para o story; esta
+          nasce de uma filmagem deitada, e cortar para vertical jogaria
+          fora justamente os tres aparelhos lado a lado, que sao o
+          assunto. */}
+      {/* Post de feed, 1080x1350. Duas cores: ele escolhe. */}
+      <Composition id="PostImpressora" component={PostImpressora} durationInFrames={90} fps={FPS} width={1080} height={1350} defaultProps={{ tema: "laranja" as const }} />
+      <Composition id="PostImpressoraClaro" component={PostImpressora} durationInFrames={90} fps={FPS} width={1080} height={1350} defaultProps={{ tema: "claro" as const }} />
+
+      <Composition
+        id="DemoBalcao"
+        component={DemoBalcao}
+        durationInFrames={DURACAO_DEMOBALCAO}
+        fps={FPS}
+        width={1920}
+        height={1080}
+      />
+
       <Composition
         id="Historia"
         component={Historia}
