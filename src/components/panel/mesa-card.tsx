@@ -26,24 +26,28 @@ import type { LugarNoMapa } from "@/server/salao/mesas";
 
 type Estado = "LIVRE" | "ABERTA" | "ATENDIMENTO" | "PAGA";
 
-const ESTILO: Record<Estado, { cartao: string; palavra: string; icone: ReactNode }> = {
+const ESTILO: Record<Estado, { cartao: string; etiqueta: string; palavra: string; icone: ReactNode }> = {
   LIVRE: {
     cartao: "border-line-strong border-l-faint bg-surface-2 hover:border-faint",
+    etiqueta: "border-line-strong text-muted",
     palavra: "Livre",
     icone: <Check className="size-4" aria-hidden="true" />,
   },
   ABERTA: {
     cartao: "border-success-line border-l-success bg-success-soft hover:border-success",
+    etiqueta: "border-success-line text-success-ink",
     palavra: "Aberta",
     icone: <ClipboardList className="size-4" aria-hidden="true" />,
   },
   ATENDIMENTO: {
     cartao: "border-brand-line border-l-brand bg-brand-tint hover:border-brand",
+    etiqueta: "border-brand-line text-brand-deep",
     palavra: "Em atendimento",
     icone: <ConciergeBell className="size-4" aria-hidden="true" />,
   },
   PAGA: {
     cartao: "border-info-line border-l-info bg-info-soft hover:border-info",
+    etiqueta: "border-info-line text-info-ink",
     palavra: "Paga",
     icone: <CircleDollarSign className="size-4" aria-hidden="true" />,
   },
@@ -81,7 +85,16 @@ export function MesaCard({ lugar, href }: { lugar: LugarNoMapa; href: string }) 
         estilo.cartao,
       )}
     >
-      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/85 px-3 py-1 text-xs font-semibold">
+      {/* A etiqueta se desenha pela borda, como o resto do painel, e a cor
+          do texto sai do `ink` do estado. Era branca com a cor herdada do
+          cartão, e numa paleta escura isso dava branco sobre branco: a
+          palavra sumia. Fundo fixo aqui não serve para os dois temas. */}
+      <span
+        className={cn(
+          "inline-flex w-fit items-center gap-1.5 rounded-full border bg-surface px-3 py-1 text-xs font-semibold",
+          estilo.etiqueta,
+        )}
+      >
         {estilo.icone}
         {estilo.palavra}
       </span>
