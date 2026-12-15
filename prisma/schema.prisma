@@ -67,6 +67,9 @@ model Session {
   userAgent String?
   createdAt DateTime @default(now())
 
+  /// Ate quando esta sessao pode abrir a tela de Pagamentos sem redigitar a senha.
+  pagamentosAte DateTime?
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])

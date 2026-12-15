@@ -29,7 +29,8 @@ const SESSION_DAYS = 30;
  */
 const RENOVAR_APOS_DIAS = 10;
 
-function hashToken(token: string) {
+/** o que vai para o banco: o cookie leva o token, a tabela guarda o hash */
+export function hashDoToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -39,7 +40,7 @@ export async function createSession(userId: string) {
   const userAgent = (await headers()).get("user-agent")?.slice(0, 300) ?? null;
 
   await db.session.create({
-    data: { tokenHash: hashToken(token), userId, expiresAt, userAgent },
+    data: { tokenHash: hashDoToken(token), userId, expiresAt, userAgent },
   });
 
   (await cookies()).set(SESSION_COOKIE, token, {
@@ -56,7 +57,7 @@ export async function readSession() {
   if (!token) return null;
 
   const session = await db.session.findUnique({
-    where: { tokenHash: hashToken(token) },
+    where: { tokenHash: hashDoToken(token) },
     include: { user: true },
   });
   if (!session) return null;
@@ -107,7 +108,7 @@ export async function deleteCurrentSession() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE)?.value;
   if (token) {
-    await db.session.deleteMany({ where: { tokenHash: hashToken(token) } });
+    await db.session.deleteMany({ where: { tokenHash: hashDoToken(token) } });
   }
   cookieStore.delete(SESSION_COOKIE);
 }

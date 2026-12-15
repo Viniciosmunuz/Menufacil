@@ -13,6 +13,7 @@ import { cn } from "@/lib/cn";
 import { formatCents, formatDateTime, formatWhen } from "@/lib/format";
 import { appUrl } from "@/lib/site";
 import { requireRestaurantAccess } from "@/server/auth/dal";
+import { pagamentosLiberados } from "@/server/auth/trava-pagamentos";
 import { contarNaoLidasDoRestaurante } from "@/server/chat/chat";
 import { verConta } from "@/server/pagamentos/conta";
 import { temAplicativo } from "@/server/pagamentos/oauth";
@@ -21,6 +22,7 @@ import { temChaveDePagamento } from "@/server/pagamentos/segredo";
 
 import { conectarMercadoPago } from "./actions";
 import { ConectarForm, DesconectarForm, SegredoDoWebhookForm, TokenColadoForm } from "./forms";
+import { Trava } from "./trava";
 
 export const metadata: Metadata = { title: "Pagamentos" };
 
@@ -51,9 +53,17 @@ const RECADOS: Record<string, { tom: "success" | "danger" | "warning"; texto: st
 
 export default async function EntregaPage({ params, searchParams }: PageProps<"/painel/[restaurantId]/entrega">) {
   const { restaurantId } = await params;
-  const { restaurant } = await requireRestaurantAccess(restaurantId);
+  const { restaurant, user } = await requireRestaurantAccess(restaurantId);
   // o recurso é do admin: sem ele, esta seção não existe para o restaurante
   if (!restaurant.fullDeliveryEnabled) notFound();
+
+  // A senha vem antes de tudo, e de propósito antes das consultas: a
+  // tela trancada não deve nem ler o caixa do mês, quanto mais mandá-lo
+  // para o navegador de quem ainda não provou quem é.
+  if (!(await pagamentosLiberados())) {
+    return <Trava restaurantId={restaurant.id} admin={user.role === "ADMIN"} />;
+  }
+
   const sp = await searchParams;
   const recado = typeof sp.mp === "string" ? RECADOS[sp.mp] : undefined;
 

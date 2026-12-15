@@ -5,6 +5,8 @@ import { notFound, redirect } from "next/navigation";
 
 import { db } from "@/lib/db";
 import { requireRestaurantAccess, type RestaurantAccess } from "@/server/auth/dal";
+import { anotarTentativa, esperaParaTentar, esquecerTentativas } from "@/server/auth/tentativas";
+import { abrirComSenha } from "@/server/auth/trava-pagamentos";
 import { desligarConta, prontoParaCobrar, salvarSegredoDoWebhook, salvarTokenColado } from "@/server/pagamentos/conta";
 import { criarState, enderecoDeAutorizacao } from "@/server/pagamentos/oauth";
 import { panelAudit } from "@/server/panel";
@@ -118,4 +120,33 @@ export async function salvarSegredoDoWebhookDaConta(_prev: EntregaState, formDat
 
   await panelAudit(access, "entrega.webhook", { preenchido: Boolean(segredo.trim()) });
   return salvo(segredo.trim() ? "Chave salva." : "Chave removida.");
+}
+
+/**
+ * A senha que abre esta tela.
+ *
+ * O freio é o mesmo da tela de entrar, com chave própria: errar a senha
+ * aqui oito vezes não pode trancar a pessoa do lado de fora do próprio
+ * login, que é o que aconteceria se as duas contagens dividissem a chave.
+ */
+export async function abrirPagamentos(_prev: EntregaState, formData: FormData): Promise<EntregaState> {
+  const access = await acesso(formData);
+  const senha = String(formData.get("senha") ?? "");
+  if (!senha) return { error: "Digite a senha." };
+
+  const chave = `cofre:${access.user.email}`;
+  const espera = await esperaParaTentar(chave);
+  if (espera > 0) {
+    return { error: `Muita tentativa errada. Espere ${espera} ${espera === 1 ? "minuto" : "minutos"}.` };
+  }
+
+  if (!(await abrirComSenha(access.restaurant.id, access.user, senha))) {
+    await anotarTentativa(chave);
+    return { error: "Senha incorreta." };
+  }
+
+  await esquecerTentativas(chave);
+  await panelAudit(access, "pagamentos.abriu", { alvo: access.restaurant.id });
+  refresh();
+  return { ok: true };
 }
