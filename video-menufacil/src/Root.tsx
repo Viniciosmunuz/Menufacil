@@ -10,6 +10,7 @@ import { Whats1, Whats2, Whats3, Whats4, Whats5, Whats6 } from "./CarrosselWhats
 import { Chamada, QUADROS_DA_CHAMADA } from "./Chamada";
 import { DemoBalcao, DURACAO_DEMOBALCAO } from "./DemoBalcao";
 import { PostImpressora } from "./PostImpressora";
+import { PostSalao } from "./PostSalao";
 import { Demonstracao, DURACAO_DEMO } from "./Demonstracao";
 import { Comercial, DURACAO_COMERCIAL, PostSistema } from "./Comercial";
 import { DURACAO_EM_SEGUNDOS, Explicacao } from "./Explicacao";
@@ -52,6 +53,8 @@ export const RemotionRoot: React.FC = () => {
       {/* Post de feed, 1080x1350. Duas cores: ele escolhe. */}
       <Composition id="PostImpressora" component={PostImpressora} durationInFrames={90} fps={FPS} width={1080} height={1350} defaultProps={{ tema: "laranja" as const }} />
       <Composition id="PostImpressoraClaro" component={PostImpressora} durationInFrames={90} fps={FPS} width={1080} height={1350} defaultProps={{ tema: "claro" as const }} />
+      <Composition id="PostSalao" component={PostSalao} durationInFrames={90} fps={FPS} width={1080} height={1350} defaultProps={{ tema: "claro" as const }} />
+      <Composition id="PostSalaoLaranja" component={PostSalao} durationInFrames={90} fps={FPS} width={1080} height={1350} defaultProps={{ tema: "laranja" as const }} />
 
       <Composition
         id="DemoBalcao"
