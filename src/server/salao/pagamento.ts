@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { taxaDeServico, taxaValida } from "@/server/salao/servico";
 
 // Receber a mesa.
 //
@@ -49,6 +50,7 @@ async function contaDaComanda(restaurantId: string, comandaId: string) {
     select: {
       id: true,
       servicoCents: true,
+      servicoPercent: true,
       descontoCents: true,
       orders: { where: { status: { not: "CANCELED" } }, select: { totalCents: true } },
       pagamentos: { select: { centavos: true } },
@@ -57,7 +59,7 @@ async function contaDaComanda(restaurantId: string, comandaId: string) {
   if (!c) return null;
 
   const subtotal = c.orders.reduce((s, o) => s + o.totalCents, 0);
-  const total = subtotal + c.servicoCents - c.descontoCents;
+  const total = subtotal + taxaDeServico(subtotal, c.servicoPercent) + c.servicoCents - c.descontoCents;
   const pago = c.pagamentos.reduce((s, p) => s + p.centavos, 0);
   return { total, pago, falta: Math.max(0, total - pago) };
 }
@@ -182,10 +184,23 @@ export async function apagarItemDaComanda(restaurantId: string, itemId: string, 
   return { ok: true };
 }
 
-/** desconto e acréscimo da mesa, em centavos */
-export async function ajustarConta(restaurantId: string, comandaId: string, descontoCents: number, servicoCents: number): Promise<Resultado> {
+/**
+ * Desconto, acréscimo e a taxa de serviço desta mesa.
+ *
+ * `servicoPercent` é o que esta comanda cobra de taxa: vem da casa
+ * quando a mesa abre, e chega aqui em zero quando o cliente não quis
+ * pagar os dez por cento. Mexer nele não toca na taxa da casa.
+ */
+export async function ajustarConta(
+  restaurantId: string,
+  comandaId: string,
+  descontoCents: number,
+  servicoCents: number,
+  servicoPercent: number,
+): Promise<Resultado> {
   if (!Number.isFinite(descontoCents) || descontoCents < 0) return { ok: false, error: "Desconto inválido." };
   if (!Number.isFinite(servicoCents) || servicoCents < 0) return { ok: false, error: "Acréscimo inválido." };
+  if (!taxaValida(servicoPercent)) return { ok: false, error: "Taxa de serviço inválida." };
 
   const c = await db.comanda.findFirst({
     where: { id: comandaId, restaurantId, fechadaAt: null },
@@ -194,8 +209,9 @@ export async function ajustarConta(restaurantId: string, comandaId: string, desc
   if (!c) return { ok: false, error: "Mesa não encontrada." };
 
   const subtotal = c.orders.reduce((s, o) => s + o.totalCents, 0);
-  if (descontoCents > subtotal + servicoCents) return { ok: false, error: "O desconto é maior que a conta." };
+  const conta = subtotal + taxaDeServico(subtotal, servicoPercent) + servicoCents;
+  if (descontoCents > conta) return { ok: false, error: "O desconto é maior que a conta." };
 
-  await db.comanda.update({ where: { id: c.id }, data: { descontoCents, servicoCents }, select: { id: true } });
+  await db.comanda.update({ where: { id: c.id }, data: { descontoCents, servicoCents, servicoPercent }, select: { id: true } });
   return { ok: true };
 }

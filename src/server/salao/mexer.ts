@@ -147,13 +147,22 @@ export async function moverItens(
   if (itens.length === 0) return { ok: false, error: "Item não encontrado nesta mesa." };
 
   const soma = itens.reduce((s, i) => s + i.totalCents, 0);
+  const casa = await db.restaurant.findUnique({ where: { id: restaurantId }, select: { servicoPercent: true } });
 
   await db.$transaction(async (tx) => {
     const destinoComandaId =
       destino.comandas[0]?.id ??
       (
         await tx.comanda.create({
-          data: { restaurantId, mesaId: destino.id, garcomUserId: userId, status: "OCUPADA" },
+          data: {
+            restaurantId,
+            mesaId: destino.id,
+            garcomUserId: userId,
+            status: "OCUPADA",
+            // a mesa que recebe cobra a taxa da casa, como qualquer
+            // outra que abrisse agora; balcão não cobra
+            servicoPercent: destino.tipo === "MESA" ? (casa?.servicoPercent ?? 0) : 0,
+          },
           select: { id: true },
         })
       ).id;

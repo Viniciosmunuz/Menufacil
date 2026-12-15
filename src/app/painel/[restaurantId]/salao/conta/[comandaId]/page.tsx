@@ -65,9 +65,17 @@ export default async function ContaPage({ params }: PageProps<"/painel/[restaura
         <span>Subtotal</span>
         <span>{formatCents(c.subtotalCents)}</span>
       </p>
+      {/* a taxa sai com o percentual escrito: é o que o cliente confere
+          antes de decidir se paga */}
+      {c.taxaCents > 0 && (
+        <p className={"flex justify-between " + linha}>
+          <span>Serviço {c.servicoPercent}%</span>
+          <span>{formatCents(c.taxaCents)}</span>
+        </p>
+      )}
       {c.servicoCents > 0 && (
         <p className={"flex justify-between " + linha}>
-          <span>Serviço</span>
+          <span>Acréscimo</span>
           <span>{formatCents(c.servicoCents)}</span>
         </p>
       )}

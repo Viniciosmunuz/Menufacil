@@ -1,4 +1,4 @@
-import { Printer, UserPlus } from "lucide-react";
+import { Percent, Printer, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/panel/page-header";
@@ -11,9 +11,11 @@ import { ImpressoraDaSecao } from "@/components/panel/impressora-da-secao";
 import { ImpressorasDoComputador } from "@/components/panel/impressoras-do-computador";
 import { PermissoesDoGarcom } from "@/components/panel/permissoes-garcom";
 import { listarGarcons } from "@/server/salao/garcons";
+import { TAXA_MAXIMA } from "@/server/salao/servico";
 
 import { GarcomForm } from "../garcom-form";
 import { QuantidadeForm } from "../quantidade-form";
+import { TaxaForm } from "../taxa-form";
 
 export const metadata: Metadata = { title: "Configuração do salão" };
 
@@ -99,6 +101,25 @@ export default async function ConfiguracaoDoSalaoPage({ params }: PageProps<"/pa
     </Card>
   );
 
+  // A taxa de serviço, e quanto ela daria numa conta de cem reais: o
+  // número sozinho é abstrato, e o dono quer ver o que chega na mesa.
+  const servico = (
+    <Card className="flex flex-col gap-5">
+      <div>
+        <p className="flex items-center gap-2 font-extrabold">
+          <Percent className="size-5 text-brand" aria-hidden="true" />
+          Taxa de serviço
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          Entra sozinha em toda mesa que abrir, aparece na comanda e no papel da conta. Na hora de fechar, dá para tirar de uma mesa
+          só, se o cliente não quiser pagar.
+        </p>
+      </div>
+
+      <TaxaForm restaurantId={restaurant.id} atual={restaurant.servicoPercent} maximo={TAXA_MAXIMA} />
+    </Card>
+  );
+
   // De onde sai cada coisa. Com uma impressora só não há o que decidir, e a
   // tela diz isso em vez de oferecer uma escolha que não existe.
   const papel = (
@@ -156,6 +177,7 @@ export default async function ConfiguracaoDoSalaoPage({ params }: PageProps<"/pa
         abas={[
           { chave: "lugares", titulo: "Mesas e balcão", conteudo: lugares },
           { chave: "garcons", titulo: "Garçons", conteudo: equipe },
+          { chave: "servico", titulo: "Serviço", conteudo: servico },
           { chave: "impressoras", titulo: "Impressoras", conteudo: papel },
         ]}
       />

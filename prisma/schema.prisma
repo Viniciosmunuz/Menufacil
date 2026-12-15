@@ -240,6 +240,10 @@ model Restaurant {
   // atendimento no salao: mesas, comandas e garcons. Mesmo catalogo de
   // produtos dos outros canais -- o que muda e por onde o pedido entra.
   salaoEnabled      Boolean       @default(false)
+  /// Taxa de servico das mesas, em porcento inteiro; 0 e desligada.
+  /// Guardada como percentual e nao como valor fixo: dez por cento
+  /// muda enquanto a mesa pede mais coisa. O balcao nao leva a taxa.
+  servicoPercent    Int           @default(0)
   // entregadores proprios: cadastro no painel e tela propria para quem
   // leva o pedido. So mexe com pedido de DELIVERY; retirada e salao nao
   // tem entregador.
@@ -1517,9 +1521,17 @@ model Comanda {
   pessoas    Int        @default(1)
   observacao String?
 
-  /// cobrado a mais (taxa de servico) e abatido, em centavos
+  /// acrescimo e desconto em centavos, digitados nesta mesa
   servicoCents  Int @default(0)
   descontoCents Int @default(0)
+
+  /// O retrato da taxa de servico da casa na hora em que a mesa abriu.
+  ///
+  /// Fica na comanda, e nao e lida do restaurante a cada soma: mudar a
+  /// taxa no meio do expediente mudaria a conta de quem ja esta na
+  /// mesa. Zerar aqui e o cliente tirando os dez por cento da conta
+  /// dele, sem mexer na casa.
+  servicoPercent Int @default(0)
 
   abertaAt  DateTime  @default(now())
   fechadaAt DateTime?

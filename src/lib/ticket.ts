@@ -366,6 +366,9 @@ export type ContaDaMesa = {
   itens: { nome: string; opcoes: string | null; observacao: string | null; quantidade: number; centavos: number }[];
   subtotalCents: number;
   servicoCents: number;
+  /** a taxa da casa, em porcento, e o que ela deu em dinheiro */
+  servicoPercent: number;
+  taxaCents: number;
   descontoCents: number;
   totalCents: number;
   pagamentos: { forma: string; centavos: number }[];
@@ -406,7 +409,8 @@ export function contaLines(c: ContaDaMesa, restaurantName: string, paper: number
 
   lines.push("");
   lines.push(entre("Subtotal", formatCents(c.subtotalCents)));
-  if (c.servicoCents > 0) lines.push(entre("Serviço", formatCents(c.servicoCents)));
+  if (c.taxaCents > 0) lines.push(entre("Serviço " + c.servicoPercent + "%", formatCents(c.taxaCents)));
+  if (c.servicoCents > 0) lines.push(entre("Acréscimo", formatCents(c.servicoCents)));
   if (c.descontoCents > 0) lines.push(entre("Desconto", "-" + formatCents(c.descontoCents)));
   lines.push(entre("TOTAL", formatCents(c.totalCents)));
 

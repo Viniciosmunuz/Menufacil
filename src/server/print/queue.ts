@@ -325,7 +325,10 @@ async function contaTicket(restaurantId: string, comandaId: string) {
       abertura: conta.abertaAt.toISOString(),
       recebido: conta.pagamentos.map((p) => ({ forma: p.forma, centavos: p.centavos })),
       falta_centavos: conta.faltaCents,
-      servico_centavos: conta.servicoCents,
+      // o programa do balcão desenha uma linha de serviço só: a taxa da
+      // casa e o acréscimo da mesa vão somados, senão o papel mostraria
+      // uma conta que não fecha
+      servico_centavos: conta.servicoCents + conta.taxaCents,
       desconto_centavos: conta.descontoCents,
       cliente: { nome: conta.rotulo, whatsapp: "" },
       endereco: { rua: null, numero: null, complemento: null, bairro: null, referencia: null },

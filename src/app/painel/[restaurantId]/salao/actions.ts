@@ -24,6 +24,7 @@ import {
   NOME_DA_FORMA,
   type FormaNaMesa,
 } from "@/server/salao/pagamento";
+import { TAXA_MAXIMA, taxaValida } from "@/server/salao/servico";
 import { abrirTurno, apagarMovimento, fecharTurno, lancarMovimento, turnoAberto } from "@/server/salao/turno";
 
 // Ações do salão. Toda uma delas passa por requireSalao: esconder o botão
@@ -61,6 +62,30 @@ const MAXIMO = 120;
  * tira as últimas -- e nunca tira uma que esteja com gente, porque uma mesa
  * ocupada apagada no meio do movimento leva a conta junto.
  */
+/**
+ * A taxa de serviço da casa, em porcento.
+ *
+ * Vale para as mesas que abrirem depois: quem já está sentado continua
+ * com a taxa que a conta dele pegou ao sentar. Zero desliga, e as mesas
+ * seguintes abrem sem nada.
+ */
+export async function definirTaxaDeServico(_prev: SalaoFormState, formData: FormData): Promise<SalaoFormState> {
+  const restaurantId = String(formData.get("restaurantId") ?? "");
+  const acesso = await requireSalao(restaurantId);
+  if (acesso.papel !== "OWNER") return { error: "Só o dono muda a taxa da casa." };
+
+  // a chave desligada manda zero: a casa para de cobrar sem que o número
+  // escrito no campo atrapalhe
+  const liga = formData.get("liga") !== null;
+  const percent = liga ? Number(formData.get("percent")) : 0;
+
+  if (!taxaValida(percent)) return { error: `Diga uma taxa de 0 a ${TAXA_MAXIMA}%.` };
+
+  await db.restaurant.update({ where: { id: restaurantId }, data: { servicoPercent: percent }, select: { id: true } });
+  await panelAudit(acesso, "salao.taxa_de_servico", { percent });
+  refresh();
+  return { ok: true, message: percent > 0 ? `As mesas passam a cobrar ${percent}%.` : "A casa não cobra mais taxa de serviço." };
+}
 export async function definirQuantidade(_prev: SalaoFormState, formData: FormData): Promise<SalaoFormState> {
   const restaurantId = String(formData.get("restaurantId") ?? "");
   const acesso = await requireSalao(restaurantId);
@@ -390,7 +415,13 @@ export async function apagarItem(_prev: SalaoFormState, formData: FormData): Pro
   return { ok: true, message: "Item apagado da conta." };
 }
 
-/** Desconto e acréscimo da mesa. Mesma confiança de finalizar. */
+/**
+ * Desconto, acréscimo e a taxa de serviço desta mesa.
+ *
+ * A taxa chega como "cobra" ou "não cobra": o cliente que não quis
+ * pagar os dez por cento tira só da mesa dele, e o percentual que a
+ * casa cobra continua onde está. Mesma confiança do acréscimo.
+ */
 export async function ajustarAConta(_prev: SalaoFormState, formData: FormData): Promise<SalaoFormState> {
   const restaurantId = String(formData.get("restaurantId") ?? "");
   const acesso = await requireSalao(restaurantId);
@@ -398,17 +429,35 @@ export async function ajustarAConta(_prev: SalaoFormState, formData: FormData): 
   const desconto = parseMoneyToCents(String(formData.get("desconto") ?? "0")) ?? 0;
   const servico = parseMoneyToCents(String(formData.get("servico") ?? "0")) ?? 0;
 
-  // a folha traz os dois campos juntos, mas são duas confianças diferentes:
+  // a folha traz os três campos juntos, mas são confianças diferentes:
   // cada uma só passa se a chave dela estiver ligada
-  const antes = await db.comanda.findFirst({ where: { id: comandaId, restaurantId }, select: { descontoCents: true, servicoCents: true } });
+  const antes = await db.comanda.findFirst({
+    where: { id: comandaId, restaurantId },
+    select: { descontoCents: true, servicoCents: true, servicoPercent: true },
+  });
   if (!antes) return { error: "Mesa não encontrada." };
-  if (desconto !== antes.descontoCents && !acesso.pode.desconto) return { error: "Você não tem permissão para dar desconto." };
-  if (servico !== antes.servicoCents && !acesso.pode.acrescimo) return { error: "Você não tem permissão para cobrar taxa de serviço." };
 
-  const r = await ajustarConta(restaurantId, comandaId, desconto, servico);
+  // a chave da taxa só sabe dizer sim ou não: o quanto é da casa, e
+  // voltar a cobrar repõe o mesmo percentual que a mesa já tinha
+  const casa = await db.restaurant.findUnique({ where: { id: restaurantId }, select: { servicoPercent: true } });
+  const cobraTaxa = formData.get("taxa") !== null;
+  const percent = cobraTaxa ? (antes.servicoPercent || casa?.servicoPercent || 0) : 0;
+
+  if (desconto !== antes.descontoCents && !acesso.pode.desconto) return { error: "Você não tem permissão para dar desconto." };
+  if ((servico !== antes.servicoCents || percent !== antes.servicoPercent) && !acesso.pode.acrescimo) {
+    return { error: "Você não tem permissão para mexer na taxa de serviço." };
+  }
+
+  const r = await ajustarConta(restaurantId, comandaId, desconto, servico, percent);
   if (!r.ok) return { error: r.error };
 
-  await panelAudit(acesso, "salao.ajustou_conta", { comandaId, ...(await mesaDaComanda(restaurantId, comandaId)), desconto, servico });
+  await panelAudit(acesso, "salao.ajustou_conta", {
+    comandaId,
+    ...(await mesaDaComanda(restaurantId, comandaId)),
+    desconto,
+    servico,
+    ...(percent !== antes.servicoPercent ? { taxaPercent: percent } : {}),
+  });
   refresh();
   return { ok: true, message: "Conta ajustada." };
 }

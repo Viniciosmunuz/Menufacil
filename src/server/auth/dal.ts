@@ -71,6 +71,8 @@ export type RestaurantAccess = {
     totemEnabled: boolean;
     fullDeliveryEnabled: boolean;
     salaoEnabled: boolean;
+    /// a taxa de serviço do salão, em porcento; 0 é desligada
+    servicoPercent: number;
     entregadorEnabled: boolean;
     iaEnabled: boolean;
     /// fluxo escolhido pelo dono; só vale com fullDeliveryEnabled ligado
@@ -131,6 +133,7 @@ export const getRestaurantAccess = cache(
         totemEnabled: true,
         fullDeliveryEnabled: true,
         salaoEnabled: true,
+        servicoPercent: true,
         entregadorEnabled: true,
         iaEnabled: true,
         deliveryMode: true,

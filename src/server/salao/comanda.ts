@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { NOME_DA_FORMA, type FormaNaMesa, type PagamentoNaMesa } from "@/server/salao/pagamento";
+import { taxaDeServico } from "@/server/salao/servico";
 
 // A comanda de uma mesa, e o cardápio para lançar nela.
 //
@@ -37,7 +38,12 @@ export type ComandaAberta = {
   itens: ItemDaComanda[];
   subtotalCents: number;
   descontoCents: number;
+  /** o acréscimo em reais que alguém digitou nesta mesa */
   servicoCents: number;
+  /** a taxa da casa, em porcento; zero quer dizer que esta mesa não paga */
+  servicoPercent: number;
+  /** o que a taxa dá em dinheiro sobre os itens de agora */
+  taxaCents: number;
   totalCents: number;
   /** cada recebimento, com a forma de quem pagou */
   pagamentos: PagamentoNaMesa[];
@@ -90,6 +96,7 @@ export async function verMesa(restaurantId: string, mesaId: string, agora = new 
           abertaAt: true,
           descontoCents: true,
           servicoCents: true,
+          servicoPercent: true,
           garcom: { select: { name: true } },
           pagamentos: {
             orderBy: { createdAt: "asc" },
@@ -139,6 +146,8 @@ export async function verMesa(restaurantId: string, mesaId: string, agora = new 
         subtotalCents: 0,
         descontoCents: 0,
         servicoCents: 0,
+        servicoPercent: 0,
+        taxaCents: 0,
         totalCents: 0,
         pagamentos: [],
         pagoCents: 0,
@@ -160,7 +169,8 @@ export async function verMesa(restaurantId: string, mesaId: string, agora = new 
   );
 
   const subtotal = itens.reduce((s, i) => s + i.centavos, 0);
-  const total = subtotal + c.servicoCents - c.descontoCents;
+  const taxa = taxaDeServico(subtotal, c.servicoPercent);
+  const total = subtotal + taxa + c.servicoCents - c.descontoCents;
 
   const pagamentos: PagamentoNaMesa[] = c.pagamentos.map((p) => ({
     id: p.id,
@@ -187,6 +197,8 @@ export async function verMesa(restaurantId: string, mesaId: string, agora = new 
     subtotalCents: subtotal,
     descontoCents: c.descontoCents,
     servicoCents: c.servicoCents,
+    servicoPercent: c.servicoPercent,
+    taxaCents: taxa,
     totalCents: total,
     pagamentos,
     pagoCents: pago,
@@ -281,6 +293,7 @@ export async function verConta(restaurantId: string, comandaId: string) {
       fechadaAt: true,
       pessoas: true,
       servicoCents: true,
+      servicoPercent: true,
       descontoCents: true,
       garcom: { select: { name: true } },
       mesa: { select: { numero: true, tipo: true, nome: true } },
@@ -308,7 +321,8 @@ export async function verConta(restaurantId: string, comandaId: string) {
   );
 
   const subtotal = itens.reduce((s, i) => s + i.centavos, 0);
-  const total = subtotal + c.servicoCents - c.descontoCents;
+  const taxa = taxaDeServico(subtotal, c.servicoPercent);
+  const total = subtotal + taxa + c.servicoCents - c.descontoCents;
   const pago = c.pagamentos.reduce((s, p) => s + p.centavos, 0);
 
   return {
@@ -321,6 +335,8 @@ export async function verConta(restaurantId: string, comandaId: string) {
     itens,
     subtotalCents: subtotal,
     servicoCents: c.servicoCents,
+    servicoPercent: c.servicoPercent,
+    taxaCents: taxa,
     descontoCents: c.descontoCents,
     totalCents: total,
     pagamentos: c.pagamentos.map((p) => ({ forma: NOME_DA_FORMA[p.forma as FormaNaMesa], centavos: p.centavos })),

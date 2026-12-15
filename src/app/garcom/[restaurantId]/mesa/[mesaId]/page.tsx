@@ -56,6 +56,7 @@ export default async function MesaDoGarcomPage({ params }: PageProps<"/garcom/[r
         pode={pode}
         mesas={mesas}
         temImpressora={impressoras > 0}
+        taxaDaCasa={restaurant.servicoPercent}
       />
     </>
   );

@@ -81,12 +81,22 @@ export async function lancarNaMesa(
   const subtotal = linhas.reduce((s, l) => s + l.totalCents, 0);
   const rotulo = mesa.tipo === "BALCAO" ? "Balcão" : "Mesa";
 
+  // A taxa de serviço entra na comanda quando ela nasce, e só nas
+  // mesas: quem come no balcão não tem garçom atendendo. Guardar o
+  // retrato aqui é o que deixa o dono mudar a taxa sem mexer na conta
+  // de quem já está sentado.
+  const casa =
+    mesa.tipo === "MESA"
+      ? await db.restaurant.findUnique({ where: { id: restaurantId }, select: { servicoPercent: true } })
+      : null;
+  const taxaDaCasa = casa?.servicoPercent ?? 0;
+
   const resultado = await db.$transaction(async (tx) => {
     // a comanda aberta da mesa, ou uma nova
     let comanda = await tx.comanda.findFirst({ where: { mesaId: mesa.id, fechadaAt: null }, select: { id: true } });
     if (!comanda) {
       comanda = await tx.comanda.create({
-        data: { restaurantId, mesaId: mesa.id, garcomUserId, status: "OCUPADA" },
+        data: { restaurantId, mesaId: mesa.id, garcomUserId, status: "OCUPADA", servicoPercent: taxaDaCasa },
         select: { id: true },
       });
     }

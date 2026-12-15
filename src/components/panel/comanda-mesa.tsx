@@ -100,9 +100,18 @@ function Totais({ comanda, novoCents }: { comanda: ComandaAberta; novoCents: num
         <span>Subtotal</span>
         <span className="tabular-nums">{formatCents(comanda.subtotalCents)}</span>
       </p>
+      {/* a taxa da casa e o acréscimo digitado são linhas separadas: uma
+          é a regra do salão, a outra é o que alguém resolveu cobrar nesta
+          mesa, e juntar as duas esconderia de onde veio o valor */}
+      {comanda.taxaCents > 0 && (
+        <p className={cn(linha, "text-muted")}>
+          <span>Taxa de serviço {comanda.servicoPercent}%</span>
+          <span className="tabular-nums">{formatCents(comanda.taxaCents)}</span>
+        </p>
+      )}
       {comanda.servicoCents > 0 && (
         <p className={cn(linha, "text-muted")}>
-          <span>Taxa de serviço</span>
+          <span>Acréscimo</span>
           <span className="tabular-nums">{formatCents(comanda.servicoCents)}</span>
         </p>
       )}
@@ -134,7 +143,11 @@ function Totais({ comanda, novoCents }: { comanda: ComandaAberta; novoCents: num
       {novoCents > 0 && (
         <p className={cn(linha, "text-sm font-semibold text-muted")}>
           <span>Com os novos</span>
-          <span className="tabular-nums">{formatCents(comanda.totalCents + novoCents)}</span>
+          {/* o item novo também paga a taxa, senão o total prometido aqui
+              não é o que aparece depois de salvar */}
+          <span className="tabular-nums">
+            {formatCents(comanda.totalCents + novoCents + Math.round((novoCents * comanda.servicoPercent) / 100))}
+          </span>
         </p>
       )}
     </div>
@@ -510,6 +523,7 @@ export function ComandaDaMesa({
   pode,
   mesaRotulo = "mesa",
   temImpressora = false,
+  taxaDaCasa = 0,
   restaurantId,
   mesaId,
   voltarHref,
@@ -522,6 +536,8 @@ export function ComandaDaMesa({
   mesaRotulo?: string;
   /** com o Menu Fácil PC ligado, a conta sai no balcão em vez de abrir na tela */
   temImpressora?: boolean;
+  /** a taxa de serviço que a casa cobra hoje, em porcento */
+  taxaDaCasa?: number;
   restaurantId: string;
   mesaId: string;
   /** o VOLTAR, de volta ao mapa do salão */
@@ -729,7 +745,15 @@ export function ComandaDaMesa({
       )}
 
       {(folha === "desconto" || folha === "servico") && (
-        <FolhaDoDesconto comanda={comanda} restaurantId={restaurantId} foco={folha} podeDesconto={pode.desconto} podeAcrescimo={pode.acrescimo} onFechar={() => setFolha(null)} />
+        <FolhaDoDesconto
+          comanda={comanda}
+          restaurantId={restaurantId}
+          foco={folha}
+          podeDesconto={pode.desconto}
+          podeAcrescimo={pode.acrescimo}
+          taxaDaCasa={taxaDaCasa}
+          onFechar={() => setFolha(null)}
+        />
       )}
 
       {folha === "divisao" && (

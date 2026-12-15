@@ -50,6 +50,7 @@ export function MesaDoGarcom({
   pode,
   mesas = [],
   temImpressora = false,
+  taxaDaCasa = 0,
 }: {
   comanda: ComandaAberta;
   categorias: CategoriaDoCardapio[];
@@ -63,6 +64,8 @@ export function MesaDoGarcom({
   mesas?: MesaDestino[];
   /** com o Menu Fácil PC ligado, a conta sai no balcão em vez de abrir na tela */
   temImpressora?: boolean;
+  /** a taxa de serviço que a casa cobra hoje, em porcento */
+  taxaDaCasa?: number;
 }) {
   const [busca, setBusca] = useState("");
   const [categoria, setCategoria] = useState<string | null>(categorias[0]?.id ?? null);
@@ -464,7 +467,16 @@ export function MesaDoGarcom({
         <FolhaDoPagamento comanda={comanda} restaurantId={restaurantId} podeDesfazer={pode.desfazerPagamento} onFechar={() => setFolha(null)} />
       )}
 
-      {folha === "desconto" && <FolhaDoDesconto comanda={comanda} restaurantId={restaurantId} podeDesconto={pode.desconto} podeAcrescimo={pode.acrescimo} onFechar={() => setFolha(null)} />}
+      {folha === "desconto" && (
+        <FolhaDoDesconto
+          comanda={comanda}
+          restaurantId={restaurantId}
+          podeDesconto={pode.desconto}
+          podeAcrescimo={pode.acrescimo}
+          taxaDaCasa={taxaDaCasa}
+          onFechar={() => setFolha(null)}
+        />
+      )}
 
       {aberto && (
         <FolhaDoItem
