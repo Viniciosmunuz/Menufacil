@@ -91,9 +91,23 @@ function Numero({
   );
 }
 
-function Secao({ id, icone, titulo, apoio, children }: { id: string; icone: ReactNode; titulo: string; apoio: string; children: ReactNode }) {
+function Secao({
+  id,
+  icone,
+  titulo,
+  apoio,
+  className,
+  children,
+}: {
+  id: string;
+  icone: ReactNode;
+  titulo: string;
+  apoio: string;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
-    <Card id={id} className="flex scroll-mt-6 flex-col gap-4">
+    <Card id={id} className={cn("flex scroll-mt-6 flex-col gap-4", className)}>
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">{icone}</span>
         <div className="min-w-0">
@@ -106,16 +120,58 @@ function Secao({ id, icone, titulo, apoio, children }: { id: string; icone: Reac
   );
 }
 
-/** a barra que mostra a fatia de cada linha dentro do total */
-function Fatia({ parte, total }: { parte: number; total: number }) {
+/**
+ * A barra que mostra a fatia de cada linha dentro do total.
+ *
+ * "estreita" e para os cartoes de duas colunas: ali a barra larga rouba o
+ * espaco do rotulo, e um nome como "Retirada no balcao" quebra em tres
+ * linhas e desalinha a linha inteira contra o cartao do lado.
+ */
+function Fatia({ parte, total, estreita }: { parte: number; total: number; estreita?: boolean }) {
   const pc = total > 0 ? Math.round((parte / total) * 100) : 0;
   return (
     <span className="flex items-center gap-2">
-      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-3 sm:w-24">
+      <span className={cn("h-1.5 overflow-hidden rounded-full bg-surface-3", estreita ? "w-10 sm:w-14" : "w-16 sm:w-24")}>
         <span className="block h-full rounded-full bg-brand" style={{ width: `${pc}%` }} />
       </span>
       <span className="w-9 shrink-0 text-right text-xs font-bold text-muted tabular-nums">{pc}%</span>
     </span>
+  );
+}
+
+/**
+ * Quantos produtos aparecem antes da dobra.
+ *
+ * Onze, e nao um numero redondo: e quanto o cartao de produtos precisa
+ * para ficar da altura do de clientes ao lado, que tem o quadro de tres
+ * numeros e a frase antes da lista. Medido na tela, nao chutado.
+ */
+const NA_PRIMEIRA_DOBRA = 11;
+
+/** uma linha do ranking de produtos */
+function LinhaDoProduto({ nome, quantidade, centavos, posicao, total }: { nome: string; quantidade: number; centavos: number; posicao: number; total: number }) {
+  return (
+    <li className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
+      <span className="flex min-w-0 items-center gap-2.5">
+        <span
+          className={
+            posicao === 1
+              ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-extrabold text-brand-ink"
+              : "grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-bold text-muted"
+          }
+        >
+          {posicao}
+        </span>
+        <span className="min-w-0 truncate text-sm font-semibold">{nome}</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-3">
+        <Fatia parte={quantidade} total={total} />
+        <span className="w-20 text-right">
+          <span className="block text-sm font-extrabold tabular-nums">{quantidade}x</span>
+          <span className="block text-xs text-muted tabular-nums">{formatCents(centavos)}</span>
+        </span>
+      </span>
+    </li>
   );
 }
 
@@ -259,31 +315,38 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
           {mes.produtos.length === 0 ? (
             <p className="text-sm text-muted">Nenhum produto saiu neste mês.</p>
           ) : (
-            <ol className="flex flex-col divide-y divide-line">
-              {mes.produtos.map((p, i) => (
-                <li key={p.nome} className="flex items-center justify-between gap-3 py-2.5 first:pt-0">
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={
-                        i === 0
-                          ? "grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-extrabold text-brand-ink"
-                          : "grid size-6 shrink-0 place-items-center rounded-full bg-surface-3 text-xs font-bold text-muted"
-                      }
-                    >
-                      {i + 1}
-                    </span>
-                    <span className="min-w-0 truncate text-sm font-semibold">{p.nome}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-3">
-                    <Fatia parte={p.quantidade} total={totalDeItens} />
-                    <span className="w-20 text-right">
-                      <span className="block text-sm font-extrabold tabular-nums">{p.quantidade}x</span>
-                      <span className="block text-xs text-muted tabular-nums">{formatCents(p.centavos)}</span>
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <>
+              <ol className="flex flex-col divide-y divide-line">
+                {mes.produtos.slice(0, NA_PRIMEIRA_DOBRA).map((p, i) => (
+                  <LinhaDoProduto key={p.nome} nome={p.nome} quantidade={p.quantidade} centavos={p.centavos} posicao={i + 1} total={totalDeItens} />
+                ))}
+              </ol>
+              {/* o resto abre aqui mesmo, e não em outra tela: o ranking
+                  inteiro não existe em lugar nenhum fora desta página, e
+                  <details> faz isso sem JavaScript, já aberto para quem
+                  manda imprimir ou procura com Ctrl+F */}
+              {mes.produtos.length > NA_PRIMEIRA_DOBRA && (
+                <details className="group">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 pt-1 text-sm font-bold text-brand hover:underline [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">Ver todos os produtos</span>
+                    <span className="hidden group-open:inline">Ver menos</span>
+                    <ChevronRight className="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+                  </summary>
+                  <ol className="flex flex-col divide-y divide-line border-t border-line">
+                    {mes.produtos.slice(NA_PRIMEIRA_DOBRA).map((p, i) => (
+                      <LinhaDoProduto
+                        key={p.nome}
+                        nome={p.nome}
+                        quantidade={p.quantidade}
+                        centavos={p.centavos}
+                        posicao={NA_PRIMEIRA_DOBRA + i + 1}
+                        total={totalDeItens}
+                      />
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </>
           )}
         </Secao>
 
@@ -370,13 +433,13 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
                       <Icone className="size-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block font-bold">{NOME[p.method]}</span>
-                      <span className="block text-sm text-muted tabular-nums">
+                      <span className="block truncate font-bold">{NOME[p.method]}</span>
+                      <span className="block whitespace-nowrap text-sm text-muted tabular-nums">
                         {p.pedidos} {p.pedidos === 1 ? "pedido" : "pedidos"}
                       </span>
                     </span>
-                    <Fatia parte={p.centavos} total={mes.centavos} />
-                    <span className="w-24 shrink-0 text-right font-extrabold tabular-nums">{formatCents(p.centavos)}</span>
+                    <Fatia parte={p.centavos} total={mes.centavos} estreita />
+                    <span className="w-24 shrink-0 whitespace-nowrap text-right font-extrabold tabular-nums">{formatCents(p.centavos)}</span>
                   </li>
                 );
               })}
@@ -400,13 +463,13 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
                     {t.tipo === "DELIVERY" ? <Bike className="size-5" aria-hidden="true" /> : <ShoppingBag className="size-5" aria-hidden="true" />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block font-bold">{t.tipo === "DELIVERY" ? "Entrega" : "Retirada no balcão"}</span>
-                    <span className="block text-sm text-muted tabular-nums">
+                    <span className="block truncate font-bold">{t.tipo === "DELIVERY" ? "Entrega" : "Retirada"}</span>
+                    <span className="block whitespace-nowrap text-sm text-muted tabular-nums">
                       {t.pedidos} {t.pedidos === 1 ? "pedido" : "pedidos"}
                     </span>
                   </span>
-                  <Fatia parte={t.pedidos} total={mes.pedidos} />
-                  <span className="w-24 shrink-0 text-right font-extrabold tabular-nums">{formatCents(t.centavos)}</span>
+                  <Fatia parte={t.pedidos} total={mes.pedidos} estreita />
+                  <span className="w-24 shrink-0 whitespace-nowrap text-right font-extrabold tabular-nums">{formatCents(t.centavos)}</span>
                 </li>
               ))}
             </ul>
@@ -434,6 +497,7 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
 
         <Secao
           id="caixa"
+          className="lg:col-span-2"
           icone={<Wallet className="size-5" aria-hidden="true" />}
           titulo="Fechamento do dia"
           apoio="Onde está o dinheiro de hoje. Este é o único bloco que não segue o mês escolhido."
