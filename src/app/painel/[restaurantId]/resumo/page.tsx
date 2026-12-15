@@ -305,7 +305,7 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
         )}
       </Secao>
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Secao
           id="produtos"
           icone={<Trophy className="size-5" aria-hidden="true" />}
@@ -326,7 +326,7 @@ export default async function ResumoPage({ params, searchParams }: PageProps<"/p
                   <details> faz isso sem JavaScript, já aberto para quem
                   manda imprimir ou procura com Ctrl+F */}
               {mes.produtos.length > NA_PRIMEIRA_DOBRA && (
-                <details className="group">
+                <details className="group mt-auto">
                   <summary className="inline-flex cursor-pointer list-none items-center gap-1 pt-1 text-sm font-bold text-brand hover:underline [&::-webkit-details-marker]:hidden">
                     <span className="group-open:hidden">Ver todos os produtos</span>
                     <span className="hidden group-open:inline">Ver menos</span>
