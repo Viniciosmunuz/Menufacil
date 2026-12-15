@@ -1,6 +1,8 @@
+import { randomBytes } from "node:crypto";
+
 import { db } from "@/lib/db";
 import { getRestaurantAccess } from "@/server/auth/dal";
-import { registerDevice } from "@/server/print/devices";
+import { hashToken, registerDevice } from "@/server/print/devices";
 
 // O token de impressão para quem já entrou pelo painel.
 //
@@ -43,15 +45,43 @@ export async function POST(request: Request) {
     return Response.json({ erro: "A impressão não está liberada para este restaurante." }, { status: 403 });
   }
 
-  // nasce sem appKey, como o aparelho de hoje. Com appKey o servidor
-  // entende "Menu Fácil PC" e manda só o salão -- e o celular existe
-  // justamente para tirar o delivery.
-  const { deviceId, token } = await registerDevice(nome);
-  await db.printDevice.update({
-    where: { id: deviceId },
-    data: { restaurantId: acesso.restaurant.id, pairedAt: new Date(), pairingCode: null },
+  // O mesmo celular volta para o mesmo aparelho.
+  //
+  // Antes isto criava uma linha nova a cada pedido de token -- e o
+  // aplicativo pede de novo toda vez que perde o dele: reinstalação, dados
+  // limpos, sessão caída. A configuração do salão passou a mostrar cinco
+  // botões com o nome do mesmo aparelho. O token troca, o aparelho não: o
+  // anterior morre no momento em que este token nasce, porque o celular só
+  // guarda um.
+  const antigo = await db.printDevice.findFirst({
+    where: { restaurantId: acesso.restaurant.id, appKey: null, name: nome.slice(0, 80) },
+    orderBy: { createdAt: "desc" },
     select: { id: true },
   });
+
+  let deviceId: string;
+  let token: string;
+  if (antigo) {
+    token = randomBytes(32).toString("base64url");
+    deviceId = antigo.id;
+    await db.printDevice.update({
+      where: { id: antigo.id },
+      data: { tokenHash: hashToken(token), pairedAt: new Date(), pairingCode: null, lastSeenAt: new Date() },
+      select: { id: true },
+    });
+  } else {
+    // nasce sem appKey, como o aparelho de hoje. Com appKey o servidor
+    // entende "Menu Fácil PC" e manda só o salão -- e o celular existe
+    // justamente para tirar o delivery.
+    const novo = await registerDevice(nome);
+    deviceId = novo.deviceId;
+    token = novo.token;
+    await db.printDevice.update({
+      where: { id: deviceId },
+      data: { restaurantId: acesso.restaurant.id, pairedAt: new Date(), pairingCode: null },
+      select: { id: true },
+    });
+  }
 
   return Response.json({
     dispositivo_id: deviceId,

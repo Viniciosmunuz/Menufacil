@@ -10,6 +10,7 @@ import { requireSalao } from "@/server/auth/dal";
 import { ImpressoraDaSecao } from "@/components/panel/impressora-da-secao";
 import { ImpressorasDoComputador } from "@/components/panel/impressoras-do-computador";
 import { PermissoesDoGarcom } from "@/components/panel/permissoes-garcom";
+import { estaAcordado } from "@/server/print/devices";
 import { listarGarcons } from "@/server/salao/garcons";
 import { TAXA_MAXIMA } from "@/server/salao/servico";
 
@@ -40,7 +41,7 @@ export default async function ConfiguracaoDoSalaoPage({ params }: PageProps<"/pa
     db.printDevice.findMany({
       where: { restaurantId: restaurant.id, role: "COMANDA" },
       orderBy: { createdAt: "asc" },
-      select: { id: true, name: true, printerName: true },
+      select: { id: true, name: true, printerName: true, lastSeenAt: true },
     }),
     db.menuCategory.findMany({
       where: { restaurantId: restaurant.id, active: true },
@@ -48,6 +49,11 @@ export default async function ConfiguracaoDoSalaoPage({ params }: PageProps<"/pa
       select: { id: true, name: true, printDeviceId: true },
     }),
   ]);
+
+  // Só as que estão ligadas agora, mais a que alguma seção já usa: tirar da
+  // lista a impressora escolhida apagaria a escolha do dono sem avisar.
+  const emUso = new Set(secoes.map((s) => s.printDeviceId).filter((id): id is string => Boolean(id)));
+  const ligadas = impressoras.filter((i) => estaAcordado(i.lastSeenAt) || emUso.has(i.id));
 
   const lugares = (
     <Card className="flex flex-col gap-6">
@@ -140,11 +146,11 @@ export default async function ConfiguracaoDoSalaoPage({ params }: PageProps<"/pa
           liga impressora na casa dele. */}
       {!viaAdmin && <ImpressorasDoComputador restaurantId={restaurant.id} />}
 
-      {impressoras.length < 2 ? (
+      {ligadas.length < 2 ? (
         <p className="rounded-control border border-line bg-surface-2 px-4 py-3 text-sm text-muted">
-          {impressoras.length === 0
-            ? "Nenhuma impressora ligada ainda. Abra o painel no Menu Fácil PC do computador do balcão: ele aparece aqui sozinho."
-            : `Você tem uma impressora (${impressoras[0].printerName ?? impressoras[0].name}). Ligue a segunda para dividir o cardápio entre elas.`}
+          {ligadas.length === 0
+            ? "Nenhuma impressora ligada agora. Abra o painel no Menu Fácil PC do balcão ou no Menu Fácil Celular: eles aparecem aqui sozinhos."
+            : `Você tem uma impressora (${ligadas[0].printerName ?? ligadas[0].name}). Ligue a segunda para dividir o cardápio entre elas.`}
         </p>
       ) : secoes.length === 0 ? (
         <p className="text-sm text-muted">Seu cardápio ainda não tem seções.</p>
@@ -157,7 +163,7 @@ export default async function ConfiguracaoDoSalaoPage({ params }: PageProps<"/pa
               categoriaId={s.id}
               nome={s.name}
               atual={s.printDeviceId}
-              impressoras={impressoras.map((i) => ({ id: i.id, nome: i.printerName ?? i.name }))}
+              impressoras={ligadas.map((i) => ({ id: i.id, nome: i.printerName ?? i.name }))}
             />
           ))}
         </ul>

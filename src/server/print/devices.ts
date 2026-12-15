@@ -140,6 +140,17 @@ export async function algumComputadorAcordado(restaurantId: string) {
   return device !== null;
 }
 
+/**
+ * Este aparelho está mandando notícia agora?
+ *
+ * A configuração do salão mostrava toda linha de PrintDevice que o
+ * restaurante já teve: cada vez que o celular perdia o token ele nascia de
+ * novo, e a lista virou cinco botões com o nome do mesmo aparelho, nenhum
+ * deles ligado. Quem não fala com o servidor não imprime nada, e por isso
+ * não é uma escolha.
+ */
+export const estaAcordado = (lastSeenAt: Date | null) => lastSeenAt !== null && lastSeenAt.getTime() > Date.now() - SUMIU_MS;
+
 /** desligar um computador do restaurante (perdeu, trocou de máquina) */
 export function unpairDevice(id: string, restaurantId: string) {
   return db.printDevice.deleteMany({ where: { id, restaurantId } });

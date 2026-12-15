@@ -66,3 +66,6 @@ next-env.d.ts
 # Distribuicao fica fora do repositorio (ver docs/totem-maquininha.md).
 public/totem/*.exe
 capturas-site/
+
+# a pasta de trabalho do widget do iPhone (ele vive publicado, nao aqui)
+widget-pedidos/
