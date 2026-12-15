@@ -20,7 +20,21 @@ import { useEffect, useState } from "react";
 const INTERVALO_MS = 30_000;
 
 export type PedidoNaFila = { id: string; numero: number; entrouEm: string };
-export type Fila = { n: number; novo: PedidoNaFila | null };
+
+/** quem pediu para falar com uma pessoa e ainda espera */
+export type ChamadoNaFila = { chave: string; contato: string; quem: string; motivo: string; desde: string };
+/** recado do chat que o balcao ainda nao leu */
+export type RecadoNaFila = { chave: string; orderId: string; number: number; cliente: string; texto: string; quantas: number };
+
+/**
+ * Tudo que o painel inteiro confere de tempos em tempos.
+ *
+ * Os dois ultimos campos chegaram depois: ate entao os avisos do canto
+ * vinham do render da tela de Pedidos, e por isso nao existiam no Balcao.
+ * Como ja havia um relogio so para o painel, eles pegaram carona nele em
+ * vez de abrir outro -- banco acordado e o que a Neon cobra.
+ */
+export type Fila = { n: number; novo: PedidoNaFila | null; chamados: ChamadoNaFila[]; recados: RecadoNaFila[] };
 
 type Assinante = (fila: Fila) => void;
 
@@ -70,9 +84,18 @@ function entrar(restaurantId: string, assinante: Assinante) {
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("focus", aoVoltar);
   }
+  const nasceuAgora = sala.ultima === null && sala.assinantes.size === 0;
   sala.assinantes.add(assinante);
   // quem chega depois não espera meio minuto para saber o que já se sabe
   if (sala.ultima) assinante(sala.ultima);
+  // E quem chega primeiro também não. Até 15/12/2026 a primeira pergunta
+  // só saía na primeira volta do relógio: meio minuto em que o painel
+  // recém-aberto não sabia de nada. Pior que não saber era o que isso
+  // fazia com os avisos -- o que chegasse nesse vão entrava junto com a
+  // primeira resposta e era guardado como "já estava aqui", sumindo sem
+  // nunca ter aparecido. É uma pergunta a mais por abertura de painel,
+  // não por troca de aba: a sala vive enquanto a página viver.
+  if (nasceuAgora) void perguntar(restaurantId);
   return () => {
     const atual = salas.get(restaurantId);
     if (!atual) return;

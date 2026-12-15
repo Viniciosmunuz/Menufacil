@@ -2,10 +2,8 @@ import { Bike, ChevronLeft, ChevronRight, ExternalLink, MessagesSquare, ReceiptT
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { AvisosDaIa } from "@/components/panel/avisos-da-ia";
 import { AvisoDeFatura } from "@/components/panel/aviso-de-fatura";
 import { AvisoDoSuporte } from "@/components/panel/aviso-do-suporte";
-import { AvisosDeMensagem } from "@/components/panel/avisos-de-mensagem";
 import { BotaoImprimir } from "@/components/panel/botao-imprimir";
 import { OrderActions } from "@/components/panel/order-actions";
 import { OrderStepActions } from "@/components/panel/order-step-actions";
@@ -31,9 +29,9 @@ import { appUrl } from "@/lib/site";
 import { isOpenNow, minutosAteAbrir } from "@/lib/opening-hours";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
-import { naoLidasPorPedido, recadosEsperando } from "@/server/chat/chat";
+import { naoLidasPorPedido } from "@/server/chat/chat";
 import { falasNaoLidas } from "@/server/suporte/conversa";
-import { chamadosEsperando, conversasAtivas } from "@/server/ia/conversas";
+import { conversasAtivas } from "@/server/ia/conversas";
 import { algumComputadorAcordado, listDevices } from "@/server/print/devices";
 import { contarPagamentosSemPedido } from "@/server/totem/pagos";
 import { chavePublicaDePush } from "@/server/push/avisos";
@@ -98,7 +96,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
   // tela dele, com o mapa das mesas.
   const where = { restaurantId: restaurant.id, origin: { not: "SALAO" as const }, ...(statuses ? { status: { in: [...statuses] } } : {}) };
 
-  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recados, chamados, recadoDoSuporte, conversasDoBalcao, printFacilLigado, ultimos, cobranca, expediente] = await Promise.all([
+  const [orders, total, byStatus, openOrders, printDevices, pagosSemPedido, recadoDoSuporte, conversasDoBalcao, printFacilLigado, ultimos, cobranca, expediente] = await Promise.all([
     db.order.findMany({ where, orderBy: { createdAt: "desc" }, skip: (page - 1) * PAGE_SIZE, take: PAGE_SIZE, select: orderSummarySelect }),
     db.order.count({ where }),
     db.order.groupBy({ by: ["status"], where: { restaurantId: restaurant.id, origin: { not: "SALAO" } }, _count: { _all: true } }),
@@ -134,11 +132,9 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
     restaurant.totemEnabled ? contarPagamentosSemPedido(restaurant.id) : Promise.resolve(0),
     // só no 100% Delivery existe conversa: nos outros o cliente fala pelo
     // WhatsApp, e o recado nunca passa por aqui
-    restaurant.fullDeliveryEnabled ? recadosEsperando(restaurant.id) : Promise.resolve([]),
     // quem pediu para falar com uma pessoa e ainda esta esperando. Vale
     // para qualquer restaurante com a IA ligada -- a conversa dela
     // acontece no WhatsApp, fora do 100% Delivery
-    restaurant.iaEnabled ? chamadosEsperando(restaurant.id) : Promise.resolve([]),
     // O que o MenuFácil escreveu e o dono ainda não leu. Vale para quem
     // manda no restaurante: recado da plataforma é assunto de dono --
     // mensalidade, mudança, defeito --, não de quem está na chapa.
@@ -252,27 +248,17 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
         pairAction={pairPrintDevice}
         unpairAction={unpairPrintDevice}
         comFaixa={conversasDoBalcao.length > 0}
-        /* Os dois avisos ficam montados mesmo com a lista vazia, e isso
-           é o que os faz funcionar.
+        /* O aviso da Lia e o do chat saíram daqui: moram no canto do
+           painel, montado no layout, porque dentro desta tela eles não
+           existiam na aba Balcão -- e é quem está no balcão que atende.
+           As listas também deixaram de ser buscadas neste render; quem
+           as traz agora é a mesma pergunta de 30 segundos que já serve o
+           sino e o selo, em vez de duas consultas por abertura de tela.
 
-           Cada um guarda, ao montar, o que já estava esperando -- para
-           que abrir o painel depois do almoço não despeje no canto os
-           chamados da manhã inteira. Só que eles só eram montados quando
-           já havia algo na lista: o primeiro chamado de uma tela limpa
-           montava o componente e, no mesmo instante, era guardado como
-           "já estava aqui". Nunca aparecia.
-
-           Achado em 26/11/2026, testando o aviso do contato da lista: a
-           padaria escrevia, o chamado nascia no banco, e o painel ficava
-           mudo. Vazios eles não ocupam espaço nenhum: cada um devolve
-           null quando não tem o que mostrar. */
+           O do suporte ficou: resposta de chamado não é coisa de balcão
+           no meio do movimento, e ele não precisa de relógio. */
         recados={
           <>
-            <AvisosDaIa
-              restaurantId={restaurant.id}
-              chamados={chamados.map((c) => ({ ...c, desde: c.quando.toISOString() }))}
-            />
-            <AvisosDeMensagem mensagens={recados} base={base} />
             <AvisoDoSuporte
               recado={recadoDoSuporte && { chave: recadoDoSuporte.chave, texto: recadoDoSuporte.texto, quantas: recadoDoSuporte.quantas }}
               href={`/painel/${restaurant.id}/suporte`}

@@ -1,7 +1,8 @@
 "use client";
 
 import { Bell, BellOff, Check, ChevronDown, Download, Printer, ReceiptText, Smartphone, Volume2 } from "lucide-react";
-import { useActionState, useEffect, useRef, useState, type ReactNode } from "react";
+import { useActionState, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { Button, buttonClasses } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -21,6 +22,7 @@ import {
 } from "@/lib/aviso-local";
 import { cn } from "@/lib/cn";
 
+import { CANTO_DOS_AVISOS } from "./canto-dos-avisos";
 import { CloudPrinterIcon } from "./cloud-printer-icon";
 import { DesktopPrinterSettings, carregarDoApp, useDesktopApp } from "./desktop-printer";
 import { StepButton, type StatusNotice } from "./step-button";
@@ -87,6 +89,43 @@ export type PrintDevice = {
   lastSeenAt: string | null;
 };
 export type PairState = { error?: string; ok?: boolean };
+
+/** o canto não troca de elemento enquanto a página vive: nada a assinar */
+const semAssinatura = () => () => {};
+const cantoAgora = () => document.getElementById(CANTO_DOS_AVISOS);
+const semCanto = () => null;
+
+/**
+ * Põe as vias de pedido novo no canto de avisos do painel.
+ *
+ * O canto é do layout desde que os avisos da Lia e do chat precisaram
+ * aparecer também na aba Balcão. As vias continuam nascendo aqui, porque
+ * é esta tela que sabe a impressora escolhida -- só vão morar lá, na
+ * mesma coluna dos outros avisos, para não haver duas pilhas no mesmo
+ * canto brigando pelo mesmo pedaço de tela.
+ *
+ * Sem o canto montado -- o admin olhando o painel de outra casa, que não
+ * recebe os avisos dela -- a caixa volta a ser desta tela, como era.
+ */
+function NoCanto({ children }: { children: ReactNode }) {
+  // Lido como coisa de fora, que é o que a página é: no servidor não há
+  // documento, então ali o canto é sempre nulo e sai a caixa de reserva;
+  // no navegador sai o elemento, sempre o mesmo, e o portal se forma no
+  // primeiro quadro em que o layout já está montado. Guardar isso num
+  // estado pedia um efeito que chama setState, que é render em cascata.
+  const alvo = useSyncExternalStore(semAssinatura, cantoAgora, semCanto);
+
+  if (alvo) return createPortal(children, alvo);
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed inset-x-4 bottom-24 z-50 flex flex-col gap-2 pb-[env(safe-area-inset-bottom)] sm:inset-x-auto sm:right-6 sm:w-96 lg:bottom-6"
+    >
+      {children}
+    </div>
+  );
+}
 
 export function PrintSettings({
   base,
@@ -348,23 +387,30 @@ export function PrintSettings({
 
   const shortcut = `"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --kiosk-printing --app=${panelUrl}`;
 
+  // A faixa das conversas ocupa o pé da tela, e o canto sobe para não
+  // cair em cima dela -- ela tem z menor, então sem isto o aviso cobriria
+  // a faixa inteira no celular, justamente no movimento, que é quando as
+  // duas coisas aparecem juntas.
+  //
+  // Quem sabe da faixa é esta tela; o canto agora é do layout. O recado
+  // vai por variável de CSS, que é o caminho mais curto entre duas peças
+  // que não se conhecem.
+  useEffect(() => {
+    if (!comFaixa) return;
+    const raiz = document.documentElement;
+    raiz.style.setProperty("--mf-canto", "11.5rem");
+    raiz.style.setProperty("--mf-canto-lg", "8.5rem");
+    return () => {
+      raiz.style.removeProperty("--mf-canto");
+      raiz.style.removeProperty("--mf-canto-lg");
+    };
+  }, [comFaixa]);
+
   return (
     <>
       {/* avisos sobrepostos, no canto: não empurram a tela para baixo */}
       {(pending.length > 0 || recados) && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={cn(
-            "fixed inset-x-4 z-50 flex flex-col gap-2 pb-[env(safe-area-inset-bottom)] sm:inset-x-auto sm:right-6 sm:w-96",
-            // Com a faixa das conversas no fim da tela, o aviso sobe para
-            // não cair em cima dela. Ele tem z maior, então sem isto o
-            // aviso cobriria a faixa inteira no celular -- e a faixa é o
-            // que mostra quem está esperando, justamente quando há
-            // movimento, que é quando o aviso aparece.
-            comFaixa ? "bottom-[11.5rem] lg:bottom-[8.5rem]" : "bottom-24 lg:bottom-6",
-          )}
-        >
+        <NoCanto>
           {/* o recado fica em cima do pedido: pedido novo é dinheiro parado
               esperando um toque, recado é recado */}
           {recados}
@@ -440,7 +486,7 @@ export function PrintSettings({
               e mais {pending.length - 3} {pending.length - 3 === 1 ? "pedido esperando" : "pedidos esperando"}
             </p>
           )}
-        </div>
+        </NoCanto>
       )}
 
       <div className="rounded-card border border-line bg-surface">

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EntregaPausada, SeloDePedidos } from "@/components/panel/barra-de-baixo";
+import { CantoDosAvisos } from "@/components/panel/canto-dos-avisos";
 import { ImpressaoDoSalao } from "@/components/panel/impressao-do-salao";
 import { LembraATela } from "@/components/panel/lembra-a-tela";
 import { PanelShell } from "@/components/panel/panel-shell";
@@ -166,6 +167,13 @@ export default async function RestaurantPanelLayout({
       {!viaAdmin && horario && (
         <SinoDoPainel restaurantId={restaurant.id} base={base} aberto={isOpenNow(horario.openMode, horario.openingHours)} />
       )}
+      {/* O canto onde os avisos sobem -- a Lia chamando alguém, o recado
+          do chat e as vias de pedido novo que a tela de Pedidos encaixa
+          aqui. Fica no layout porque até aqui ele morava dentro da tela
+          de Pedidos, e quem passava a noite na aba Balcão não via nada:
+          o mesmo defeito que o sino tinha, pela mesma causa. Fora para o
+          admin pelo mesmo motivo dos outros dois. */}
+      {!viaAdmin && <CantoDosAvisos restaurantId={restaurant.id} base={base} />}
       {children}
     </PanelShell>
   );
