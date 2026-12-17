@@ -1,6 +1,8 @@
 import "server-only";
 
 import { PrismaPg } from "@prisma/adapter-pg";
+import { attachDatabasePool } from "@vercel/functions";
+import { Pool } from "pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
 
@@ -142,14 +144,38 @@ export function canoDoBanco(url: string | undefined) {
   }
 }
 
-function createClient() {
-  const adapter = new PrismaPg({
+/**
+ * Fecha os canos parados antes de a Vercel congelar a função.
+ *
+ * Com o Fluid Compute a mesma cópia da função atende vários acessos e
+ * depois é congelada. Os canos que ficaram abertos no congelamento são os
+ * que voltam mortos -- e, se a cópia congela no meio de uma abertura de
+ * cano, o relógio de 10 segundos estoura quando ela acorda ("Connection
+ * terminated due to connection timeout", "timeout exceeded when trying to
+ * connect"). Foram esses dois erros que sobraram depois de 14/12, sempre
+ * à noite, na atualização do cardápio público.
+ *
+ * O `attachDatabasePool` é o jeito que a própria Vercel indica para isso:
+ * ela avisa o pool antes de congelar, e o pool solta os canos parados.
+ * Fora da Vercel (máquina local, `prisma dev`) a chamada não faz nada.
+ */
+function criarPool() {
+  const pool = new Pool({
     ...canoDoBanco(process.env.DATABASE_URL),
     max: CANOS,
     connectionTimeoutMillis: ESPERA_PARA_ABRIR_MS,
     idleTimeoutMillis: CANO_PARADO_MS,
     maxLifetimeSeconds: VALIDADE_DO_CANO_S,
   });
+  // cano que cai parado no pool não pode derrubar o processo inteiro:
+  // o pool descarta e abre outro no próximo acesso
+  pool.on("error", (erro) => console.warn("[db] cano parado caiu:", erro.message));
+  attachDatabasePool(pool);
+  return pool;
+}
+
+function createClient() {
+  const adapter = new PrismaPg(criarPool());
   return new PrismaClient({ adapter }).$extends({
     query: {
       async $allOperations({ operation, args, query }) {
