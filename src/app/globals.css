@@ -247,9 +247,8 @@ details.drawer[open]::details-content {
   background-image: radial-gradient(90% 100% at 50% 0%, #ff8a3d, transparent 62%);
 }
 
-/* A página de venda tem fontes próprias desde 17/12/2026: Inter no texto e
-   Plus Jakarta Sans nos títulos, carregadas em src/app/(home)/layout.tsx.
-   O sistema inteiro continua na Nunito. */
+/* A página de venda tem fonte própria desde 17/12/2026: a Inter, carregada
+   em src/app/(home)/layout.tsx. O sistema inteiro continua na Nunito. */
 .venda {
   font-family: var(--font-corpo), var(--font-sans);
 }
@@ -257,8 +256,8 @@ details.drawer[open]::details-content {
 .venda h1,
 .venda h2,
 .venda h3 {
-  font-family: var(--font-titulo), var(--font-corpo), var(--font-sans);
-  letter-spacing: -0.03em;
+  font-family: var(--font-corpo), var(--font-sans);
+  letter-spacing: -0.035em;
 }
 
 /* o fundo escuro da página de venda: o topo, a chamada final e o rodapé */

@@ -1,5 +1,5 @@
 import { Mail, MessageCircle } from "lucide-react";
-import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Inter } from "next/font/google";
 import Link from "next/link";
 
 import { LogoIcon } from "@/components/brand/logo";
@@ -29,14 +29,9 @@ import { WHATSAPP_MENUFACIL } from "@/lib/contato";
 // Até 17/12/2026 o texto corrido era a Nunito, a mesma do sistema, e os
 // títulos a Bricolage Grotesque. Ele pediu uma fonte "mais profissional":
 // a Nunito, arredondada, dava cara de amador numa página que vende. Agora
-// o texto é a Inter e os títulos a Plus Jakarta Sans, o par de quase todo
-// site de software. O painel e o cardápio continuam na Nunito.
-const titulos = Plus_Jakarta_Sans({
-  variable: "--font-titulo",
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-});
-const corpo = Inter({
+// a página inteira é a Inter, a de quase todo site de software, com os
+// títulos mais fechados. O painel e o cardápio continuam na Nunito.
+const inter = Inter({
   variable: "--font-corpo",
   subsets: ["latin"],
 });
@@ -56,7 +51,7 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
   const ano = new Date().getFullYear();
 
   return (
-    <div className={`venda ${titulos.variable} ${corpo.variable} flex min-h-dvh flex-col`}>
+    <div className={`venda ${inter.variable} flex min-h-dvh flex-col`}>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/92 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-4 sm:px-6 lg:h-14">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">

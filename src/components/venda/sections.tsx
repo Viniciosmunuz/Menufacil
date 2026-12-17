@@ -125,7 +125,7 @@ function ListaDeCheck({ itens, className }: { itens: string[]; className?: strin
 function LiaComTablet() {
   return (
     <div className="relative mx-auto w-full max-w-[34rem] pt-[6%] lg:max-w-none" aria-hidden="true">
-      <div className="ml-auto w-[76%] pb-[10%]">
+      <div className="ml-auto w-[74%] pb-[16%]">
         <TabletDoSalao />
       </div>
       <Image
@@ -134,8 +134,8 @@ function LiaComTablet() {
         width={533}
         height={1071}
         priority
-        sizes="(min-width: 1024px) 12rem, 32vw"
-        className="absolute bottom-0 left-0 z-10 h-auto w-[32%] drop-shadow-[0_20px_20px_rgb(29_32_38/0.22)]"
+        sizes="(min-width: 1024px) 14rem, 38vw"
+        className="absolute bottom-0 -left-[1%] z-10 h-auto w-[37%] drop-shadow-[0_20px_20px_rgb(29_32_38/0.22)]"
       />
     </div>
   );
