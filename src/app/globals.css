@@ -247,13 +247,18 @@ details.drawer[open]::details-content {
   background-image: radial-gradient(90% 100% at 50% 0%, #ff8a3d, transparent 62%);
 }
 
-/* Os títulos da página de venda usam a Bricolage Grotesque, a mesma das
-   peças de divulgação. Só eles: o texto corrido e o sistema inteiro
-   continuam na Nunito. A fonte é carregada em src/app/(home)/layout.tsx. */
+/* A página de venda tem fontes próprias desde 17/12/2026: Inter no texto e
+   Plus Jakarta Sans nos títulos, carregadas em src/app/(home)/layout.tsx.
+   O sistema inteiro continua na Nunito. */
+.venda {
+  font-family: var(--font-corpo), var(--font-sans);
+}
+
 .venda h1,
-.venda h2 {
-  font-family: var(--font-titulo), var(--font-sans);
-  letter-spacing: -0.035em;
+.venda h2,
+.venda h3 {
+  font-family: var(--font-titulo), var(--font-corpo), var(--font-sans);
+  letter-spacing: -0.03em;
 }
 
 /* o fundo escuro da página de venda: o topo, a chamada final e o rodapé */

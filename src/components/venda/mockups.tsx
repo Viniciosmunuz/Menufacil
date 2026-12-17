@@ -210,6 +210,102 @@ export function Notebook({
 }
 
 /**
+ * Tablet deitado, com o painel do salão aberto.
+ *
+ * Pedido dele em 17/12/2026: a Lia em pé de novo, agora com um tablet ao
+ * lado mostrando o salão com várias mesas abertas. A tela é desenhada aqui
+ * no mesmo jeito do mapa do salão de verdade (src/components/panel/
+ * mesa-card.tsx): a faixa grossa à esquerda diz o estado, a etiqueta
+ * confirma. Mesas, valores e tempos são de enfeite, do restaurante de
+ * demonstração. Tudo mede em cqw, para encolher junto com o aparelho.
+ */
+type MesaDeEnfeite = { n: number; estado: "livre" | "aberta" | "atendimento" | "paga"; valor?: string; tempo?: string };
+
+const MESAS_DE_ENFEITE: MesaDeEnfeite[] = [
+  { n: 1, estado: "aberta", valor: "R$ 86,50", tempo: "40 min" },
+  { n: 2, estado: "atendimento", valor: "R$ 132,00", tempo: "1 h" },
+  { n: 3, estado: "livre" },
+  { n: 4, estado: "aberta", valor: "R$ 54,90", tempo: "25 min" },
+  { n: 5, estado: "paga", valor: "R$ 210,40", tempo: "1 h" },
+  { n: 6, estado: "aberta", valor: "R$ 97,00", tempo: "35 min" },
+  { n: 7, estado: "livre" },
+  { n: 8, estado: "aberta", valor: "R$ 48,00", tempo: "15 min" },
+  { n: 9, estado: "atendimento", valor: "R$ 76,80", tempo: "20 min" },
+  { n: 10, estado: "aberta", valor: "R$ 163,20", tempo: "50 min" },
+  { n: 11, estado: "livre" },
+  { n: 12, estado: "aberta", valor: "R$ 39,90", tempo: "10 min" },
+];
+
+const ESTILO_DA_MESA: Record<MesaDeEnfeite["estado"], { cartao: string; etiqueta: string; palavra: string }> = {
+  livre: { cartao: "border-line-strong border-l-faint bg-surface-2", etiqueta: "border-line-strong text-muted", palavra: "Livre" },
+  aberta: { cartao: "border-success-line border-l-success bg-success-soft", etiqueta: "border-success-line text-success-ink", palavra: "Aberta" },
+  atendimento: { cartao: "border-brand-line border-l-brand bg-brand-tint", etiqueta: "border-brand-line text-brand-deep", palavra: "Garçom" },
+  paga: { cartao: "border-info-line border-l-info bg-info-soft", etiqueta: "border-info-line text-info-ink", palavra: "Paga" },
+};
+
+function TelaDoSalao() {
+  return (
+    <div className="flex h-full flex-col bg-white p-[3cqw] text-ink">
+      <div className="flex items-center justify-between">
+        <p className="text-[3.6cqw] font-extrabold">Salão</p>
+        <div className="flex items-center gap-[1cqw] text-[1.7cqw] font-bold text-ink/70">
+          <span className="rounded-[0.8cqw] bg-surface-2 px-[1.6cqw] py-[0.7cqw]">Caixa aberto</span>
+          <span className="rounded-[0.8cqw] bg-brand px-[1.6cqw] py-[0.7cqw] text-white">9 mesas abertas</span>
+        </div>
+      </div>
+      <div className="mt-[2cqw] flex gap-[1cqw] text-[1.7cqw] font-bold">
+        <span className="border-b-[0.4cqw] border-brand pb-[0.6cqw] text-brand">Mesas</span>
+        <span className="pb-[0.6cqw] text-muted">Balcão</span>
+        <span className="pb-[0.6cqw] text-muted">Caixa</span>
+      </div>
+      <div className="mt-[2cqw] grid flex-1 grid-cols-4 gap-[1.4cqw]">
+        {MESAS_DE_ENFEITE.map((m) => {
+          const e = ESTILO_DA_MESA[m.estado];
+          return (
+            <div
+              key={m.n}
+              className={cn("flex flex-col rounded-[1cqw] border-[0.25cqw] border-l-[0.9cqw] p-[1.2cqw]", e.cartao)}
+            >
+              <span className={cn("w-fit rounded-full border-[0.2cqw] bg-white px-[1cqw] py-[0.2cqw] text-[1.35cqw] font-bold", e.etiqueta)}>
+                {e.palavra}
+              </span>
+              <span className="mt-[0.8cqw] text-[2.1cqw] leading-none font-extrabold">Mesa {m.n}</span>
+              {m.valor && (
+                <span className="mt-auto flex items-center justify-between pt-[0.6cqw] text-[1.45cqw] tabular-nums">
+                  <span className="font-bold">{m.valor}</span>
+                  <span className="text-ink/60">{m.tempo}</span>
+                </span>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function TabletDoSalao({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn(
+        "relative rounded-[4.2%/5.6%] bg-gradient-to-br from-[#2a2d34] via-[#121418] to-[#2a2d34] p-[2.4%] shadow-[0_34px_60px_-28px_rgb(29_32_38/0.55)] ring-1 ring-black/40",
+        className,
+      )}
+    >
+      {/* a câmera, na moldura de cima */}
+      <span aria-hidden="true" className="absolute top-[1.1%] left-1/2 size-[0.9%] -translate-x-1/2 rounded-full bg-[#3a3e46]" />
+      <div className="@container relative aspect-[4/3] overflow-hidden rounded-[2%/2.7%]">
+        <TelaDoSalao />
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[linear-gradient(115deg,rgb(255_255_255/0.14)_0%,rgb(255_255_255/0.03)_24%,transparent_40%)]"
+        />
+      </div>
+    </div>
+  );
+}
+
+/**
  * Totem de balcão: a mesma tela do cliente, de pé, num pedestal.
  */
 export function TotemAparelho({ className }: { className?: string }) {

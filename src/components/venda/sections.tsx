@@ -1,4 +1,4 @@
-import { ArrowRight, Check, ChevronDown, CirclePlay, Mic } from "lucide-react";
+import { ArrowRight, Bot, Check, ChevronDown, CirclePlay, Mic } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ import {
   TOPO,
   type Plano,
 } from "./conteudo";
-import { Celular } from "./mockups";
+import { Celular, TabletDoSalao } from "./mockups";
 import { Solucoes as AbasDeSolucoes } from "./solucoes";
 
 // A página do MenuFácil: é a home e é a página de venda, porque são a mesma
@@ -112,35 +112,61 @@ function ListaDeCheck({ itens, className }: { itens: string[]; className?: strin
   );
 }
 
-// ─── 1. topo, com o vídeo ─────────────────────────────────────────────
+// ─── 1. topo e vídeo ──────────────────────────────────────────────────
 
 /**
- * O topo: título, uma frase, um botão -- e o vídeo, grande, logo embaixo.
+ * A Lia em pé ao lado do tablet com o salão aberto.
  *
- * O vídeo não começa sozinho: ele tem narração, e vídeo que fala sem
- * ninguém pedir faz a pessoa fechar a aba. Fica parado na capa, com o
- * controle do navegador. `preload="none"` para não baixar 8,4 MB de quem
- * nunca vai apertar o play; a capa é a abertura do próprio vídeo.
+ * Voltou em 17/12/2026, a pedido dele: é a única arte dela que fica na
+ * página, e o tablet agora mostra o Modo Salão com várias mesas abertas
+ * (desenhado em mockups.tsx). A mão dela aponta para a tela. É enfeite
+ * para quem lê com leitor de tela: o texto ao lado já diz o que há.
+ */
+function LiaComTablet() {
+  return (
+    <div className="relative mx-auto w-full max-w-[34rem] pt-[6%] lg:max-w-none" aria-hidden="true">
+      <div className="ml-auto w-[76%] pb-[10%]">
+        <TabletDoSalao />
+      </div>
+      <Image
+        src="/venda/lia-recorte.webp"
+        alt=""
+        width={533}
+        height={1071}
+        priority
+        sizes="(min-width: 1024px) 12rem, 32vw"
+        className="absolute bottom-0 left-0 z-10 h-auto w-[32%] drop-shadow-[0_20px_20px_rgb(29_32_38/0.22)]"
+      />
+    </div>
+  );
+}
+
+/**
+ * O topo: título, uma frase, o botão, e a Lia com o tablet ao lado. No
+ * celular a arte desce para baixo do botão.
  *
- * O cardápio de demonstração virou um link discreto ao lado do botão: é
- * um caminho a mais, e dois botões do mesmo tamanho dividiam a atenção.
+ * O cardápio de demonstração é um link discreto ao lado do botão: é um
+ * caminho a mais, e dois botões do mesmo tamanho dividiam a atenção.
  */
 export function Topo() {
   return (
     <section id={SECOES.topo} className="palco-claro scroll-mt-20">
-      <Miolo className="pt-12 pb-16 sm:pt-16 sm:pb-24">
-        <div className="mx-auto max-w-4xl text-center">
-          <p className="text-[0.82rem] font-bold tracking-wide text-muted">{TOPO.etiqueta}</p>
+      <Miolo className="grid items-center gap-12 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pt-20 lg:pb-24">
+        <div className="min-w-0 text-center lg:text-left">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/70 px-3.5 py-1.5 text-[0.8rem] font-semibold text-muted">
+            <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
+            {TOPO.etiqueta}
+          </p>
 
-          <h1 className="mt-5 text-[2.5rem] leading-[1.04] font-extrabold tracking-tight text-balance sm:text-[3.4rem] lg:text-[4rem]">
+          <h1 className="mt-6 text-[2.4rem] leading-[1.06] font-extrabold tracking-tight text-balance sm:text-[3.2rem] lg:text-[3.5rem]">
             {TOPO.titulo} <span className="block text-brand">{TOPO.tituloDestaque}</span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-xl text-[1.05rem] leading-relaxed text-pretty text-muted sm:text-lg">
+          <p className="mx-auto mt-6 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-muted sm:text-lg lg:mx-0">
             {TOPO.texto}
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-6">
+          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-6 lg:justify-start">
             <BotaoDoForm className="w-full sm:w-auto">
               {TOPO.botao}
               <ArrowRight className="size-5" aria-hidden="true" />
@@ -149,23 +175,49 @@ export function Topo() {
               href={DEMO_URL}
               target="_blank"
               rel="noopener"
-              className="text-[0.95rem] font-bold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-brand"
+              className="text-[0.95rem] font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-brand"
             >
               {TOPO.secundario}
             </Link>
           </div>
         </div>
 
-        <figure id={SECOES.filme} className="surge mx-auto mt-14 max-w-5xl scroll-mt-24 sm:mt-16">
-          <div className="overflow-hidden rounded-[1.5rem] border border-line bg-[#0a0706] shadow-[0_50px_100px_-50px_rgb(29_32_38/0.7)] ring-4 ring-brand/8 sm:ring-8">
+        <LiaComTablet />
+      </Miolo>
+    </section>
+  );
+}
+
+/**
+ * O vídeo, numa faixa escura só dele, logo abaixo do topo: é a melhor
+ * prova de que o sistema funciona, e o escuro faz dele o ponto forte da
+ * página sem precisar de enfeite.
+ *
+ * O vídeo não começa sozinho: ele tem narração, e vídeo que fala sem
+ * ninguém pedir faz a pessoa fechar a aba. `preload="none"` para não
+ * baixar 8,4 MB de quem nunca vai apertar o play; a capa é a abertura do
+ * próprio vídeo.
+ */
+export function Filme() {
+  return (
+    <section id={SECOES.filme} className="palco-noite scroll-mt-20 py-20 text-white sm:py-24">
+      <Miolo>
+        <div className="surge mx-auto mb-10 max-w-2xl text-center sm:mb-12">
+          <h2 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
+            Veja o sistema <span className="text-brand">funcionando</span>
+          </h2>
+          <p className="mt-4 text-[1.05rem] text-white/75 sm:text-lg">Do pedido no celular à comanda impressa, em 54 segundos.</p>
+        </div>
+        <figure className="surge mx-auto max-w-5xl">
+          <div className="overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#0a0706] shadow-[0_50px_100px_-40px_rgb(0_0_0/0.9)]">
             <video className="block aspect-video w-full" controls playsInline preload="none" poster="/venda/demo-balcao-poster.jpg">
               <source src="/venda/demo-balcao.mp4" type="video/mp4" />
               O seu navegador não abre vídeo. Fale com a gente no WhatsApp que mostramos o sistema por chamada.
             </video>
           </div>
-          <figcaption className="mt-4 flex items-center justify-center gap-2 text-sm font-bold text-muted">
+          <figcaption className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-white/70">
             <CirclePlay className="size-4 text-brand" aria-hidden="true" />
-            Aperte o play: o sistema funcionando em 54 segundos.
+            Aperte o play para assistir com som.
           </figcaption>
         </figure>
       </Miolo>
@@ -237,13 +289,11 @@ function ConversaDaLia() {
   return (
     <div className="flex aspect-[9/17.4] flex-col bg-[#efeae2] text-[#111b21]">
       <div className="flex items-center gap-[3cqw] border-b border-[#e3ded6] bg-[#f7f5f3] px-[4.5cqw] py-[3cqw]">
-        <Image
-          src={LIA.foto}
-          alt=""
-          width={96}
-          height={96}
-          className="size-[11.5cqw] rounded-full border border-brand/50 object-cover"
-        />
+        {/* sem a foto dela aqui: a única arte da Lia que fica na página é a
+            de corpo inteiro, no topo (pedido dele em 17/12/2026) */}
+        <span className="grid size-[11.5cqw] shrink-0 place-items-center rounded-full bg-brand text-[5cqw] font-extrabold text-white">
+          L
+        </span>
         <span className="leading-tight">
           <span className="block text-[4.6cqw] font-extrabold">{LIA.nome}</span>
           <span className="block text-[3.3cqw] font-bold text-success">online</span>
@@ -338,26 +388,17 @@ const ONDA = [34, 70, 46, 92, 58, 78, 38, 100, 64, 44, 86, 54, 76, 34, 90, 60, 4
 /**
  * A Lia, numa seção só dela: o que ela faz em quatro linhas, e a conversa
  * acontecendo dentro do celular -- quem vende pelo WhatsApp reconhece a
- * cena. A arte dela de corpo inteiro e o balão de fala saíram em
- * 17/12/2026: com o celular ao lado, eram três figuras disputando o olho.
+ * cena. A foto do rosto dela saiu em 17/12/2026, a pedido dele: a arte de
+ * corpo inteiro, no topo, é a única que fica.
  */
 export function Lia() {
   return (
     <Secao id={SECOES.lia} tom="creme">
       <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
         <div className="surge min-w-0 text-center lg:text-left">
-          <p className="flex items-center justify-center gap-3 lg:justify-start">
-            <Image
-              src={LIA.foto}
-              alt=""
-              width={96}
-              height={96}
-              className="size-12 rounded-full border-2 border-brand object-cover"
-            />
-            <span className="text-left leading-tight">
-              <span className="block text-lg font-extrabold">{LIA.nome}</span>
-              <span className="block text-sm font-bold text-muted">{LIA.papel}</span>
-            </span>
+          <p className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand-soft px-3.5 py-1.5 text-[0.8rem] font-semibold text-brand-deep">
+            <Bot className="size-4 text-brand" aria-hidden="true" />
+            {LIA.nome}, {LIA.papel}
           </p>
 
           <h2 className="mt-6 text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
@@ -426,48 +467,73 @@ function BotaoComercial({
   );
 }
 
+/** "R$ 149,90" vira "R$", "149" e ",90", para o preço ler como etiqueta */
+function partesDoPreco(preco: string) {
+  const m = preco.match(/^(\D*)\s*(\d[\d.]*)(,\d+)?$/);
+  if (!m) return { moeda: "", inteiro: preco, centavos: "" };
+  return { moeda: m[1].trim(), inteiro: m[2], centavos: m[3] ?? "" };
+}
+
 /**
- * Um cartão de plano. Os dois têm o mesmo desenho, o mesmo tamanho e o
- * mesmo botão: ícone, nome, uma linha, preço, a lista inteira à vista e o
- * botão no pé. A foto da Lia saiu do cartão do plano IA em 17/12/2026, a
- * pedido dele -- ela já tem a seção dela logo acima.
+ * Um cartão de plano.
  *
- * O cartão do Delivery ganha a borda laranja: é a porta de entrada, e o
- * olho precisa de um ponto de partida entre dois cartões iguais.
+ * Refeito em 17/12/2026, quando ele pediu os cartões mais profissionais:
+ * saiu o quadradinho com o ícone, o preço ganhou o desenho de etiqueta
+ * (moeda e centavos menores), os itens ganharam o sinal numa bolinha e o
+ * plano IA virou o cartão escuro, para os dois se distinguirem de longe.
+ * O preço e os itens são os mesmos de conteudo.ts.
  */
 function CartaoDoPlano({ plano }: { plano: Plano }) {
-  const Icone = plano.icone;
+  const escuro = !plano.destaque;
+  const preco = partesDoPreco(plano.preco);
   return (
     <div
       className={cn(
-        "surge flex h-full flex-col rounded-[1.5rem] border bg-bg p-7 shadow-[0_24px_50px_-40px_rgb(29_32_38/0.5)] sm:p-8",
-        plano.destaque ? "border-brand/60 ring-4 ring-brand/8" : "border-line",
+        "surge flex h-full flex-col rounded-[1.25rem] border p-7 sm:p-9",
+        escuro
+          ? "border-ink bg-ink text-white shadow-[0_40px_80px_-40px_rgb(29_32_38/0.8)]"
+          : "border-line bg-bg shadow-[0_30px_60px_-45px_rgb(29_32_38/0.45)]",
       )}
     >
-      <div className="flex items-center gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[0.85rem] bg-brand-soft text-brand">
-          <Icone className="size-5" aria-hidden="true" />
-        </span>
-        <h3 className="text-lg leading-tight font-extrabold">{plano.nome}</h3>
-      </div>
-      <p className="mt-3 text-[0.95rem] leading-snug text-muted sm:min-h-[2.6em]">{plano.resumo}</p>
-
-      <p className="mt-6 flex items-end gap-1.5">
-        <span className="text-[2.6rem] leading-none font-extrabold tracking-tight">{plano.preco}</span>
-        <span className="pb-1.5 text-sm font-bold text-muted">{plano.periodo}</span>
+      <h3 className="text-[1.25rem] leading-tight font-bold">{plano.nome}</h3>
+      <p className={cn("mt-2 text-[0.95rem] leading-snug sm:min-h-[2.6em]", escuro ? "text-white/70" : "text-muted")}>
+        {plano.resumo}
       </p>
 
-      <div className="mt-6 flex-1 border-t border-line pt-6">
-        <p className="text-sm font-extrabold text-muted">{plano.tituloDosItens}</p>
-        <ListaDeCheck itens={plano.itens} className="mt-4" />
-      </div>
+      <p className="mt-7 flex items-start gap-1">
+        <span className={cn("pt-2 text-lg font-bold", escuro ? "text-white/80" : "text-ink/70")}>{preco.moeda}</span>
+        <span className="text-[3.4rem] leading-none font-extrabold tracking-tight">{preco.inteiro}</span>
+        <span className="flex flex-col pt-1.5 leading-none">
+          <span className="text-xl font-extrabold">{preco.centavos}</span>
+          <span className={cn("mt-1.5 text-sm font-semibold", escuro ? "text-white/60" : "text-muted")}>{plano.periodo}</span>
+        </span>
+      </p>
 
-      {/* o botão desce para o pé do cartão: com listas de tamanhos
-          diferentes, os dois terminam na mesma linha */}
-      <BotaoComercial mensagem={plano.mensagem} className="mt-8 w-full">
+      <BotaoComercial mensagem={plano.mensagem} className="mt-7 w-full">
         {plano.botao}
         <ArrowRight className="size-4" aria-hidden="true" />
       </BotaoComercial>
+
+      <div className={cn("mt-8 flex-1 border-t pt-7", escuro ? "border-white/12" : "border-line")}>
+        <p className={cn("text-[0.78rem] font-bold tracking-[0.08em] uppercase", escuro ? "text-white/55" : "text-faint")}>
+          {plano.tituloDosItens}
+        </p>
+        <ul className="mt-5 flex flex-col gap-3.5">
+          {plano.itens.map((item) => (
+            <li key={item} className="flex items-start gap-3 text-[0.96rem] leading-snug">
+              <span
+                className={cn(
+                  "mt-px grid size-5 shrink-0 place-items-center rounded-full",
+                  escuro ? "bg-brand text-white" : "bg-brand-soft text-brand",
+                )}
+              >
+                <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
+              </span>
+              <span className={escuro ? "text-white/90" : undefined}>{item}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -554,16 +620,26 @@ export function Duvidas() {
 export function ChamadaFinal() {
   return (
     <section id={SECOES.comece} className="scroll-mt-20 px-3 py-6 sm:px-6 sm:py-10">
-      <div className="palco-laranja mx-auto max-w-6xl overflow-hidden rounded-[2rem] text-white sm:rounded-[2.4rem]">
+      <div className="palco-laranja mx-auto max-w-6xl overflow-hidden rounded-[1.75rem] text-white sm:rounded-[2rem]">
         <div className="grid items-center gap-10 px-5 py-12 sm:px-10 sm:py-16 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14 lg:px-14">
           <div className="surge min-w-0 text-center lg:text-left">
-            <LogoIcon className="mx-auto h-12 brightness-0 invert lg:mx-0" />
-            <h2 className="mt-6 text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
-              {FINAL.titulo} <span className="text-brand-ink">{FINAL.tituloDestaque}</span>?
+            <h2 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
+              {FINAL.titulo} {FINAL.tituloDestaque}?
             </h2>
             <p className="mx-auto mt-5 max-w-xl text-[1.05rem] leading-relaxed text-pretty text-white/90 sm:text-lg lg:mx-0">
               {FINAL.texto}
             </p>
+            {/* o que já é verdade em todos os planos (ver FINAL em conteudo.ts) */}
+            <ul className="mx-auto mt-7 flex w-fit flex-col gap-3 text-left text-[0.98rem] font-semibold lg:mx-0">
+              {FINAL.garantias.map((g) => (
+                <li key={g} className="flex items-center gap-2.5">
+                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-white/20">
+                    <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
+                  </span>
+                  {g}
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="surge min-w-0">

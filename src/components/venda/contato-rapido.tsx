@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CircleCheck, Lock, MessageCircle, ShieldCheck } from "lucide-react";
+import { ArrowRight, CircleCheck, Lock, MessageCircle, Phone, ShieldCheck } from "lucide-react";
 import { useActionState } from "react";
 import { useFormStatus } from "react-dom";
 
@@ -37,17 +37,16 @@ function Enviar({ children, className }: { children: React.ReactNode; className:
 }
 
 const CAMPO =
-  "w-full min-w-0 rounded-full border px-5 text-base outline-none transition-colors placeholder:text-faint focus:border-brand";
+  "w-full min-w-0 rounded-xl border px-5 text-base outline-none transition-colors placeholder:text-faint focus:border-brand";
 
 export function CadastroRapido() {
   const [state, action] = useActionState<LeadRapidoState, FormData>(createLeadRapido, {});
 
   return (
-    <div id={SECOES.cadastro} className="relative scroll-mt-24 rounded-[1.75rem] bg-bg p-6 text-ink shadow-[0_30px_70px_-30px_rgb(0_0_0/0.55)] sm:p-8">
-      <span className="absolute -top-3.5 left-6 flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-[0.68rem] font-extrabold tracking-wide text-brand-ink uppercase sm:left-8">
-        <ShieldCheck className="size-3.5" aria-hidden="true" />
-        Leva 1 minuto
-      </span>
+    // Retocado em 17/12/2026 ("dá uma melhorada, mas não muito"): a
+    // etiqueta que flutuava na borda entrou no cartão, os cantos e o campo
+    // ficaram menos redondos e o campo ganhou o ícone do telefone.
+    <div id={SECOES.cadastro} className="scroll-mt-24 rounded-[1.25rem] bg-bg p-6 text-ink shadow-[0_30px_70px_-30px_rgb(0_0_0/0.55)] sm:p-8">
 
       {state.ok ? (
         <div className="flex flex-col items-center gap-2 py-6 text-center">
@@ -57,13 +56,19 @@ export function CadastroRapido() {
         </div>
       ) : (
         <form action={action} className="flex flex-col">
-          <p className="text-[1.35rem] leading-tight font-extrabold">Fale com a nossa equipe</p>
-          <p className="mt-1 text-[0.95rem] text-muted">Deixe o seu WhatsApp que a gente te chama.</p>
+          <span className="flex w-fit items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-[0.72rem] font-bold text-brand-deep">
+            <ShieldCheck className="size-3.5" aria-hidden="true" />
+            Leva 1 minuto
+          </span>
+          <p className="mt-4 text-[1.35rem] leading-tight font-bold">Fale com a nossa equipe</p>
+          <p className="mt-1.5 text-[0.95rem] text-muted">Deixe o seu WhatsApp que a gente te chama.</p>
 
           <Armadilha />
-          <label htmlFor="whatsapp-topo" className="mt-6 mb-2 text-sm font-extrabold">
+          <label htmlFor="whatsapp-topo" className="mt-6 mb-2 text-sm font-semibold">
             WhatsApp<span className="text-brand">*</span>
           </label>
+          <div className="relative">
+          <Phone className="pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2 text-faint" aria-hidden="true" />
           <input
             id="whatsapp-topo"
             name="whatsapp"
@@ -74,11 +79,12 @@ export function CadastroRapido() {
             placeholder="(92) 99999-0000"
             defaultValue={state.whatsapp}
             aria-invalid={!!state.error}
-            className={cn(CAMPO, "h-14 bg-bg", state.error ? "border-danger" : "border-line-strong")}
+            className={cn(CAMPO, "h-14 bg-bg pl-12", state.error ? "border-danger" : "border-line-strong")}
           />
+          </div>
           {state.error && <p className="mt-2 text-sm font-bold text-danger">{state.error}</p>}
 
-          <Enviar className="mt-4 flex h-14 items-center justify-center gap-2 rounded-full bg-brand text-[1.05rem] font-extrabold text-brand-ink shadow-[0_14px_30px_-12px_rgb(249_104_11/0.8)] transition-colors hover:bg-brand-hover">
+          <Enviar className="mt-4 flex h-14 items-center justify-center gap-2 rounded-xl bg-brand text-[1.05rem] font-bold text-brand-ink shadow-[0_14px_30px_-12px_rgb(249_104_11/0.8)] transition-colors hover:bg-brand-hover">
             Quero conhecer o sistema
             <ArrowRight className="size-5" aria-hidden="true" />
           </Enviar>

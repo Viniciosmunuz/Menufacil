@@ -361,7 +361,10 @@ export const FINAL = {
   tituloDestaque: "com o seu cardápio",
   texto: "A gente mostra o sistema rodando com os seus pratos.",
   /** o que vem embaixo do botão: só o que já é verdade em todos os planos */
-  garantias: ["Mensalidade fixa", "Sem taxa de adesão", "Cardápio montado por nós", "Suporte pelo WhatsApp"],
+  // Em 17/12/2026 a lista voltou à página, ao lado do cadastro, só com o que
+  // a própria página já diz nos planos. "Cardápio montado por nós" saiu:
+  // ninguém confirmou que é verdade para todo cliente.
+  garantias: ["Mensalidade fixa", "Sem taxa de adesão", "Sem comissão por pedido"],
 };
 
 /** o e-mail do rodapé */

@@ -1,5 +1,5 @@
 import { Mail, MessageCircle } from "lucide-react";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 
 import { LogoIcon } from "@/components/brand/logo";
@@ -23,13 +23,22 @@ import { WHATSAPP_MENUFACIL } from "@/lib/contato";
 // (o topo e a chamada final são faixas escuras) e cada uma centraliza o seu
 // conteúdo.
 
-// A fonte dos títulos desta página (ver .venda em globals.css). Carregada
-// aqui, e não na raiz, para o painel e o cardápio não baixarem uma fonte
-// que não usam.
-const bricolage = Bricolage_Grotesque({
+// As fontes desta página (ver .venda em globals.css). Carregadas aqui, e
+// não na raiz, para o painel e o cardápio não baixarem fontes que não usam.
+//
+// Até 17/12/2026 o texto corrido era a Nunito, a mesma do sistema, e os
+// títulos a Bricolage Grotesque. Ele pediu uma fonte "mais profissional":
+// a Nunito, arredondada, dava cara de amador numa página que vende. Agora
+// o texto é a Inter e os títulos a Plus Jakarta Sans, o par de quase todo
+// site de software. O painel e o cardápio continuam na Nunito.
+const titulos = Plus_Jakarta_Sans({
   variable: "--font-titulo",
   subsets: ["latin"],
-  weight: ["700", "800"],
+  weight: ["600", "700", "800"],
+});
+const corpo = Inter({
+  variable: "--font-corpo",
+  subsets: ["latin"],
 });
 
 // A barra do topo leva poucos links: quem chega aqui tem uma pergunta só
@@ -47,7 +56,7 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
   const ano = new Date().getFullYear();
 
   return (
-    <div className={`venda ${bricolage.variable} flex min-h-dvh flex-col`}>
+    <div className={`venda ${titulos.variable} ${corpo.variable} flex min-h-dvh flex-col`}>
       <header className="sticky top-0 z-40 border-b border-line bg-bg/92 backdrop-blur">
         <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-4 sm:px-6 lg:h-14">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">

@@ -6,6 +6,7 @@ import {
   ChamadaFinal,
   Depoimentos,
   Duvidas,
+  Filme,
   Lia,
   Planos,
   QuemJaUsa,
@@ -58,6 +59,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           depois e a faixa de Totem e Salão saíram em 17/12/2026. */}
       <Topo />
       <QuemJaUsa restaurantes={parceiros} />
+      <Filme />
       <Solucoes />
       <Lia />
       <Planos />
