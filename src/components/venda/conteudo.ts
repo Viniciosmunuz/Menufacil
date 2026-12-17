@@ -89,6 +89,8 @@ export const TOPO = {
 export type Solucao = {
   id: "delivery" | "salao" | "impressao" | "painel";
   nome: string;
+  /** Nome curto para a aba no celular, onde as quatro precisam caber numa linha. */
+  curto?: string;
   titulo: string;
   icon: LucideIcon;
   frases: string[];
@@ -119,6 +121,7 @@ export const SOLUCOES: Solucao[] = [
   {
     id: "salao",
     nome: "Salão e mesas",
+    curto: "Salão",
     titulo: "Gestão de mesas",
     icon: HandPlatter,
     frases: [

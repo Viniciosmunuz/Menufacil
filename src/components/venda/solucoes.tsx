@@ -64,7 +64,11 @@ export function Solucoes() {
 
   return (
     <div>
-      <div role="tablist" aria-label="Partes do sistema" className="flex flex-wrap justify-center gap-1.5 sm:gap-2">
+      <div
+        role="tablist"
+        aria-label="Partes do sistema"
+        className="mx-auto flex w-full max-w-md gap-1 rounded-full border border-line bg-bg p-1 sm:w-auto sm:max-w-none sm:justify-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0"
+      >
         {SOLUCOES.map((s, i) => {
           const Icon = s.icon;
           const ativa = i === aba;
@@ -77,14 +81,15 @@ export function Solucoes() {
               aria-controls="solucao-painel"
               onClick={() => setAba(i)}
               className={cn(
-                "flex h-10 items-center gap-2 rounded-full border px-4 text-[0.88rem] font-semibold transition-colors",
+                "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-2 text-[0.8rem] font-semibold transition-colors sm:h-10 sm:flex-none sm:px-4 sm:text-[0.88rem]",
                 ativa
                   ? "border-ink bg-ink text-white"
-                  : "border-line bg-bg text-muted hover:border-line-strong hover:text-ink",
+                  : "border-transparent bg-transparent text-muted hover:text-ink sm:border-line sm:bg-bg sm:hover:border-line-strong",
               )}
             >
-              <Icon className="size-4" aria-hidden="true" />
-              {s.nome}
+              <Icon className="hidden size-4 sm:block" aria-hidden="true" />
+              <span className="sm:hidden">{s.curto ?? s.nome}</span>
+              <span className="hidden sm:inline">{s.nome}</span>
             </button>
           );
         })}
