@@ -389,14 +389,14 @@ export function QuemJaUsa({ restaurantes }: { restaurantes: NaVitrine[] }) {
  * é o tipo de coisa que faz a pessoa fechar a aba. Fica parado na capa, com
  * o controle do navegador, e só toca quando o visitante quiser.
  *
- * `preload="none"` para não baixar 2,7 MB de quem nunca vai apertar o play;
- * a capa é uma imagem de 50 KB que já mostra o sistema.
+ * `preload="none"` para não baixar 8,4 MB de quem nunca vai apertar o play;
+ * a capa é a abertura do próprio vídeo, uma imagem de 35 KB.
  */
 export function Filme() {
   return (
     <section id={SECOES.filme} className="scroll-mt-20 py-16 sm:py-24">
       <Miolo>
-        <Titulo sub="Em 55 segundos, do pedido à comanda na cozinha.">
+        <Titulo sub="Em 54 segundos, do link do cliente ao papel no balcão.">
           Veja o Menu Fácil funcionando na prática
         </Titulo>
         <figure className="surge mx-auto max-w-4xl">
@@ -406,9 +406,9 @@ export function Filme() {
               controls
               playsInline
               preload="none"
-              poster="/venda/lancamento-poster.jpg"
+              poster="/venda/demo-balcao-poster.jpg"
             >
-              <source src="/venda/lancamento.mp4" type="video/mp4" />
+              <source src="/venda/demo-balcao.mp4" type="video/mp4" />
               O seu navegador não abre vídeo. Fale com a gente no WhatsApp que mostramos o sistema por chamada.
             </video>
           </div>
