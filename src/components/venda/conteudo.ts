@@ -186,7 +186,7 @@ export const PLANOS: Plano[] = [
     preco: 'R$ 149,90',
     periodo: '/mês',
     icone: Bike,
-    resumo: 'Delivery e salão no mesmo sistema, com tudo organizado.',
+    resumo: 'Delivery e salão no mesmo sistema.',
     tituloDosItens: 'Inclui',
     itens: [
       'Cardápio digital com link próprio',

@@ -128,8 +128,8 @@ function ListaDeCheck({ itens, className }: { itens: string[]; className?: strin
 export function Topo() {
   return (
     <section id={SECOES.topo} className="palco-claro scroll-mt-20">
-      <Miolo className="pt-14 pb-16 sm:pt-20 sm:pb-24">
-        <div className="mx-auto max-w-3xl text-center">
+      <Miolo className="pt-12 pb-16 sm:pt-16 sm:pb-24">
+        <div className="mx-auto max-w-4xl text-center">
           <p className="text-[0.82rem] font-bold tracking-wide text-muted">{TOPO.etiqueta}</p>
 
           <h1 className="mt-5 text-[2.5rem] leading-[1.04] font-extrabold tracking-tight text-balance sm:text-[3.4rem] lg:text-[4rem]">
@@ -157,7 +157,7 @@ export function Topo() {
         </div>
 
         <figure id={SECOES.filme} className="surge mx-auto mt-14 max-w-5xl scroll-mt-24 sm:mt-16">
-          <div className="overflow-hidden rounded-[1.5rem] border border-line bg-[#0a0706] shadow-[0_50px_100px_-50px_rgb(29_32_38/0.7)] ring-8 ring-brand/8">
+          <div className="overflow-hidden rounded-[1.5rem] border border-line bg-[#0a0706] shadow-[0_50px_100px_-50px_rgb(29_32_38/0.7)] ring-4 ring-brand/8 sm:ring-8">
             <video className="block aspect-video w-full" controls playsInline preload="none" poster="/venda/demo-balcao-poster.jpg">
               <source src="/venda/demo-balcao.mp4" type="video/mp4" />
               O seu navegador não abre vídeo. Fale com a gente no WhatsApp que mostramos o sistema por chamada.
@@ -165,7 +165,7 @@ export function Topo() {
           </div>
           <figcaption className="mt-4 flex items-center justify-center gap-2 text-sm font-bold text-muted">
             <CirclePlay className="size-4 text-brand" aria-hidden="true" />
-            Veja funcionando: do link do cliente ao papel no balcão, em 54 segundos.
+            Aperte o play: o sistema funcionando em 54 segundos.
           </figcaption>
         </figure>
       </Miolo>
@@ -450,7 +450,7 @@ function CartaoDoPlano({ plano }: { plano: Plano }) {
         </span>
         <h3 className="text-lg leading-tight font-extrabold">{plano.nome}</h3>
       </div>
-      <p className="mt-3 text-[0.95rem] leading-snug text-muted">{plano.resumo}</p>
+      <p className="mt-3 text-[0.95rem] leading-snug text-muted sm:min-h-[2.6em]">{plano.resumo}</p>
 
       <p className="mt-6 flex items-end gap-1.5">
         <span className="text-[2.6rem] leading-none font-extrabold tracking-tight">{plano.preco}</span>
