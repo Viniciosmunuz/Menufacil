@@ -3,12 +3,9 @@ import { redirect } from "next/navigation";
 
 import { PLANOS, VITRINE } from "@/components/venda/conteudo";
 import {
-  Adicionais,
-  AntesEDepois,
   ChamadaFinal,
   Depoimentos,
   Duvidas,
-  Filme,
   Lia,
   Planos,
   QuemJaUsa,
@@ -56,20 +53,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
+      {/* O topo já traz o vídeo. Depois: o que o sistema faz, a Lia, o
+          preço e as dúvidas -- cada coisa uma vez, nessa ordem. O antes e
+          depois e a faixa de Totem e Salão saíram em 17/12/2026. */}
       <Topo />
-
       <QuemJaUsa restaurantes={parceiros} />
-
-      {/* O que o sistema faz, o sistema funcionando, e a Lia: nessa
-          ordem, cada bloco termina num convite. O antes e depois desceu
-          para depois deles -- ele reforça, mas não é a primeira coisa
-          que o dono precisa ver. */}
       <Solucoes />
-      <Filme />
       <Lia />
-      <AntesEDepois />
       <Planos />
-      <Adicionais />
       <Depoimentos />
       <Duvidas />
       <ChamadaFinal />

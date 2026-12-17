@@ -36,7 +36,7 @@ const bricolage = Bricolage_Grotesque({
 // ("isso serve para mim e quanto custa?") e o excesso espalha a atenção. O
 // resto continua na página e no rodapé.
 const LINKS: LinkDoMenu[] = [
-  { href: `#${SECOES.topo}`, label: "Início" },
+  { href: `#${SECOES.filme}`, label: "Vídeo" },
   { href: `#${SECOES.recursos}`, label: "Soluções" },
   { href: `#${SECOES.lia}`, label: "Lia" },
   { href: `#${SECOES.planos}`, label: "Planos" },

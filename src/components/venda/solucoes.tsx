@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/cn";
 
 import { SOLUCOES, type Solucao } from "./conteudo";
-import { Celular, Notebook, TELAS, TotemAparelho, ViaImpressa } from "./mockups";
+import { Celular, Notebook, TELAS, ViaImpressa } from "./mockups";
 
 // "Um sistema. Tudo conectado.": as abas com as soluções.
 //
@@ -59,12 +59,6 @@ const FOTOS: Record<Solucao["id"], Foto[]> = {
     { src: "/venda/solucoes/painel-3b.jpg", alt: "Dono do restaurante virando a placa da porta", pos: "object-[72%_50%]" },
     { src: "/venda/solucoes/painel-4b.jpg", alt: "Cozinheiro finalizando um prato na bancada" },
   ],
-  totem: [
-    // 37594419, 39468953, 37594413
-    { src: "/venda/solucoes/totem-2b.jpg", alt: "Maquininha no balcão ao lado do lanche pronto" },
-    { src: "/venda/solucoes/totem-3b.jpg", alt: "Cliente pegando a bandeja com os lanches no balcão" },
-    { src: "/venda/solucoes/totem-4b.jpg", alt: "Clientes escolhendo o pedido na tela do balcão" },
-  ],
 };
 
 /** as telas de cada aba, montadas no palco */
@@ -103,12 +97,6 @@ function Palco({ id }: { id: Solucao["id"] }) {
             <Celular tela={TELAS.painel} sizes="9rem" />
           </div>
         </>
-      );
-    case "totem":
-      return (
-        <div className="absolute top-8 left-1/2 w-[10.5rem] -translate-x-1/2 sm:w-[12rem]">
-          <TotemAparelho />
-        </div>
       );
   }
 }

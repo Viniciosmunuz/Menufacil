@@ -1,30 +1,11 @@
 import { WHATSAPP_MENUFACIL, linkWhatsappMenuFacil } from "@/lib/contato";
 
 import {
-  BadgePercent,
-  CalendarClock,
-  FileX,
-  MessageSquareWarning,
-  PackageX,
   Bot,
-  BookOpen,
   Bike,
-  ChefHat,
-  ClipboardList,
-  Headset,
   HandPlatter,
   LayoutDashboard,
-  Link2,
-  ListChecks,
-  Monitor,
-  Percent,
   Printer,
-  Receipt,
-  ShieldCheck,
-  Split,
-  Store,
-  ToggleLeft,
-  Wallet,
   type LucideIcon,
 } from "lucide-react";
 
@@ -70,15 +51,12 @@ export const linkDoWhatsapp = () => linkWhatsappMenuFacil(WHATSAPP_MSG);
 /** as âncoras da página, usadas pelo menu do topo e pelos botões */
 export const SECOES = {
   topo: "topo",
-  /** o cartão do cadastro rápido, no topo */
+  /** o cartão do cadastro rápido, na chamada final */
   cadastro: "cadastro",
   filme: "video",
   lia: "lia",
-  antes: "antes-e-depois",
   recursos: "recursos",
   planos: "planos",
-  adicionais: "adicionais",
-  totem: "totem",
   depoimentos: "depoimentos",
   duvidas: "duvidas",
   comece: "comece",
@@ -98,57 +76,9 @@ export const TOPO = {
   texto: "O cliente pede pelo seu link, a Lia atende o WhatsApp e a comanda sai impressa na cozinha.",
   /** o botão principal: leva ao cadastro, no fim da página */
   botao: "Quero conhecer o sistema",
-  /** o segundo botão, para quem quer ver antes de falar */
+  /** o segundo caminho, um link discreto, para quem quer ver antes de falar */
   secundario: "Ver um cardápio funcionando",
-  /**
-   * A chamada do teste, embaixo dos botões: é a resposta à pergunta que o
-   * dono faz calado antes de clicar -- "e se não servir para mim?".
-   *
-   * Sete dias no plano Delivery, decidido por ele em 11/12/2026. A Lia
-   * ficou de fora de propósito: cada conversa dela gasta API da Anthropic,
-   * então um teste que a incluísse teria custo de verdade por curioso.
-   */
-  teste: "7 dias grátis",
-  testeDetalhe: "para testar o plano Delivery, recebendo pedidos de verdade.",
-};
-
-/** os quatro "sem" e "com" que o dono quer ouvir logo de cara */
-export const PROMESSAS: { icon: LucideIcon; title: string }[] = [
-  { icon: ChefHat, title: "Cardápio montado por nós" },
-  { icon: Percent, title: "Mensalidade fixa" },
-  { icon: BadgePercent, title: "Sem taxa de adesão" },
-  { icon: Headset, title: "Suporte no WhatsApp" },
-];
-
-// ─── antes e depois ───────────────────────────────────────────────────
-//
-// A rotina sem e com o sistema. Do lado "com", só o que o MenuFácil faz de
-// verdade hoje: cada linha tem de poder ser mostrada no painel.
-
-export type Contraste = { icon: LucideIcon; title: string; text: string };
-
-export const ANTES_DEPOIS: {
-  etiqueta: string;
-  titulo: string;
-  texto: string;
-  sem: Contraste[];
-  com: Contraste[];
-} = {
-  etiqueta: "Antes e depois",
-  titulo: "O mesmo sábado à noite, de dois jeitos",
-  texto: "",
-  sem: [
-    { icon: MessageSquareWarning, title: "Pedido perdido no WhatsApp", text: "Conversa misturada, pedido esquecido e cliente cobrando." },
-    { icon: FileX, title: "Anotando tudo à mão", text: "Item trocado, observação esquecida e letra que a cozinha não entende." },
-    { icon: PackageX, title: "Cardápio desatualizado", text: "Acabou o prato e o cliente pede mesmo assim. Aí é ligar e pedir desculpa." },
-    { icon: CalendarClock, title: "Caixa fechado no chute", text: "No fim da noite, ninguém sabe quanto tinha que ter na gaveta." },
-  ],
-  com: [
-    { icon: ClipboardList, title: "Todo pedido no painel, com aviso", text: "Chegou, apitou. Nada se perde no meio das conversas." },
-    { icon: Printer, title: "Comanda impressa sozinha", text: "Itens, observações, endereço e troco calculado, sem ninguém anotar." },
-    { icon: ToggleLeft, title: "Esgotou? Um toque", text: "O prato some do delivery, do salão e do totem ao mesmo tempo." },
-    { icon: Wallet, title: "Caixa fechado certo", text: "Relatório do dia por forma de pagamento e o valor que tem que ter na gaveta." },
-  ],
+  // O teste de 7 dias saiu da página em 17/12/2026, a pedido dele.
 };
 
 // ─── soluções ─────────────────────────────────────────────────────────
@@ -157,7 +87,7 @@ export const ANTES_DEPOIS: {
 // (as telas reais, em solucoes.tsx) e frases que se revezam embaixo dela.
 
 export type Solucao = {
-  id: "delivery" | "salao" | "impressao" | "painel" | "totem";
+  id: "delivery" | "salao" | "impressao" | "painel";
   nome: string;
   titulo: string;
   icon: LucideIcon;
@@ -222,90 +152,6 @@ export const SOLUCOES: Solucao[] = [
       "Acabou um prato? Marque esgotado e ele some de todos os cardápios.",
     ],
   },
-  {
-    id: "totem",
-    nome: "Totem",
-    titulo: "Autoatendimento",
-    icon: Monitor,
-    frases: [
-      "O cliente pede e paga sozinho no balcão, sem fila no caixa.",
-      "Pagamento no cartão pela maquininha ou por Pix na tela.",
-      "Senha impressa e chamada no telão do salão.",
-      "O mesmo cardápio do delivery e do salão, sem cadastro em dobro.",
-    ],
-  },
-];
-
-// ─── tipos de negócio ─────────────────────────────────────────────────
-
-// ─── o delivery, em detalhe ───────────────────────────────────────────
-
-export const BENEFICIOS: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: Link2,
-    title: "Link próprio",
-    text: "Seu cardápio com sua logo, suas fotos e seus preços. Coloque no Instagram e no WhatsApp.",
-  },
-  {
-    icon: Percent,
-    title: "Sem comissão por pedido",
-    text: "O cliente paga direto para você, por Pix, cartão ou dinheiro.",
-  },
-  {
-    icon: Printer,
-    title: "Imprime sozinho no balcão",
-    text: `Com o ${NOME_DO_APP}, o pedido sai na impressora com itens, observações, endereço e troco calculado.`,
-  },
-  {
-    icon: ListChecks,
-    title: "Pedido completo, sem erro",
-    text: "O cliente escolhe tamanho, sabor e adicionais, e confere tudo antes de enviar.",
-  },
-  {
-    icon: ToggleLeft,
-    title: "Um cardápio só",
-    text: "Acabou um prato? Marque esgotado e ele some do delivery, do salão e do totem ao mesmo tempo.",
-  },
-  {
-    icon: BookOpen,
-    title: "A gente monta com você",
-    text: "Você manda o cardápio como tiver, e nós cadastramos. Não precisa saber mexer em sistema.",
-  },
-];
-
-// ─── o salão ──────────────────────────────────────────────────────────
-
-export const SALAO: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: HandPlatter,
-    title: "O garçom anota no celular",
-    text: "Ele entra com CPF e senha, escolhe a mesa e lança do mesmo cardápio do delivery. Funciona no celular dele e na maquininha Android.",
-  },
-  {
-    icon: Printer,
-    title: "A cozinha recebe na hora",
-    text: "A comanda sai impressa assim que ele confirma, e cada setor imprime só o que é dele: a chapa os lanches, a copa as bebidas.",
-  },
-  {
-    icon: Split,
-    title: "Conta dividida sem briga",
-    text: "Divida por pessoa ou por item, aplique desconto ou taxa de serviço, e imprima a conta da mesa para o cliente conferir.",
-  },
-  {
-    icon: Wallet,
-    title: "Caixa fechado certo",
-    text: "Abertura, sangria, reforço e o relatório do dia por forma de pagamento. No fim do expediente o sistema diz quanto tem que ter na gaveta.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Cada um com sua permissão",
-    text: "Você escolhe quem pode apagar item, dar desconto, transferir mesa ou fechar a conta. O resto fica bloqueado.",
-  },
-  {
-    icon: Receipt,
-    title: "Histórico de tudo",
-    text: "Toda mesa fechada fica guardada, com o que foi consumido, quem atendeu e como foi pago.",
-  },
 ];
 
 // ─── planos ───────────────────────────────────────────────────────────
@@ -326,39 +172,28 @@ export type Plano = {
   mensagem: string;
   /** o cartão em evidência; só um deve ter */
   destaque?: boolean;
-  /** selo acima do nome, quando há o que dizer */
-  selo?: string;
-  /**
-   * Quem apresenta o plano, quando ele tem rosto.
-   *
-   * Só o plano da IA tem: nele o que se vende é a Lia, e um ícone de
-   * robô dizia o contrário do que ela é -- uma atendente com nome, não
-   * um recurso de software. A foto e a fala dela entram no lugar do
-   * ícone e do resumo.
-   */
-  apresenta?: { nome: string; foto: string; fala: string };
 };
 
-// Dois planos, e o que separa um do outro é a IA. Salão e Totem saíram
-// daqui: viraram soluções sob consulta, logo abaixo, porque dependem de
-// equipamento e do jeito que cada casa atende -- preço de tabela ali enganava
-// mais do que ajudava.
+// Dois planos, e o que separa um do outro é a IA.
+//
+// Em 17/12/2026 ele tirou o Totem (não vai mais ser oferecido) e pôs o
+// Modo Salão dentro do plano Delivery, pelo mesmo preço. Os itens foram
+// encurtados para caber de uma olhada: nenhum recurso novo entrou, e o que
+// saiu da lista continua no sistema.
 export const PLANOS: Plano[] = [
   {
     nome: 'Menu Fácil Delivery',
     preco: 'R$ 149,90',
     periodo: '/mês',
     icone: Bike,
-    resumo: 'Para o restaurante que quer receber pedidos pelo próprio link, com tudo organizado.',
+    resumo: 'Delivery e salão no mesmo sistema, com tudo organizado.',
     tituloDosItens: 'Inclui',
     itens: [
       'Cardápio digital com link próprio',
-      'Pedido e fechamento dentro do sistema',
-      'Pagamento por Pix dentro do próprio aplicativo',
-      'Dinheiro cai direto na conta do restaurante',
+      'Pix no app, com o dinheiro direto na sua conta',
       'Painel de pedidos com aviso sonoro',
-      'Impressão automática das comandas',
-      'Acompanhamento do pedido pelo cliente',
+      'Comandas impressas sozinhas',
+      'Modo Salão: mesas, garçom no celular e caixa',
       'Suporte e atualizações',
     ],
     botao: 'Quero o Menu Fácil Delivery',
@@ -370,21 +205,13 @@ export const PLANOS: Plano[] = [
     preco: 'R$ 349,90',
     periodo: '/mês',
     icone: Bot,
-    // O selo "Em implantação" saiu em 13/11/2026: ela já atende de
-    // verdade no WhatsApp, anota pedido, manda Pix e ouve áudio.
-    resumo: 'Tudo do Delivery, com a Lia atendendo o WhatsApp do restaurante.',
-    apresenta: {
-      nome: 'Lia',
-      foto: '/atendente-ia.webp',
-      fala: 'Oi, eu sou a Lia. Atendo o WhatsApp do seu restaurante, anoto o pedido e mando o Pix. Quando o cliente quer falar com você, eu te chamo.',
-    },
+    resumo: 'Tudo do Delivery, com a Lia atendendo o WhatsApp.',
     tituloDosItens: 'Tudo do Delivery, mais',
     itens: [
       'A Lia atende o WhatsApp do restaurante',
-      'Responde sobre o cardápio, os preços e o horário',
       'Anota o pedido pela conversa e manda o Pix',
       'Entende mensagem de áudio',
-      'Avisa o cliente quando o pedido é aceito e quando sai',
+      'Avisa o cliente quando o pedido sai',
       'Chama você quando o cliente pede uma pessoa',
     ],
     botao: 'Quero a Lia no meu WhatsApp',
@@ -392,93 +219,9 @@ export const PLANOS: Plano[] = [
   },
 ];
 
-/** a frase manuscrita ao lado dos planos */
-export const RECADO_PLANOS = "Temos o plano certo para cada momento do seu negócio!";
-
-// ─── adicionais ───────────────────────────────────────────────────────
-//
-// Recurso que se contrata à parte, fora da mensalidade do plano.
-//
-//  é o que separa o que já existe do que ainda vai
-// existir: o cartão continua na página, mas sem preço, com o selo "Em
-// breve" e um botão de aviso em vez de um botão de compra. Vender o que
-// não está pronto é o tipo de coisa que, descoberta uma vez, derruba a
-// confiança no resto -- e quem vende sistema para o vizinho não tem como se
-// dar a esse luxo.
-
-export type Adicional = {
-  nome: string;
-  resumo: string;
-  icone: LucideIcon;
-  /** a arte que ele mandou em 14/11/2026; quando existe, entra no lugar do ícone */
-  arte?: string;
-  /** 'brand' | 'info': o tom do ícone, para os dois não se confundirem */
-  tom: 'brand' | 'info';
-  /** vazio quando ainda não há preço definido */
-  preco: string;
-  periodo: string;
-  /** o que dizer no lugar do preço quando ele não existe */
-  notaDePreco: string;
-  itens: string[];
-  botao: string;
-  mensagem: string;
-  /** false: ainda não está pronto, e a página diz isso */
-  disponivel: boolean;
-};
-
-export const ADICIONAIS: Adicional[] = [
-  {
-    nome: 'Menu Fácil Totem',
-    resumo: 'Autoatendimento presencial no restaurante.',
-    icone: Monitor,
-    arte: '/venda/icone-totem.webp',
-    tom: 'brand',
-    preco: '',
-    periodo: '',
-    notaDePreco: 'Preço sob consulta',
-    itens: [
-      'Tela de autoatendimento no balcão',
-      'Mesmo cardápio do delivery e do salão',
-      'Senha impressa e chamada no telão',
-      'Pagamento na maquininha ou por Pix na tela',
-      'Impressora térmica e terminal compatíveis',
-    ],
-    botao: 'Quero o Totem',
-    mensagem: 'Olá! Quero saber mais sobre o Menu Fácil Totem para o meu restaurante.',
-    disponivel: true,
-  },
-  {
-    nome: 'Menu Fácil Salão',
-    resumo: 'Mesas, comandas e caixa do atendimento presencial.',
-    icone: Store,
-    arte: '/venda/icone-salao.webp',
-    tom: 'info',
-    preco: '',
-    periodo: '',
-    notaDePreco: 'Preço sob consulta',
-    itens: [
-      'Mesas e comandas abertas pelo garçom',
-      'Comanda da cozinha separada por setor',
-      'Fechamento de conta, desconto e divisão',
-      'Caixa com abertura, sangria e relatório',
-      'Permissão por garçom',
-    ],
-    botao: 'Quero saber do Salão',
-    mensagem: 'Olá! Quero saber mais sobre o Menu Fácil Salão para o meu restaurante.',
-    disponivel: true,
-  },
-];
-
-export const ADICIONAIS_TEXTO = {
-  etiqueta: 'Sob consulta',
-  titulo: 'Soluções para o atendimento presencial.',
-  texto: 'O preço depende do tamanho da casa e do equipamento.',
-  nota: '',
-};
-
 export const PLANOS_TEXTO = {
-  titulo: "Quanto custa",
-  texto: "Mensalidade fixa, sem taxa de adesão.",
+  titulo: "Dois planos. Preço fixo.",
+  texto: "Mensalidade fixa, sem taxa de adesão. Troque de plano quando quiser.",
   /**
    * A linha embaixo dos dois cartões.
    *
@@ -486,7 +229,7 @@ export const PLANOS_TEXTO = {
    * quem cobra no pagamento online é o Mercado Pago. Ele pediu que isso
    * ficasse explícito, do jeito que ele fala com o cliente.
    */
-  nota: "Sem taxa de adesão e sem comissão nossa por pedido. No pagamento online, a taxa cobrada é a do Mercado Pago. Troque de plano quando quiser.",
+  nota: "Sem comissão nossa por pedido. No pagamento online, a taxa cobrada é a do Mercado Pago.",
 };
 
 // ─── a Lia ────────────────────────────────────────────────────────────
@@ -507,11 +250,6 @@ export const LIA: {
   nome: string;
   papel: string;
   foto: string;
-  /** ela de corpo inteiro, apresentando o celular */
-  corpo: string;
-  recorte: string;
-  /** o que vai no balão ao lado dela */
-  fala: string;
   titulo: string;
   tituloDestaque: string;
   texto: string;
@@ -522,10 +260,6 @@ export const LIA: {
   nome: "Lia",
   papel: "assistente virtual do Menu Fácil",
   foto: "/atendente-ia.webp",
-  corpo: "/venda/lia-corpo.webp",
-  /** a mesma arte, sem o fundo branco, para ficar em pé sobre o topo */
-  recorte: "/venda/lia-recorte.webp",
-  fala: "Oi, eu sou a Lia! Pode deixar o WhatsApp comigo.",
   titulo: "Ela atende o WhatsApp.",
   tituloDestaque: "Você cuida da cozinha.",
   texto: "Ela apresenta o cardápio e acompanha o cliente até o pedido fechar.",
@@ -550,21 +284,6 @@ export const LIA: {
     { de: "lia", hora: "20:43", texto: "Pagamento confirmado! ✅ Seu pedido já está em preparo." },
     { de: "lia", hora: "21:04", texto: "Seu pedido está pronto!" },
   ],
-};
-
-// ─── totem ────────────────────────────────────────────────────────────
-
-export const TOTEM = {
-  etiqueta: "Solução complementar",
-  title: "Totem de autoatendimento",
-  text: "O cliente faz o pedido direto no totem, paga ali mesmo e recebe o número da mesa ou da retirada. Mais agilidade e menos fila no seu restaurante.",
-  itens: [
-    "Pagamento no cartão pela maquininha ou por Pix na tela",
-    "Senha impressa e chamada no telão do salão",
-    "O mesmo cardápio do delivery e do salão, sem cadastro em dobro",
-  ],
-  botao: "Saiba mais sobre o totem",
-  nota: "Sob consulta. Fale com a gente para montar junto com o seu balcão.",
 };
 
 // ─── depoimentos ──────────────────────────────────────────────────────
@@ -617,7 +336,7 @@ export const DUVIDAS = [
   },
   {
     q: "Posso usar só o salão, sem delivery?",
-    a: "Pode. O salão é sob consulta e funciona sozinho: nada obriga você a ligar o delivery. Muita gente começa só com as mesas.",
+    a: "Pode. O Modo Salão vem no plano Delivery e funciona sozinho: nada obriga você a ligar o delivery.",
   },
   {
     q: "O garçom precisa de celular da empresa?",
