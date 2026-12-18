@@ -483,6 +483,13 @@ export async function responder(params: {
   // mesmo lado são juntadas por ela mesma.
   const inicio = params.conversa.findIndex((t) => t.papel === "cliente");
   if (inicio < 0) return null;
+  // E tem de terminar nele. Terminando na fala dela, não há o que
+  // responder, e a mensagem de sistema do fim cairia logo depois da Lia --
+  // que a API recusa (o erro de 17/12/2026, ver `ordem.ts`).
+  if (params.conversa.at(-1)?.papel !== "cliente") {
+    console.warn("[ia] a conversa termina na fala da IA: nada a responder");
+    return null;
+  }
   const mensagens: Anthropic.Beta.BetaMessageParam[] = [
     ...params.conversa.slice(inicio).map(
       (t): Anthropic.Beta.BetaMessageParam => ({ role: t.papel === "cliente" ? "user" : "assistant", content: t.texto }),

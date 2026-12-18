@@ -9,6 +9,7 @@ import { avisarClienteChamou } from "@/server/push/avisos";
 import { conhecimentoDoRestaurante } from "./conhecimento";
 import { lerMapa, MARCA_LOCALIZACAO, mapaEmTexto } from "./localizacao";
 import { canalDo, enviarImagem as enviarImagemPeloCanal, enviarTexto as enviarTextoPeloCanal, ondeAchar } from "./canal";
+import { reordenarAtrasadas } from "./ordem";
 import { oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
 import { responder, type Turno } from "./responder";
 import { emojiDaCasa, soUmAgradecimento, soUmCumprimento, textoDaSaudacao } from "./saudacao";
@@ -826,8 +827,21 @@ export async function atender(evento: MensagemKapso) {
   // endereço numa, "anoto aí?" na outra. Entregues como turnos separados,
   // a IA lia a última e respondia pedindo o que já estava na anterior.
   // Juntas, é uma fala só -- que é como a pessoa a escreveu.
+  const lidas = recentes.slice(comeco);
+
+  // A resposta de uma mensagem anterior pode ter sido gravada depois desta
+  // (ver `ordem.ts`). Sem o ajuste, a conversa terminava na fala da Lia e a
+  // Anthropic recusava o pedido.
+  const atraso = reordenarAtrasadas(lidas);
+  if (atraso.tipo === "humano") return;
+  if (atraso.tipo === "atrasada" && (soUmCumprimento(texto) || soUmAgradecimento(texto))) {
+    // "Oii" e "Boa noite" juntos: a saudação que já foi responde os dois
+    console.info("[ia] cumprimento já respondido pela mensagem anterior: não respondeu");
+    return;
+  }
+
   const conversa: Turno[] = [];
-  for (const r of recentes.slice(comeco)) {
+  for (const r of lidas) {
     const papel = r.papel === "CLIENTE" ? "cliente" : "atendente";
     const anterior = conversa[conversa.length - 1];
     if (anterior?.papel === papel) anterior.texto += `\n${r.texto}`;
