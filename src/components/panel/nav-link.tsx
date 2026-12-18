@@ -1,9 +1,10 @@
 "use client";
 
-import Link, { useLinkStatus } from "next/link";
+import { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { LinkSobDemanda as Link } from "@/components/ui/link-sob-demanda";
 import { cn } from "@/lib/cn";
 
 /**

@@ -1,7 +1,6 @@
 import "server-only";
 
 import { PrismaPg } from "@prisma/adapter-pg";
-import { attachDatabasePool } from "@vercel/functions";
 import { Pool } from "pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
@@ -145,19 +144,26 @@ export function canoDoBanco(url: string | undefined) {
 }
 
 /**
- * Fecha os canos parados antes de a Vercel congelar a função.
+ * O pool de canos até o banco, sem o `attachDatabasePool`.
  *
- * Com o Fluid Compute a mesma cópia da função atende vários acessos e
- * depois é congelada. Os canos que ficaram abertos no congelamento são os
- * que voltam mortos -- e, se a cópia congela no meio de uma abertura de
- * cano, o relógio de 10 segundos estoura quando ela acorda ("Connection
- * terminated due to connection timeout", "timeout exceeded when trying to
- * connect"). Foram esses dois erros que sobraram depois de 14/12, sempre
- * à noite, na atualização do cardápio público.
+ * Em 17/12/2026 entrou aqui o `attachDatabasePool` da Vercel, para soltar
+ * os canos parados antes de a função congelar (eram os "Connection
+ * terminated due to connection timeout" da atualização do cardápio
+ * público, à noite). Só que ele faz isso **segurando a função acordada**
+ * até o cano parado vencer: depois de cada consulta, mais
+ * `CANO_PARADO_MS` (10 s) de função de pé.
  *
- * O `attachDatabasePool` é o jeito que a própria Vercel indica para isso:
- * ela avisa o pool antes de congelar, e o pool solta os canos parados.
- * Fora da Vercel (máquina local, `prisma dev`) a chamada não faz nada.
+ * O Print Fácil e o Menu Fácil PC perguntam pela fila de impressão a cada
+ * cinco segundos e pouco, o dia inteiro, com a loja aberta ou fechada. Com
+ * uma pergunta chegando antes de os 10 s vencerem, a função nunca mais
+ * congelou: memória da Vercel cobrada 24 horas por dia. A conta foi de uns
+ * 3 GB-h por dia para 45 GB-h só na rota da impressora em 18/12/2026, e o
+ * plano grátis inteiro tem 360 GB-h por mês.
+ *
+ * Sem ele, a função volta a congelar logo depois de responder. Os canos
+ * que voltarem mortos do congelamento continuam cobertos pelo que já
+ * existia antes: validade de quatro minutos por cano e três tentativas
+ * em toda leitura (`createClient`, logo abaixo).
  */
 function criarPool() {
   const pool = new Pool({
@@ -170,7 +176,6 @@ function criarPool() {
   // cano que cai parado no pool não pode derrubar o processo inteiro:
   // o pool descarta e abre outro no próximo acesso
   pool.on("error", (erro) => console.warn("[db] cano parado caiu:", erro.message));
-  attachDatabasePool(pool);
   return pool;
 }
 
