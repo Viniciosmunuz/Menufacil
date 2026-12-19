@@ -18,7 +18,8 @@ export const maxDuration = 15;
 
 /**
  * Retrato do que importa: quantos pedidos abertos, quando mudaram, e o que
- * está esperando resposta na conversa.
+ * está esperando resposta na conversa. A última fala da Lia vem ao lado,
+ * fora do retrato.
  *
  * A conversa entra aqui porque no 100% Delivery ela faz o papel que o
  * WhatsApp fazia: o cliente escreve "estou na portaria" e isso tem de
@@ -63,24 +64,26 @@ async function retrato(restaurantId: string) {
       _max: { createdAt: true },
     }),
     /**
-     * O que foi dito nas conversas da Lia, na última hora e meia.
+     * A última fala nas conversas da Lia.
      *
-     * Entra no retrato para a faixa do balcão se mexer sozinha: sem isto,
-     * um cliente escrevendo e ficando sem resposta só apareceria lá no
-     * próximo pedido que mudasse de status -- que numa noite parada é
-     * nunca, e é justamente a noite em que a faixa importa.
+     * Sai separada do retrato, e não dentro dele. De 25/11 a 19/12/2026
+     * ela fazia parte do retrato, junto com a contagem das falas da última
+     * hora e meia -- e cada mensagem de WhatsApp, e cada mensagem velha
+     * saindo da janela, recarregava a tela de Pedidos inteira no servidor.
+     * Numa noite de movimento isso era uma recarga a cada dez segundos, e
+     * virou a maior parte da CPU da conta na Vercel.
      *
-     * Contagem e data, as duas: só a data perderia a mensagem que chega
-     * no mesmo segundo que outra, e só a contagem perderia o caso de uma
-     * conversa velha sair da janela enquanto outra entra.
+     * Agora quem escuta isto é só a faixa das conversas: quando a última
+     * fala muda, ela busca a própria lista (`/faixa`), que é uma consulta
+     * pequena, e a tela de Pedidos fica onde está.
      */
+    // a janela só limita a consulta: o que interessa é a data mais nova
     db.iaMensagem.aggregate({
       where: { restaurantId, createdAt: { gte: new Date(Date.now() - 90 * 60 * 1000) } },
-      _count: { _all: true },
       _max: { createdAt: true },
     }),
   ]);
-  return [
+  const resumo = [
     pedidos._count._all,
     pedidos._max.createdAt?.getTime() ?? 0,
     pedidos._max.updatedAt?.getTime() ?? 0,
@@ -88,9 +91,8 @@ async function retrato(restaurantId: string) {
     conversas._max.lastMessageAt?.getTime() ?? 0,
     chamados._count._all,
     chamados._max.createdAt?.getTime() ?? 0,
-    falas._count._all,
-    falas._max.createdAt?.getTime() ?? 0,
   ].join(":");
+  return { retrato: resumo, falas: String(falas._max.createdAt?.getTime() ?? 0) };
 }
 
 /**
@@ -126,9 +128,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/paine
 
   // ?salao=1: o retrato da impressão do salão, e não o dos pedidos
   const doSalao = new URL(request.url).searchParams.get("salao") === "1";
-  const agora = doSalao ? await retratoDaImpressao(restaurant.id) : await retrato(restaurant.id);
+  const corpo = doSalao ? { retrato: await retratoDaImpressao(restaurant.id) } : await retrato(restaurant.id);
 
-  return new Response(JSON.stringify({ retrato: agora }), {
+  return new Response(JSON.stringify(corpo), {
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 }

@@ -509,7 +509,11 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
           espaçador que precisa ser a última coisa do conteúdo, senão a
           barra presa cobriria o último pedido da lista -- o espaço que o
           painel já reserva embaixo é o da barra de menu, e só. */}
-      <FaixaDeConversas restaurantId={restaurant.id} conversas={conversasDoBalcao} />
+      <FaixaDeConversas
+        restaurantId={restaurant.id}
+        conversas={conversasDoBalcao}
+        vigiar={aberto && restaurant.iaEnabled && papel !== "STAFF"}
+      />
     </div>
   );
 }

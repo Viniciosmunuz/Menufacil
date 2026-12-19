@@ -17,6 +17,15 @@ import { useEffect, useState } from "react";
 // O <AutoRefresh /> que fica ao lado continua de reserva: se a pergunta
 // falhar (internet ruim), o painel ainda se atualiza sozinho.
 
+/**
+ * O aviso de que chegou fala nova numa conversa da Lia.
+ *
+ * Quem ouve é a faixa das conversas, que então busca a própria lista. A
+ * tela de Pedidos não recarrega por causa disso: até 19/12/2026 recarregava,
+ * e era o que mais gastava CPU na Vercel (ver o retrato em `/eventos`).
+ */
+export const FALA_NOVA_DA_LIA = "mf-fala-nova-da-lia";
+
 /** de quanto em quanto tempo a tela pergunta se mudou alguma coisa */
 const INTERVALO_MS = 10_000;
 
@@ -78,6 +87,7 @@ export function OrdersLive({
   useEffect(() => {
     let vivo = true;
     let anterior: string | null = null;
+    let falaAnterior: string | null = null;
     let timer: ReturnType<typeof setTimeout> | null = null;
     let perguntando = false;
 
@@ -87,12 +97,17 @@ export function OrdersLive({
       try {
         const r = await fetch(`/api/painel/${restaurantId}/eventos`, { cache: "no-store" });
         if (!r.ok) throw new Error(String(r.status));
-        const { retrato } = (await r.json()) as { retrato: string };
+        const { retrato, falas } = (await r.json()) as { retrato: string; falas?: string };
         if (!vivo) return;
         setLigado(true);
         // a primeira resposta só serve de ponto de partida
         if (anterior !== null && retrato !== anterior) router.refresh();
         anterior = retrato;
+        // fala nova da Lia: só a faixa se atualiza, não a tela inteira
+        if (falas !== undefined) {
+          if (falaAnterior !== null && falas !== falaAnterior) window.dispatchEvent(new Event(FALA_NOVA_DA_LIA));
+          falaAnterior = falas;
+        }
       } catch {
         // sem internet agora: a próxima volta tenta de novo
         if (vivo) setLigado(false);
