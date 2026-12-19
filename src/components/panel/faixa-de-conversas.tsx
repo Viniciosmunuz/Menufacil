@@ -4,6 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, MessageSquare, X } f
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { marcarAtendida } from "@/app/painel/[restaurantId]/ia/actions";
+import { FALA_NOVA_DA_LIA } from "@/components/panel/orders-live";
 import { cn } from "@/lib/cn";
 import { formatPhone } from "@/lib/format";
 
@@ -85,7 +86,71 @@ function desde(quando: Date) {
   return `há ${Math.floor(min / 60)} h`;
 }
 
-export function FaixaDeConversas({ restaurantId, conversas }: { restaurantId: string; conversas: ConversaAtiva[] }) {
+/**
+ * De quanto em quanto tempo a faixa confere a lista mesmo sem fala nova.
+ *
+ * O "sem resposta" nasce do relógio (o cliente escreveu e ninguém
+ * respondeu), não de uma mensagem nova, então só ouvir o aviso de fala nova
+ * não bastaria para ele aparecer. Dois minutos é o atraso máximo disso.
+ */
+const CONFERE_MS = 120_000;
+
+export function FaixaDeConversas({
+  restaurantId,
+  conversas: doServidor,
+  vigiar = true,
+}: {
+  restaurantId: string;
+  conversas: ConversaAtiva[];
+  /**
+   * Fechado, ou sem a faixa para esta pessoa (equipe, IA desligada), não há
+   * o que conferir: a faixa não pergunta nada ao servidor.
+   */
+  vigiar?: boolean;
+}) {
+  // A lista vem montada com a tela e, depois, a faixa se atualiza sozinha.
+  //
+  // Até 19/12/2026 quem atualizava a faixa era a tela de Pedidos inteira,
+  // recarregada no servidor a cada mensagem da Lia -- a recarga mais cara
+  // do painel. Agora a faixa busca só a lista dela (`/faixa`) quando o
+  // retrato avisa que chegou fala nova, e de dois em dois minutos para o
+  // "sem resposta" que vem com o relógio. Quando a tela recarrega por
+  // outro motivo (pedido novo), a lista que vem com ela vale de novo.
+  const [conversas, setConversas] = useState(doServidor);
+  const [daTela, setDaTela] = useState(doServidor);
+  if (doServidor !== daTela) {
+    setDaTela(doServidor);
+    setConversas(doServidor);
+  }
+
+  useEffect(() => {
+    if (!vigiar) return;
+    let vivo = true;
+    let buscando = false;
+    const buscar = async () => {
+      if (buscando || document.visibilityState !== "visible") return;
+      buscando = true;
+      try {
+        const r = await fetch(`/api/painel/${restaurantId}/faixa`, { cache: "no-store" });
+        if (!r.ok) return;
+        const { conversas: novas } = (await r.json()) as { conversas: ConversaAtiva[] };
+        if (vivo) setConversas(novas.map((c) => ({ ...c, quando: new Date(c.quando) })));
+      } catch {
+        // sem internet agora: o próximo aviso ou a próxima conferida tenta de novo
+      } finally {
+        buscando = false;
+      }
+    };
+    const aoAvisar = () => void buscar();
+    window.addEventListener(FALA_NOVA_DA_LIA, aoAvisar);
+    const relogio = setInterval(aoAvisar, CONFERE_MS);
+    return () => {
+      vivo = false;
+      window.removeEventListener(FALA_NOVA_DA_LIA, aoAvisar);
+      clearInterval(relogio);
+    };
+  }, [restaurantId, vigiar]);
+
   const [aberta, setAberta] = useState<ConversaAtiva | null>(null);
 
   // As que esta tela acabou de marcar.

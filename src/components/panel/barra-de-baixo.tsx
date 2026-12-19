@@ -1,10 +1,10 @@
 "use client";
 
 import { Bike, Ellipsis, LogOut, X } from "lucide-react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useReducer, useState, type ReactNode } from "react";
 
+import { LinkSobDemanda as Link } from "@/components/ui/link-sob-demanda";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 import { isOpenNow, type OpeningHourData } from "@/lib/opening-hours";

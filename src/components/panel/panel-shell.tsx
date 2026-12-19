@@ -2,11 +2,11 @@
 
 import { ChevronRight, ChevronsLeft, ChevronsRight, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSyncExternalStore, type ReactNode } from "react";
 
 import { Logo, LogoIcon } from "@/components/brand/logo";
+import { LinkSobDemanda as Link } from "@/components/ui/link-sob-demanda";
 import { cn } from "@/lib/cn";
 import { classeDoTema } from "@/lib/temas";
 import { logout } from "@/server/auth/actions";
