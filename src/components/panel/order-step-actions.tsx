@@ -97,7 +97,7 @@ export function OrderStepActions({
       {step && (
         <form action={action} className="has-[span]:col-span-2 sm:col-auto">
           {fields(step.to)}
-          <StepButton label={step.label} notify={notify} size={size} confirmar={confirmar} />
+          <StepButton label={step.label} notify={notify} size={size} confirmar={confirmar} largo />
         </form>
       )}
       <form action={action} className={step ? "has-[span]:col-span-2 sm:col-auto" : "col-span-2 sm:col-auto"}>

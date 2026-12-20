@@ -187,6 +187,7 @@ export function TabelaDePedidos<T extends Pedido>({
                           label={passo(p)!.label}
                           notify={notify(p)}
                           size="sm"
+                          largo
                           confirmar={confirmacaoDoPasso(lojaFechada, passo(p)!.to, p.type)}
                         />
                       </form>

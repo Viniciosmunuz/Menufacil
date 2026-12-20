@@ -407,6 +407,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                                 label={passoDaLinha(o)!.label}
                                 notify={nextStatusNotice(o, avisos)}
                                 size="sm"
+                                largo
                                 confirmar={confirmacaoDoPasso(lojaFechada, passoDaLinha(o)!.to, o.type)}
                               />
                             </form>

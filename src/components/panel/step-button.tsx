@@ -26,6 +26,7 @@ export function StepButton({
   notify,
   size,
   confirmar,
+  largo,
 }: {
   label: string;
   notify?: StatusNotice | null;
@@ -43,7 +44,21 @@ export function StepButton({
    * janela do navegador, que no celular do balcão aparece atrás de tudo.
    */
   confirmar?: string | null;
+  /**
+   * Todos com a mesma largura, na lista de pedidos.
+   *
+   * Pedido dele em 20/12/2026: "Entregue" estreito ao lado de "Pronto para
+   * retirar" largo, de linha em linha, dava agonia -- a coluna dos botões
+   * ficava serrilhada. A largura mínima cabe o maior dos passos
+   * ("Confirmar pagamento"), então todos ficam iguais; a pergunta da loja
+   * fechada, mais comprida, ainda pode crescer além dela.
+   */
+  largo?: boolean;
 }) {
+  // só da largura de tablet em diante: no celular os passos já ocupam meia
+  // linha cada, todos iguais, e uma largura mínima maior que meia tela
+  // empurraria o botão para fora do cartão
+  const largura = largo ? "sm:min-w-44" : undefined;
   const [perguntando, setPerguntando] = useState(false);
 
   function openWhatsApp() {
@@ -57,7 +72,7 @@ export function StepButton({
   // o primeiro toque não envia nada: só abre a pergunta
   if (confirmar && !perguntando) {
     return (
-      <Button size={size} onClick={() => setPerguntando(true)}>
+      <Button size={size} className={largura} onClick={() => setPerguntando(true)}>
         {label}
       </Button>
     );
@@ -67,7 +82,7 @@ export function StepButton({
     return (
       <span className="inline-flex flex-wrap items-center gap-2">
         {/* o clique é o que o navegador deixa abrir outra janela; depois dele, não */}
-        <SubmitButton size={size} pendingText="Salvando..." onClick={openWhatsApp} autoFocus>
+        <SubmitButton size={size} className={largura} pendingText="Salvando..." onClick={openWhatsApp} autoFocus>
           {confirmar}
         </SubmitButton>
         <Button variant="ghost" size={size} onClick={() => setPerguntando(false)}>
@@ -79,7 +94,7 @@ export function StepButton({
 
   return (
     // o clique é o que o navegador deixa abrir outra janela; depois dele, não
-    <SubmitButton size={size} pendingText="Salvando..." onClick={openWhatsApp}>
+    <SubmitButton size={size} className={largura} pendingText="Salvando..." onClick={openWhatsApp}>
       {label}
     </SubmitButton>
   );
