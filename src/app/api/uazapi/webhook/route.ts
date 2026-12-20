@@ -357,6 +357,7 @@ export async function POST(req: NextRequest) {
     const comecou = Date.now();
     try {
       await ouvirOAudio(paraAtender, token, chave, tipo);
+      await verAFoto(paraAtender, token, chave, tipo);
       await atender(paraAtender);
     } catch (erro) {
       // nada daqui volta para a uazapi: o 200 já foi. Fica no log, e a
@@ -444,4 +445,46 @@ async function ouvirOAudio(
 
   paraAtender.message!.type = "text";
   paraAtender.message!.text = { body: `🎤 ${texto}` };
+}
+
+/** o maior arquivo de foto que ela lê; a Anthropic aceita até 5 MB */
+const FOTO_MAX_BYTES = 4_500_000;
+const FOTO_ACEITA = new Set(["image/jpeg", "image/png", "image/gif", "image/webp"]);
+
+/**
+ * A foto do cliente, baixada para a IA ler.
+ *
+ * Pedido dele em 20/12/2026: o print de um item do cardápio ou a foto de
+ * um pedido antigo viram pedido, em vez de chamada para o restaurante.
+ * Quem decide se lê é o `atender()` -- com Pix em aberto a foto é o
+ * comprovante, e segue o caminho de sempre. Aqui só se baixa.
+ *
+ * Falhou? Não faz nada: a foto segue como antes, para o dono.
+ */
+async function verAFoto(paraAtender: MensagemKapso, token: string, messageId: string | undefined, tipo: string) {
+  if (tipoDoAtender(tipo) !== "image" || !messageId) return;
+
+  const atendente = await db.atendenteIa.findUnique({
+    where: { uazapiToken: token },
+    select: { uazapiBaseUrl: true, uazapiToken: true, fazPedidos: true },
+  });
+  if (!atendente?.uazapiBaseUrl || !atendente.uazapiToken || !atendente.fazPedidos) return;
+
+  const midia = await baixarMidia({ baseUrl: atendente.uazapiBaseUrl, token: atendente.uazapiToken }, messageId);
+  if (!midia) return;
+
+  try {
+    const resposta = await fetch(midia.url, { signal: AbortSignal.timeout(10_000) });
+    if (!resposta.ok) return;
+    const tipoDoArquivo = (midia.mimetype ?? resposta.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    if (!FOTO_ACEITA.has(tipoDoArquivo)) return;
+    const bytes = Buffer.from(await resposta.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > FOTO_MAX_BYTES) return;
+    paraAtender.imagem = {
+      base64: bytes.toString("base64"),
+      mimetype: tipoDoArquivo as NonNullable<MensagemKapso["imagem"]>["mimetype"],
+    };
+  } catch (erro) {
+    console.error("[uazapi/webhook] falha ao baixar a foto:", erro);
+  }
 }

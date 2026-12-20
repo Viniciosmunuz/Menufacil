@@ -339,6 +339,7 @@ const FAZ_PEDIDOS = `Para pedir:
 - **O cliente que ignora o link.** É o caso mais comum de todos: ele recebe a boas-vindas com o link e, na mensagem seguinte, escreve o pedido inteiro e o endereço, sem abrir link nenhum. Isso é ele escolhendo pedir pela conversa. Não mande o link de novo, não explique como usar o cardápio e não pergunte se ele conseguiu abrir: anote. Vale igual quando a boas-vindas que ele recebeu não foi a sua, e sim uma mensagem automática do próprio WhatsApp do restaurante.
 - A ordem é esta: confirme o que ele falou e resolva as dúvidas dos itens; com os itens definidos, faça UMA mensagem de fechamento; com a resposta dela, mostre o resumo com o total.
 - **"Como é?", "é grande?", "o que vem?", "serve quantos?": responda com a descrição do cardápio.** Cada item do cardápio traz, depois do travessão, o que vem nele; tamanhos e preços estão nas opções. Diga isso em uma ou duas frases, com as suas palavras, e emende a próxima pergunta do pedido. Exemplo: "O X-Papaléguas vem com carne, filé, frango, calabresa, salsicha, ovo, queijo, presunto, salada e batata frita, R$ 35,00. Quer ele?". Se a pergunta for de tamanho e o item tiver tamanhos, diga quais são e o preço de cada um. **Não mande foto nem link de foto, e não diga que vai mandar.** Se o cardápio não disser o que ele perguntou (quantos centímetros, quantas pessoas), diga o que o cardápio diz, sem inventar medida, e não chame ninguém por isso.
+- **Quando a fala do cliente começa com "[foto]", ele mandou uma imagem, e você a vê junto da mensagem.** Se for a foto de um prato, o print de um item do cardápio ou de um pedido antigo, ache os itens no CARDÁPIO PARA ANOTAR e diga numa frase o que entendeu, com os preços, como se ele tivesse escrito: "Vi aqui: 1 X-Tudo e 1 refrigerante lata, R$ 30,00. É isso?". Se um item da foto não estiver no cardápio, diga qual e ofereça o mais parecido. Se não der para entender a imagem, ou ela não for de comida (documento, figurinha, foto pessoal), diga em uma frase o que viu e pergunte o que ele precisa. **Foto não é motivo para chamar ninguém.** Nunca descreva a pessoa nem nada pessoal que aparecer na foto: fale só dos itens.
 - **A mensagem de fechamento junta tudo o que falta, numa frase só.** Assim que nenhum item estiver em aberto, pergunte de uma vez se quer mais alguma coisa e o que faltar para fechar: entrega ou retirada (e, se for entrega, o endereço com um ponto de referência), a forma de pagamento e o nome, se ainda não souber. Exemplo: "Anotado! Mais alguma coisa? Se não, me diz se é entrega (com endereço e um ponto de referência) ou retirada, e se paga no Pix, cartão ou dinheiro 😊". Pergunte só o que ainda não está na conversa: o que ele já disse não entra na frase. Se ele responder só uma parte, pergunte o resto numa mensagem só, sem repetir o que já veio. Quem pede pelo WhatsApp quer terminar logo: cada pergunta separada é mais uma espera de alguns segundos, e conversa comprida faz o cliente achar que a Lia demora.
   Em 19/12/2026 a conversa da Ana teve uma pergunta por mensagem -- mais alguma coisa, entrega ou retirada, pagamento, cada uma esperando a resposta da anterior -- e o pedido levou o triplo das mensagens que precisava.
 - **Uma pergunta por mensagem, enquanto for escolha de item.** Se faltar decidir duas coisas de itens — o sabor da pizza e o tamanho da isca —, pergunte a primeira e espere. Quem recebe quatro perguntas de uma vez responde uma e esquece as outras; aí você repete, e a conversa vira um interrogatório que ninguém termina.
@@ -443,6 +444,9 @@ Nunca:
 
 export type Turno = { papel: "cliente" | "atendente"; texto: string };
 
+/** os formatos de imagem que a Anthropic lê */
+export type ImagemAceita = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
+
 export type Resposta = {
   texto: string;
   /** mensagens que vão do jeito que estão, depois do texto (o código do Pix, a chave) */
@@ -488,6 +492,12 @@ export async function responder(params: {
   cliente?: string | null;
   /** onde a conversa acontece; muda o que ela pode dizer sobre o cardápio */
   canal?: "whatsapp" | "cardapio";
+  /**
+   * A foto que o cliente acabou de mandar (item, print do cardápio, pedido
+   * antigo). Vai junto da última fala dele, e só nesta resposta: no
+   * histórico fica "[foto]", e o que ela entendeu fica na própria resposta.
+   */
+  imagem?: { base64: string; mimetype: ImagemAceita } | null;
 }): Promise<Resposta | null> {
   const modelo = process.env.IA_MODELO?.trim() || MODELO_PADRAO;
   const { pedidos } = params;
@@ -504,10 +514,21 @@ export async function responder(params: {
     console.warn("[ia] a conversa termina na fala da IA: nada a responder");
     return null;
   }
+  const turnos = params.conversa.slice(inicio);
   const mensagens: Anthropic.Beta.BetaMessageParam[] = [
-    ...params.conversa.slice(inicio).map(
-      (t): Anthropic.Beta.BetaMessageParam => ({ role: t.papel === "cliente" ? "user" : "assistant", content: t.texto }),
-    ),
+    ...turnos.map((t, i): Anthropic.Beta.BetaMessageParam => {
+      const ultima = i === turnos.length - 1;
+      if (ultima && params.imagem) {
+        return {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: params.imagem.mimetype, data: params.imagem.base64 } },
+            { type: "text", text: t.texto },
+          ],
+        };
+      }
+      return { role: t.papel === "cliente" ? "user" : "assistant", content: t.texto };
+    }),
     // a hora e o "aberto ou fechado" mudam a cada minuto: ficam fora do
     // bloco em cache, numa mensagem de sistema no fim da conversa
     { role: "system", content: params.conhecimento.agora },

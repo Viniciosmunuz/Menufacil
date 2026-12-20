@@ -18,9 +18,10 @@ import {
   silencioDaEquipe,
 } from "./equipe";
 import { LEMBRETES } from "./lembrete-regras";
+import { esperaAntesDeResponder } from "./espera";
 import { reordenarAtrasadas } from "./ordem";
 import { criarConfirmadoPelaEquipe, oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
-import { responder, type Turno } from "./responder";
+import { responder, type ImagemAceita, type Turno } from "./responder";
 import { emojiDaCasa, soUmAgradecimento, soUmCumprimento, textoDaSaudacao } from "./saudacao";
 import { variantes } from "./telefone";
 
@@ -224,6 +225,11 @@ export type MensagemKapso = {
    * é a IA, com a instrução que vai junto no contexto.
    */
   push_name?: string;
+  /**
+   * A foto que o cliente mandou, já baixada (só pela uazapi, ver o
+   * webhook). Com ela, a Lia lê a imagem em vez de deixar para o dono.
+   */
+  imagem?: { base64: string; mimetype: ImagemAceita };
 };
 
 export async function atender(evento: MensagemKapso) {
@@ -473,6 +479,21 @@ export async function atender(evento: MensagemKapso) {
   if (ehLocalizacao && !texto) texto = MARCA_LOCALIZACAO;
 
   /**
+   * A foto que ela lê: o prato, o print de um item, um pedido antigo.
+   *
+   * Pedido dele em 20/12/2026: até aqui toda foto que não fosse comprovante
+   * ficava para o dono, e virava chamada. Com Pix em aberto a foto continua
+   * sendo tratada como comprovante, lá embaixo -- é quase sempre isso.
+   */
+  const fotoParaLer =
+    m.type === "image" &&
+    Boolean(evento.imagem) &&
+    atendente.fazPedidos &&
+    Boolean(telefone) &&
+    !(await pixEmAberto(restaurantId, telefone!));
+  if (fotoParaLer) texto = texto ? `[foto] ${texto}` : "[foto]";
+
+  /**
    * O mapa, lido antes de a mensagem ser gravada.
    *
    * **Antes de gravar, e não na hora de responder**, porque o que fica
@@ -629,7 +650,7 @@ export async function atender(evento: MensagemKapso) {
    * uma foto não está esperando a IA responder, e o bloco de mídia lá
    * embaixo já sabe o que fazer com ela.
    */
-  const ehMidia = !ehLocalizacao && (m.type !== "text" || !texto);
+  const ehMidia = !ehLocalizacao && !fotoParaLer && (m.type !== "text" || !texto);
 
   if (silencio.quieta) {
     if (silencio.motivo === "equipe") {
@@ -804,6 +825,13 @@ export async function atender(evento: MensagemKapso) {
     })) > 0;
 
   if (await ultrapassada()) return;
+
+  // Uns segundos para o cliente terminar de escrever (ver `espera.ts`).
+  const espera = esperaAntesDeResponder(texto, ehMidia);
+  if (espera > 0) {
+    await new Promise((r) => setTimeout(r, espera));
+    if (await ultrapassada()) return;
+  }
 
   const conhecimento = await conhecimentoDoRestaurante(restaurantId, {
     comIds: atendente.fazPedidos,
@@ -1068,6 +1096,7 @@ export async function atender(evento: MensagemKapso) {
       ? { restaurantId, slug: conhecimento.slug, contato, telefone }
       : undefined,
     oferece: atendente.ofertas,
+    imagem: fotoParaLer ? evento.imagem : null,
   });
   if (!resposta) return;
 
