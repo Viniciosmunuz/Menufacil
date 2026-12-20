@@ -230,3 +230,16 @@ export function minutosAteAbrir(openMode: OpenMode, hours: OpeningHourData[], no
   }
   return null;
 }
+
+/**
+ * Quantos minutos faltam para fechar o turno de agora (o que `turnoDeAgora`
+ * devolve). Turno que passa da meia-noite conta até a madrugada.
+ */
+export function minutosParaFechar(turno: Pick<OpeningHourData, "opensAt" | "closesAt">, now = new Date()) {
+  const { minutes } = localClock(now);
+  const open = toMinutes(turno.opensAt);
+  const close = toMinutes(turno.closesAt);
+  let falta = close - minutes;
+  if (close <= open && minutes >= open) falta += 24 * 60;
+  return falta;
+}

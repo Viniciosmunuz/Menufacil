@@ -12,6 +12,7 @@ import {
 } from "@/lib/opening-hours";
 import { appUrl } from "@/lib/site";
 import { maisPedidos } from "@/server/public/restaurants";
+import { type Codigos, novoDicionario } from "./codigos";
 
 // O que a IA sabe sobre o restaurante.
 //
@@ -57,6 +58,11 @@ export type Conhecimento = {
   cemPorCento: boolean;
   /** o horário de hoje pela lista; `null` fora dela (aberta no botão) */
   turno: { opensAt: string; closesAt: string } | null;
+  /**
+   * Os códigos curtos do cardápio ("p12" → o código do banco), só quando o
+   * cardápio foi montado para anotar pedido. Ver `codigos.ts`.
+   */
+  codigos: Codigos;
 };
 
 type GrupoDeOpcoes = {
@@ -68,8 +74,8 @@ type GrupoDeOpcoes = {
   options: { id: string; name: string; priceCents: number; available: boolean }[];
 };
 
-/** "Tamanho (escolha 1): Pequena [id]; Grande [id] +R$ 5,00" */
-function linhaDoGrupo(g: GrupoDeOpcoes) {
+/** "Tamanho (escolha 1): Pequena [o1]; Grande [o2] +R$ 5,00" */
+function linhaDoGrupo(g: GrupoDeOpcoes, curto: (id: string) => string) {
   const regra =
     g.minSelect === g.maxSelect
       ? `escolha ${g.minSelect}`
@@ -78,7 +84,7 @@ function linhaDoGrupo(g: GrupoDeOpcoes) {
         : `escolha de ${g.minSelect} a ${g.maxSelect}`;
   const meio = g.halfHalf ? ", aceita meio a meio com 2" : "";
   const opcoes = g.options
-    .map((o) => `${o.name} [${o.id}]${o.priceCents > 0 ? ` +${formatCents(o.priceCents)}` : ""}${o.available ? "" : " [ESGOTADO]"}`)
+    .map((o) => `${o.name} [${curto(o.id)}]${o.priceCents > 0 ? ` +${formatCents(o.priceCents)}` : ""}${o.available ? "" : " [ESGOTADO]"}`)
     .join("; ");
   return `    ${g.name} (${regra}${meio}): ${opcoes}`;
 }
@@ -320,6 +326,7 @@ export async function conhecimentoDoRestaurante(
     linhas.push("");
   }
 
+  const dicionario = novoDicionario();
   if (!comIds) {
     linhas.push("CARDÁPIO (preços em reais):");
     for (const c of r.menuCategories) {
@@ -353,9 +360,9 @@ export async function conhecimentoDoRestaurante(
         ].filter(Boolean);
         const descricao = p.description ? ` — ${p.description.slice(0, 120)}` : "";
         linhas.push(
-          `- ${p.name} [${p.id}]: ${preco}${p.available ? "" : " [ESGOTADO HOJE]"}${destaques.has(p.id) ? " [MAIS PEDIDO]" : ""}${extras.length ? ` (${extras.join("; ")})` : ""}${descricao}`,
+          `- ${p.name} [${dicionario.curto(p.id, "produto")}]: ${preco}${p.available ? "" : " [ESGOTADO HOJE]"}${destaques.has(p.id) ? " [MAIS PEDIDO]" : ""}${extras.length ? ` (${extras.join("; ")})` : ""}${descricao}`,
         );
-        for (const g of p.optionGroups) linhas.push(linhaDoGrupo(g));
+        for (const g of p.optionGroups) linhas.push(linhaDoGrupo(g, (id) => dicionario.curto(id, "opcao")));
       }
     }
   }
@@ -410,7 +417,7 @@ export async function conhecimentoDoRestaurante(
   // o horário de hoje para as respostas prontas; aberta no botão fora da
   // lista, nenhum (ver `respostas-prontas.ts`)
   const turno = aberto && peloHorario ? turnoDeAgora(horas) : null;
-  return { fixo: linhas.join("\n"), agora, link, nome: r.name, dono, slug: r.slug, aberto, inicioDoTurno, cemPorCento, turno };
+  return { fixo: linhas.join("\n"), agora, link, nome: r.name, dono, slug: r.slug, aberto, inicioDoTurno, cemPorCento, turno, codigos: dicionario.mapa };
 }
 
 /** "@papaleguas", venha o cadastro como "@papaleguas" ou como o endereço inteiro */

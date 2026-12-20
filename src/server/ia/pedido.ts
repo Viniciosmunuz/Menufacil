@@ -12,11 +12,13 @@ import { appUrl } from "@/lib/site";
 import { OrderError, checkoutSchema, parseItems, placeOrder, prepararPedido } from "@/server/orders/place-order";
 import { pixDoPedido } from "@/server/pagamentos/pix";
 
+import { type Codigos, traduzirItem } from "./codigos";
 import { observacoesComAcrescimo } from "./acrescimo";
 import { comoMostrarResumo, resumoAindaVale } from "./confirmacao";
 import { EQUIPE_ASSUMIU_H } from "./equipe";
 import { divisaoDoPagamento, divisaoNasObservacoes, juntarObservacoes } from "./pagamento-dividido";
 import { telefoneDoSite, variantes } from "./telefone";
+import { FRASE_DE_CONFIRMACAO } from "./voltas";
 
 // O Menu Fácil IA anotando pedido e ajudando com o Pix.
 //
@@ -53,6 +55,8 @@ export type ContextoDoPedido = {
   contato: string;
   /** o telefone de quem conversa; sem ele não há pedido */
   telefone: string | null;
+  /** os códigos curtos do cardápio que a IA leu ("p12" → código do banco); ver `codigos.ts` */
+  codigos?: Codigos;
 };
 
 export type ResultadoDaFerramenta = {
@@ -65,6 +69,12 @@ export type ResultadoDaFerramenta = {
   imagens?: string[];
   /** o texto pronto para o cliente, quando a ferramenta já o escreve (o do Pix) */
   paraOCliente?: string;
+  /**
+   * O `paraOCliente` pode ir direto ao cliente, sem a IA dar mais uma volta
+   * só para copiá-lo: é o resumo conferido (ver `voltas.ts`). Quem decide se
+   * vai direto é o `responder`, que sabe se o cliente perguntou algo.
+   */
+  direto?: boolean;
 };
 
 // ─── as ferramentas, do jeito que a IA as vê ──────────────────────────
@@ -192,7 +202,7 @@ const numero = (v: unknown) => {
 const lista = (v: unknown) => (Array.isArray(v) ? v : []);
 
 /** traduz o pedido da IA para o formato do formulário do site */
-function paraOCheckout(entrada: Record<string, unknown>, telefone: string) {
+function paraOCheckout(entrada: Record<string, unknown>, telefone: string, codigos?: Codigos) {
   const pagamento = texto(entrada.pagamento);
   const metodo = pagamento === "CARTAO" ? "CARD" : pagamento === "DINHEIRO" ? "CASH" : pagamento;
   const troco = texto(entrada.troco_para)?.trim();
@@ -232,8 +242,10 @@ function paraOCheckout(entrada: Record<string, unknown>, telefone: string) {
     needsChange: metodo === "CASH" && checkoutDeEntrega ? (troco ? "sim" : "nao") : undefined,
     changeFor: metodo === "CASH" && checkoutDeEntrega ? troco : undefined,
   };
+  // os códigos curtos viram os do banco aqui, antes de conferir ou guardar
+  // qualquer coisa: daqui em diante é o pedido de sempre (ver `codigos.ts`)
   const itens = lista(entrada.itens).map((bruto) => {
-    const i = (bruto ?? {}) as Record<string, unknown>;
+    const i = traduzirItem(bruto, codigos);
     return {
       productId: texto(i.produto_id),
       quantity: Number(i.quantidade),
@@ -300,7 +312,7 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
       "Com pagamento dividido, o campo pagamento é a forma paga na entrega ou na retirada (CARTAO ou DINHEIRO), nunca PIX:" +
         " o Pix sairia cobrado pelo total. Escreva a divisão em pagamento_dividido e confira de novo, sem perguntar nada ao cliente.",
     );
-  const dados = paraOCheckout(entrada, ctx.telefone);
+  const dados = paraOCheckout(entrada, ctx.telefone, ctx.codigos);
   const r = await conferir(ctx.slug, dados);
   if ("problema" in r) return erro(`O sistema não aceitou o pedido: ${r.problema}${COMO_CONTAR}`);
 
@@ -465,12 +477,15 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
   // responde ou responde outra coisa.
   const pedirConfirmacao =
     p.method === "PIX"
-      ? "Me confirma se está tudo certo? Assim que você confirmar, te mando o Pix, e o restaurante começa a preparar quando o pagamento cair 😊"
-      : "Me confirma se está tudo certo? Assim que você confirmar, o pedido vai para o restaurante começar a preparar 😊";
+      ? `${FRASE_DE_CONFIRMACAO} Assim que você confirmar, te mando o Pix, e o restaurante começa a preparar quando o pagamento cair 😊`
+      : `${FRASE_DE_CONFIRMACAO} Assim que você confirmar, o pedido vai para o restaurante começar a preparar 😊`;
   return {
     texto:
       "Conferido, ainda NÃO criado. Mande este resumo ao cliente, com o total, e termine a mensagem exatamente com a frase de confirmação abaixo, sem trocar por outra pergunta:" +
       `\n\n${resumo}\n\n${pedirConfirmacao}`,
+    // o mesmo texto, pronto para ir direto ao cliente (ver `voltas.ts`)
+    paraOCliente: `Aqui está o resumo do seu pedido:\n\n${resumo.replace(/^Total: (.*)$/m, "*Total: $1*")}\n\n${pedirConfirmacao}`,
+    direto: true,
   };
 }
 
@@ -651,16 +666,34 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
  * uma mensagem pronta com o número do pedido (e o Pix, se for o caso),
  * igual aos avisos automáticos.
  */
-export async function criarConfirmadoPelaEquipe(
-  ctx: ContextoDoPedido,
-): Promise<{ numero: number; mensagens: ({ texto: string } | { imagem: string })[] } | null> {
+export function criarConfirmadoPelaEquipe(ctx: ContextoDoPedido) {
   // A equipe perguntou se confirma, então o resumo continua de pé enquanto
   // ela estiver na conversa: os 30 minutos da Lia valem para quem ainda
   // não respondeu, e aqui o cliente respondeu a uma pessoa. O preço é
   // conferido de novo na hora de criar, como sempre.
-  const criado = await criarDoRascunho(ctx, { validadeMin: EQUIPE_ASSUMIU_H * 60 });
+  return criarComMensagemPronta(ctx, EQUIPE_ASSUMIU_H * 60, "sim dado à equipe");
+}
+
+/**
+ * O "sim" claro ao resumo que a própria Lia mostrou.
+ *
+ * Pedido dele em 20/12/2026, para gastar menos crédito (ver `voltas.ts`):
+ * o mesmo caminho do sim dado à equipe, com as mesmas travas do
+ * `criar_pedido` e a mesma mensagem pronta, sem a IA pensar. Se alguma
+ * trava recusar, volta `null` e quem responde é a IA, como antes.
+ */
+export function criarConfirmadoPeloCliente(ctx: ContextoDoPedido) {
+  return criarComMensagemPronta(ctx, RASCUNHO_VALE_MIN, "sim ao resumo");
+}
+
+async function criarComMensagemPronta(
+  ctx: ContextoDoPedido,
+  validadeMin: number,
+  origem: string,
+): Promise<{ numero: number; mensagens: ({ texto: string } | { imagem: string })[] } | null> {
+  const criado = await criarDoRascunho(ctx, { validadeMin });
   if ("falha" in criado) {
-    console.info(`[ia] sim dado à equipe, pedido não criado: ${criado.falha.texto.slice(0, 80)}`);
+    console.info(`[ia] ${origem}, pedido não criado: ${criado.falha.texto.slice(0, 80)}`);
     return null;
   }
   const { pedido } = criado;
@@ -945,7 +978,7 @@ async function acrescentarAoPedido(ctx: ContextoDoPedido, entrada: Record<string
 
   let preparado;
   try {
-    const items = parseItems(paraOCheckout(entrada, ctx.telefone).itens);
+    const items = parseItems(paraOCheckout(entrada, ctx.telefone, ctx.codigos).itens);
     preparado = await prepararPedido({ slug: ctx.slug, input: input.data, items, acrescimo: true });
   } catch (e) {
     if (e instanceof OrderError) return erro(`O sistema não aceitou o item: ${e.message}${COMO_CONTAR}`);

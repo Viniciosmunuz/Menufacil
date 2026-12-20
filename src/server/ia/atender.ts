@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { orderStatusLabel } from "@/lib/labels";
 
 import { formatPhone } from "@/lib/format";
-import { isOpenNow } from "@/lib/opening-hours";
+import { isOpenNow, minutosParaFechar } from "@/lib/opening-hours";
 import { avisarClienteChamou } from "@/server/push/avisos";
 
 import { conhecimentoDoRestaurante } from "./conhecimento";
@@ -24,11 +24,19 @@ import { registrarGasto, tetoEstourado } from "./gasto";
 import { textoDoTeto } from "./gasto-regras";
 import { depoisDoPedido, linhaDoPedidoEnviado } from "./historico";
 import { reordenarAtrasadas } from "./ordem";
-import { criarConfirmadoPelaEquipe, oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
+import { tempoDoCache } from "./cache-regras";
+import {
+  criarConfirmadoPelaEquipe,
+  criarConfirmadoPeloCliente,
+  oQueSabemosDoCliente,
+  pixEmAberto,
+  RASCUNHO_VALE_MIN,
+} from "./pedido";
 import { responder, type Turno } from "./responder";
 import { respostaPronta } from "./respostas-prontas";
 import { emojiDaCasa, soUmAgradecimento, soUmCumprimento, textoDaSaudacao } from "./saudacao";
 import { variantes } from "./telefone";
+import { pediuConfirmacaoDoResumo, semPergunta } from "./voltas";
 
 
 
@@ -1036,6 +1044,42 @@ export async function atender(evento: MensagemKapso) {
   }
 
   /**
+   * O "sim" claro ao resumo que ela mostrou: vira pedido sem a IA pensar.
+   *
+   * Pedido dele em 20/12/2026, para gastar menos crédito (ver `voltas.ts`).
+   * Vale só quando a última fala dela pediu a confirmação do resumo (a frase
+   * fixa do `conferir_pedido`, ou o lembrete), o resumo guardado é anterior a
+   * essa fala e o cliente respondeu com um sim curto, sem mudar nada. As
+   * travas são as do `criar_pedido`; se alguma recusar, a IA responde como
+   * antes. A mensagem que sai é a mesma "Pedido #N anotado..." de sempre.
+   */
+  if (
+    atendente.fazPedidos &&
+    telefone &&
+    !ehMidia &&
+    ultimoTurno?.papel === "cliente" &&
+    ehSimCurto(ultimoTurno.texto) &&
+    ultimaFalaDaIa &&
+    (pediuConfirmacaoDoResumo(ultimaFalaDaIa.texto) || LEMBRETES.includes(ultimaFalaDaIa.texto))
+  ) {
+    const rascunho = await db.iaRascunho.findUnique({
+      where: { restaurantId_contato: { restaurantId, contato } },
+      select: { createdAt: true },
+    });
+    // o resumo é o que ela mostrou, e o cliente não escreveu de novo enquanto isso
+    if (rascunho && rascunho.createdAt <= ultimaFalaDaIa.createdAt && !(await ultrapassada())) {
+      const criado = await criarConfirmadoPeloCliente({ restaurantId, slug: conhecimento.slug, contato, telefone });
+      if (criado) {
+        for (const msg of criado.mensagens) {
+          await enviar("imagem" in msg ? { imagem: msg.imagem } : msg.texto, true);
+        }
+        console.info(`[ia] sim ao resumo: pedido #${criado.numero} criado sem IA`);
+        return;
+      }
+    }
+  }
+
+  /**
    * O "Ok, obrigado" que não precisa de resposta nenhuma.
    *
    * O caso que ele viu em 02/12/2026: a cliente mandou "Olá, boa noite",
@@ -1160,12 +1204,36 @@ export async function atender(evento: MensagemKapso) {
     console.info(`[ia] depois do pedido #${pedidoEnviado?.number}: lê ${paraIa.length} de ${conversa.length} turnos`);
   }
 
+  /**
+   * Na última hora antes de fechar, guarda as regras por cinco minutos, e
+   * não por uma hora, se o guardado já venceu (ver `cache-regras.ts`).
+   * Pedido dele em 20/12/2026.
+   */
+  const falta = conhecimento.turno ? minutosParaFechar(conhecimento.turno, new Date(agora)) : null;
+  const guardarPor =
+    falta != null && falta <= 60
+      ? tempoDoCache({
+          agora: new Date(agora),
+          fechaEm: new Date(agora + falta * 60_000),
+          respostas: (
+            await db.iaMensagem.findMany({
+              where: { restaurantId, papel: "IA", automatica: false, createdAt: { gte: new Date(agora - 3 * 60 * 60_000) } },
+              select: { createdAt: true },
+            })
+          ).map((r) => r.createdAt),
+        })
+      : "1h";
+  if (guardarPor === "5m") console.info("[ia] última hora antes de fechar: guarda as regras só por 5 minutos");
+
   const resposta = await responder({
     conhecimento,
     conversa: paraIa,
     cliente: contexto,
+    // com a oferta ligada ela pode querer sugerir algo junto do resumo: aí a volta fica
+    resumoDireto: !atendente.ofertas && paraIa.at(-1)?.papel === "cliente" && semPergunta(paraIa.at(-1)!.texto),
+    guardarPor,
     pedidos: atendente.fazPedidos
-      ? { restaurantId, slug: conhecimento.slug, contato, telefone }
+      ? { restaurantId, slug: conhecimento.slug, contato, telefone, codigos: conhecimento.codigos }
       : undefined,
     oferece: atendente.ofertas,
   });
