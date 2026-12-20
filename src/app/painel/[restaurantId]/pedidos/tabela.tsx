@@ -212,7 +212,16 @@ export function TabelaDePedidos<T extends Pedido>({
                     <div className="flex items-center gap-3">
                       {marcar?.(p)}
                       <div className="min-w-0">
-                        <p className="font-extrabold tabular-nums">#{p.number}</p>
+                        {/* A fitinha da Lia presa na borda de cima, logo depois
+                            do número, no branco que sobra na coluna. Pedido
+                            dele em 20/12/2026: em cima do nome ela atrapalhava
+                            a leitura. Ela se apoia no número (por isso o
+                            `relative` nele) e sobe os 12 px do respiro da
+                            célula mais 1 px da borda, até o alto da linha. */}
+                        <p className="relative w-fit font-extrabold tabular-nums">
+                          #{p.number}
+                          {p.feitoPelaIa && <FitaDaLia className="-top-[13px] left-full ml-2" />}
+                        </p>
                         {/* Embaixo do número, só há quanto tempo o pedido está com
                             o restaurante; o horário em que foi feito foi para a
                             coluna do lado. Pedido dele em 20/12/2026: o tempo
@@ -224,10 +233,7 @@ export function TabelaDePedidos<T extends Pedido>({
                     </div>
                   </td>
 
-                  <td className="relative px-4 py-3 align-middle">
-                    {/* o pedido que a Lia anotou na conversa: a fitinha laranja
-                        presa na borda de cima, em cima do nome */}
-                    {p.feitoPelaIa && <FitaDaLia className="left-4" />}
+                  <td className="px-4 py-3 align-middle">
                     {/* Só os dois primeiros nomes, numa largura fixa: os nomes
                         começam e terminam no mesmo lugar. Pedido dele em
                         20/12/2026; o nome inteiro fica no pedido aberto e no

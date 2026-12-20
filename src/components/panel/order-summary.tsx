@@ -287,7 +287,7 @@ export function OrderDrawer({
             número. A fitinha laranja presa na borda de cima, acima do valor.
             Dentro do summary porque o que fica fora dele some com a gaveta
             fechada. */}
-        {o.feitoPelaIa && <FitaDaLia className="right-12" />}
+        {o.feitoPelaIa && <FitaDaLia className="-top-px right-12" />}
         {/* Largura mínima, e não fixa.
 
             A coluna existe para os nomes começarem todos na mesma

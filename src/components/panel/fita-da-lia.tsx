@@ -7,14 +7,15 @@ import { cn } from "@/lib/cn";
 // pasta. Não ocupa espaço na linha -- o nome, o selo de status e o valor
 // continuam no mesmo lugar em todo pedido -- e se vê de longe.
 //
-// Quem a usa põe `relative` no pai e escolhe o lado com `className`.
+// Quem a usa põe `relative` no pai e escolhe a altura e o lado com
+// `className` (a altura não vem aqui porque `cn` não desempata classes).
 
 export function FitaDaLia({ className }: { className?: string }) {
   return (
     <span
       title="Pedido anotado pela Lia"
       className={cn(
-        "pointer-events-none absolute -top-px z-10 rounded-b-md bg-brand px-2 pt-0.5 pb-1 text-[10px] leading-none font-extrabold tracking-wider text-white",
+        "pointer-events-none absolute z-10 rounded-b-md bg-brand px-2 pt-0.5 pb-1 text-[10px] leading-none font-extrabold tracking-wider text-white",
         className,
       )}
     >
