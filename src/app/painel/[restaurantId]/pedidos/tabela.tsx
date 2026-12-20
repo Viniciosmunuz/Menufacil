@@ -69,10 +69,16 @@ const emRota = (p?: { status: OrderStatus }) => p?.status === "OUT_FOR_DELIVERY"
 const passo = (p: Pedido) =>
   FINAL_ORDER_STATUSES.includes(p.status) ? null : nextOrderStep(p.status, p.type, p.paymentMethod, p.origin, pagamentoConfirmado(p.payment));
 
+// A forma de pagamento da linha, cada uma com a sua cor.
+//
+// Pedido dele em 20/12/2026: Pix azul, dinheiro verde e cartão numa cor
+// que lembre cartão sem ser nenhuma das duas -- o roxo (uva), o mesmo
+// tom do painel. Antes o dinheiro ficava sem cor e parecia apagado ao
+// lado dos outros.
 const PAGAMENTO: Record<PaymentMethod, { nome: string; icone: typeof QrCode; cor: string }> = {
-  PIX: { nome: "Pix", icone: QrCode, cor: "bg-success/10 text-success" },
-  CARD: { nome: "Cartão", icone: CreditCard, cor: "bg-info/10 text-info" },
-  CASH: { nome: "Dinheiro", icone: Banknote, cor: "bg-surface-3 text-ink" },
+  PIX: { nome: "Pix", icone: QrCode, cor: "bg-info/10 text-info" },
+  CARD: { nome: "Cartão", icone: CreditCard, cor: "bg-uva/12 text-uva" },
+  CASH: { nome: "Dinheiro", icone: Banknote, cor: "bg-success/10 text-success" },
 };
 
 type Pedido = {
@@ -238,7 +244,10 @@ export function TabelaDePedidos<T extends Pedido>({
                   </td>
 
                   <td className="px-4 py-3 align-middle">
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", forma.cor)}>
+                    {/* Todas da mesma largura, a do "Dinheiro", como os botões
+                        de passo: de linha em linha a coluna fica alinhada, em
+                        vez de um selo pequeno, um grande, um pequeno. */}
+                    <span className={cn("inline-flex w-24 items-center justify-center gap-1.5 rounded-full py-1 text-xs font-bold", forma.cor)}>
                       <Icone className="size-3.5" aria-hidden="true" />
                       {forma.nome}
                     </span>
