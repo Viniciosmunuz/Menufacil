@@ -17,6 +17,7 @@ import {
   MARCA_CHAMOU,
   silencioDaEquipe,
 } from "./equipe";
+import { LEMBRETES } from "./lembrete-regras";
 import { reordenarAtrasadas } from "./ordem";
 import { criarConfirmadoPelaEquipe, oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
 import { responder, type Turno } from "./responder";
@@ -1051,7 +1052,9 @@ export async function atender(evento: MensagemKapso) {
         where: { restaurantId, contato, createdAt: { gte: new Date(agora - RASCUNHO_VALE_MIN * 60_000) } },
       })) > 0;
 
-    if (ultimaDaIa.automatica || (!elaPerguntou && !esperandoOSim)) {
+    // o lembrete do resumo é texto pronto, mas pergunta: um "ok" ali é o sim
+    const foiLembrete = LEMBRETES.includes(ultimaDaIa.texto);
+    if (!foiLembrete && (ultimaDaIa.automatica || (!elaPerguntou && !esperandoOSim))) {
       console.info("[ia] despedida sem pergunta aberta: não respondeu");
       return;
     }
