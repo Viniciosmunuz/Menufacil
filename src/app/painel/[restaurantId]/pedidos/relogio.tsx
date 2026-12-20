@@ -25,8 +25,11 @@ export function Decorrido({ desde }: { desde: string }) {
   const m = Math.floor((segundos % 3600) / 60);
   const s = segundos % 60;
 
-  // passou de um dia: contar as horas deixa de dizer alguma coisa
-  const texto = h >= 24 ? `${Math.floor(h / 24)}d` : `${dois(h)}:${dois(m)}:${dois(s)}`;
+  // Minutos e segundos; a hora só entra quando chega a uma hora. Pedido
+  // dele em 20/12/2026: o "00:" da frente aparecia em quase todo pedido e
+  // não dizia nada. Passou de um dia, contar as horas deixa de dizer
+  // alguma coisa.
+  const texto = h >= 24 ? `${Math.floor(h / 24)}d` : h >= 1 ? `${h}:${dois(m)}:${dois(s)}` : `${dois(m)}:${dois(s)}`;
 
   return (
     <span suppressHydrationWarning className="tabular-nums">

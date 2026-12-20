@@ -10,7 +10,7 @@ import { LinhaDePedido } from "./linha";
 import type { OrderOrigin, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
-import { formatCents, formatPhone, formatTime } from "@/lib/format";
+import { formatCents, formatTime } from "@/lib/format";
 import { orderStatusLabel } from "@/lib/labels";
 import { abreSecao, contarSecao } from "@/lib/secoes-da-lista";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
@@ -212,14 +212,13 @@ export function TabelaDePedidos<T extends Pedido>({
                       {marcar?.(p)}
                       <div className="min-w-0">
                         <p className="font-extrabold tabular-nums">#{p.number}</p>
-                        {/* Embaixo do número, há quanto tempo o pedido está com o
-                            restaurante; o horário em que foi feito foi para a
+                        {/* Embaixo do número, só há quanto tempo o pedido está com
+                            o restaurante; o horário em que foi feito foi para a
                             coluna do lado. Pedido dele em 20/12/2026: o tempo
-                            de espera é o que se procura primeiro, e fica colado
-                            no número de quem espera. */}
-                        <p className="text-xs text-muted">
-                          {relogio(p.createdAt)} · {p.type === "DELIVERY" ? "Entrega" : "Retirada"}
-                        </p>
+                            de espera é o que se procura primeiro. Entrega ou
+                            retirada, e o telefone do cliente, saíram da linha:
+                            quem precisa abre o olho e vê no pedido aberto. */}
+                        <p className="text-xs text-muted">{relogio(p.createdAt)}</p>
                       </div>
                     </div>
                   </td>
@@ -247,7 +246,6 @@ export function TabelaDePedidos<T extends Pedido>({
                         </span>
                       )}
                     </div>
-                    {p.customerWhatsapp && <p className="text-xs text-muted">{formatPhone(p.customerWhatsapp)}</p>}
                   </td>
 
                   <td className="px-4 py-3 align-middle">
