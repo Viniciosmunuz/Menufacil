@@ -67,14 +67,21 @@ export function OrderStepActions({
     </>
   );
 
-  // Pedido esperando o Pix do Mercado Pago: não há passo (quem confirma é o Mercado
-  // Pago), e no lugar dele fica o cifrão pequeno, ao lado do cancelar --
-  // para quando o cliente pagou por fora.
+  // Pedido esperando o Pix do Mercado Pago: não há passo (quem confirma é o
+  // Mercado Pago), e no lugar dele fica o "Pix pago por fora", ao lado do
+  // cancelar -- para quando o cliente pagou por fora. Mesma grade dos passos:
+  // meia linha cada no celular.
   if (marcarPagoAction && podeMarcarComoPago(order)) {
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <BotaoMarcarPago orderId={order.id} hidden={hidden} action={marcarPagoAction} size={size} />
-        <form action={action}>
+      <div className="grid grid-cols-2 items-start gap-2 [&>form>button]:w-full sm:flex sm:flex-wrap sm:items-center sm:[&>form>button]:w-auto">
+        <BotaoMarcarPago
+          orderId={order.id}
+          hidden={hidden}
+          action={marcarPagoAction}
+          size={size}
+          className="has-[span]:col-span-2 sm:col-auto"
+        />
+        <form action={action} className="has-[span]:col-span-2 sm:col-auto">
           {fields("CANCELED")}
           <ConfirmButton size={size} confirmText="Sim, cancelar pedido" cancelText="Voltar">
             Cancelar pedido
