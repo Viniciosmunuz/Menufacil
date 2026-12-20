@@ -149,7 +149,7 @@ export function TabelaDePedidos<T extends Pedido>({
             <th scope="col">Cliente</th>
             <th scope="col">Pagamento</th>
             <th scope="col">Valor</th>
-            <th scope="col">Tempo</th>
+            <th scope="col">Horário</th>
             <th scope="col">Status</th>
             <th scope="col">Ações</th>
           </tr>
@@ -212,8 +212,13 @@ export function TabelaDePedidos<T extends Pedido>({
                       {marcar?.(p)}
                       <div className="min-w-0">
                         <p className="font-extrabold tabular-nums">#{p.number}</p>
+                        {/* Embaixo do número, há quanto tempo o pedido está com o
+                            restaurante; o horário em que foi feito foi para a
+                            coluna do lado. Pedido dele em 20/12/2026: o tempo
+                            de espera é o que se procura primeiro, e fica colado
+                            no número de quem espera. */}
                         <p className="text-xs text-muted">
-                          {formatTime(p.createdAt)} · {p.type === "DELIVERY" ? "Entrega" : "Retirada"}
+                          {relogio(p.createdAt)} · {p.type === "DELIVERY" ? "Entrega" : "Retirada"}
                         </p>
                       </div>
                     </div>
@@ -259,7 +264,7 @@ export function TabelaDePedidos<T extends Pedido>({
                     {formatCents(p.totalCents)}
                   </td>
 
-                  <td className="px-4 py-3 align-middle text-sm text-muted">{relogio(p.createdAt)}</td>
+                  <td className="px-4 py-3 align-middle text-sm text-muted tabular-nums">{formatTime(p.createdAt)}</td>
 
                   <td className="px-4 py-3 align-middle">
                     {/* Todos os selos com a mesma largura mínima, como os botões
