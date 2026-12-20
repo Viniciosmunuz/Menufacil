@@ -322,13 +322,15 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
           pedidos começava mais embaixo sem nada ter aparecido. */}
       <div className="flex items-center gap-3">
         <BotaoSelecionar />
-        {/* As abas num trilho só, como um seletor: a escolhida sobe em
-            branco, com o número numa bolinha laranja; as outras ficam no
-            trilho, com o número em cinza. Pedido dele em 20/12/2026, para
-            modernizar -- antes eram quatro pílulas soltas com borda, e a
-            escolhida só mudava de cor. */}
-        <nav className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label="Filtrar pedidos">
-          <div className="inline-flex gap-1 rounded-full border border-line bg-surface-2 p-1">
+        {/* As abas como texto com um traço embaixo da escolhida.
+            Pedido dele em 20/12/2026: mais limpas e discretas, ocupando
+            menos da tela. A escolhida fica escura com o traço laranja; as
+            outras em cinza, e o número de cada uma pequeno ao lado. */}
+        <nav
+          className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0"
+          aria-label="Filtrar pedidos"
+        >
+          <div className="flex gap-5 border-b border-line">
             {(Object.keys(FILTERS) as FilterKey[]).map((key) => {
               const ativa = key === filter;
               return (
@@ -337,21 +339,12 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                   href={href(key)}
                   aria-current={ativa ? "page" : undefined}
                   className={cn(
-                    "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-bold whitespace-nowrap transition-colors",
-                    ativa
-                      ? "bg-surface text-ink shadow-[0_1px_2px_rgb(28_25_23/0.08),0_2px_8px_-2px_rgb(28_25_23/0.12)]"
-                      : "text-muted hover:text-ink",
+                    "-mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 text-sm font-bold whitespace-nowrap transition-colors",
+                    ativa ? "border-brand text-ink" : "border-transparent text-muted hover:text-ink",
                   )}
                 >
                   {FILTERS[key].label}
-                  <span
-                    className={cn(
-                      "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs tabular-nums",
-                      ativa ? "bg-brand text-brand-ink" : "bg-surface-3 text-muted",
-                    )}
-                  >
-                    {countOf(key)}
-                  </span>
+                  <span className={cn("text-xs tabular-nums", ativa ? "text-brand" : "text-faint")}>{countOf(key)}</span>
                 </Link>
               );
             })}

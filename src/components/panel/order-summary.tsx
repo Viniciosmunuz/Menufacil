@@ -294,14 +294,15 @@ export function OrderDrawer({
               acabava passando por cima do total. Cada um corta um pouco. */}
           <span className="min-w-0 truncate font-bold sm:max-w-56">{o.customerName}</span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-auto sm:flex-nowrap">
-            {/* Em rota, a motinha verde sozinha: é o que se procura na lista
-                cheia, e o nome do status não acrescenta nada ao desenho.
-                Quem usa leitor de tela continua ouvindo o nome. */}
-            <Badge tone={orderStatusToneNoPainel[o.status]} className={o.status === "OUT_FOR_DELIVERY" ? "shrink-0 px-2.5" : "shrink-0"}>
+            {/* O mesmo selo da tabela do computador: todos com a mesma
+                largura mínima, e o em rota com o nome ao lado da motinha
+                (pedido dele em 20/12/2026). */}
+            <Badge tone={orderStatusToneNoPainel[o.status]} className="min-w-24 shrink-0 justify-center gap-1.5 px-2.5">
               {o.status === "OUT_FOR_DELIVERY" ? (
                 <>
                   <Bike className="size-4" aria-hidden="true" />
-                  <span className="sr-only">{orderStatusLabel[o.status]}</span>
+                  Em rota
+                  <span className="sr-only">({orderStatusLabel[o.status]})</span>
                 </>
               ) : (
                 orderStatusLabel[o.status]

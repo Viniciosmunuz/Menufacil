@@ -262,14 +262,19 @@ export function TabelaDePedidos<T extends Pedido>({
                   <td className="px-4 py-3 align-middle text-sm text-muted">{relogio(p.createdAt)}</td>
 
                   <td className="px-4 py-3 align-middle">
-                    {/* Em rota, a motinha verde sozinha: é o que se procura na
-                        lista cheia, e o nome do status não acrescenta nada ao
-                        desenho. Quem usa leitor de tela continua ouvindo. */}
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold", COR[p.status])}>
+                    {/* Todos os selos com a mesma largura mínima, como os botões
+                        de passo e as formas de pagamento: pedido dele em
+                        20/12/2026, para a coluna não ficar um pequeno, um
+                        grande. O em rota ganhou o nome ao lado da motinha --
+                        sozinha, ela era o único selo sem texto e o mais
+                        estreito da coluna. Só um status raro e comprido
+                        ("Pagamento enviado") passa da largura. */}
+                    <span className={cn("inline-flex min-w-24 items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap", COR[p.status])}>
                       {emRota(p) ? (
                         <>
                           <Bike className="size-4" aria-hidden="true" />
-                          <span className="sr-only">{orderStatusLabel[p.status]}</span>
+                          Em rota
+                          <span className="sr-only">({orderStatusLabel[p.status]})</span>
                         </>
                       ) : (
                         orderStatusLabel[p.status]
