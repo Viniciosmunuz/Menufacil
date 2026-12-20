@@ -170,9 +170,9 @@ export function respostaPronta(texto: string, casa: DadosDaCasa): string | null 
   if (abertura) abertura = `${abertura.charAt(0).toUpperCase()}${abertura.slice(1)} 😊`;
   if (cumprimentou) abertura = abertura ? `Olá! ${abertura}` : "Olá! 😊";
 
-  const comoPedir = casa.fazPedidos
-    ? "Pode pedir por aqui mesmo que eu anoto, ou pelo nosso cardápio:"
-    : "*É pelo nosso cardápio digital que você faz o pedido:*";
+  // Pedido dele em 20/12/2026: sem "pode pedir por aqui que eu anoto".
+  // A resposta pronta só aponta o cardápio.
+  const comoPedir = "Pode pedir pelo nosso cardápio:";
 
   // O link sozinho na linha dele, para o WhatsApp mostrar a prévia.
   return [...(abertura ? [abertura, ""] : []), comoPedir, "", casa.link].join("\n");

@@ -52,7 +52,8 @@ describe("respostaPronta", () => {
   it("responde com o link sozinho na última linha", () => {
     const r = respostaPronta("Tá aberto?", casa)!;
     expect(r.startsWith("Estamos abertos sim 😊")).toBe(true);
-    expect(r).toContain("Pode pedir por aqui mesmo que eu anoto");
+    expect(r).toContain("Pode pedir pelo nosso cardápio:");
+    expect(r).not.toContain("anoto");
     expect(r.split("\n").at(-1)).toBe(casa.link);
   });
 
@@ -61,9 +62,9 @@ describe("respostaPronta", () => {
     expect(r.startsWith("Olá! Hoje funcionamos das 18:00 às 23:30 😊")).toBe(true);
   });
 
-  it("sem anotar pedido, manda pelo cardápio", () => {
-    const r = respostaPronta("manda o cardápio", { ...casa, fazPedidos: false })!;
-    expect(r.startsWith("*É pelo nosso cardápio digital")).toBe(true);
+  it("só o cardápio: a frase e o link", () => {
+    const r = respostaPronta("manda o cardápio", casa)!;
+    expect(r).toBe(`Pode pedir pelo nosso cardápio:\n\n${casa.link}`);
   });
 
   it("aberta no botão fora da lista, o horário fica com a IA", () => {
