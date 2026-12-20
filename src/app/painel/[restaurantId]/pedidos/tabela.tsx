@@ -225,7 +225,7 @@ export function TabelaDePedidos<T extends Pedido>({
                   </td>
 
                   <td className="relative px-4 py-3 align-middle">
-                    {/* o pedido que a Lia anotou na conversa: a fitinha preta
+                    {/* o pedido que a Lia anotou na conversa: a fitinha laranja
                         presa na borda de cima, em cima do nome */}
                     {p.feitoPelaIa && <FitaDaLia className="left-4" />}
                     {/* Só os dois primeiros nomes, numa largura fixa: os nomes

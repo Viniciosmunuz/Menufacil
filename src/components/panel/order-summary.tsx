@@ -284,7 +284,7 @@ export function OrderDrawer({
     <details className="drawer group rounded-card border border-line bg-surface open:border-line-strong">
       <summary className="relative flex cursor-pointer list-none items-start gap-3 rounded-card px-4 py-3.5 hover:bg-surface-2/60 sm:items-center sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
         {/* Ninguém do restaurante anotou: foi a Lia, na conversa com este
-            número. A fitinha preta presa na borda de cima, acima do valor.
+            número. A fitinha laranja presa na borda de cima, acima do valor.
             Dentro do summary porque o que fica fora dele some com a gaveta
             fechada. */}
         {o.feitoPelaIa && <FitaDaLia className="right-12" />}
