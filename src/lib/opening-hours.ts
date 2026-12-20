@@ -49,6 +49,27 @@ function openAt(hours: OpeningHourData[], weekday: number, minutes: number) {
   return false;
 }
 
+/**
+ * O horário que está valendo agora: o de hoje ou, de madrugada, o de ontem
+ * que passou da meia-noite. `null` quando a lista diz que está fechado.
+ */
+export function turnoDeAgora(hours: OpeningHourData[], now = new Date()): OpeningHourData | null {
+  const { weekday, minutes } = localClock(now);
+  const today = hours.find((h) => h.weekday === weekday);
+  if (today && !today.closed) {
+    const open = toMinutes(today.opensAt);
+    const close = toMinutes(today.closesAt);
+    if (close > open ? minutes >= open && minutes < close : minutes >= open) return today;
+  }
+  const yesterday = hours.find((h) => h.weekday === (weekday + 6) % 7);
+  if (yesterday && !yesterday.closed) {
+    const open = toMinutes(yesterday.opensAt);
+    const close = toMinutes(yesterday.closesAt);
+    if (close <= open && minutes < close) return yesterday;
+  }
+  return null;
+}
+
 export function isOpenNow(openMode: OpenMode, hours: OpeningHourData[], now = new Date()) {
   if (openMode === "OPEN") return true;
   if (openMode === "CLOSED") return false;

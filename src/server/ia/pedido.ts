@@ -980,12 +980,36 @@ export async function oQueSabemosDoCliente(
 
   const linhas = [`Nome que ele usou da última vez: ${ultimo.customerName}`];
 
-  if (ultimo.type === "DELIVERY" && ultimo.deliveryStreet) {
+  // O endereço vem da última ENTREGA, e não do último pedido: quem pediu
+  // ontem para entregar e hoje retirou ainda mora no mesmo lugar. Pedido
+  // dele em 20/12/2026, junto com o recorte da conversa (`historico.ts`).
+  const entrega =
+    ultimo.type === "DELIVERY" && ultimo.deliveryStreet
+      ? ultimo
+      : await db.order.findFirst({
+          where: {
+            restaurantId,
+            origin: DO_WHATSAPP,
+            customerWhatsapp: { in: variantes(telefone) },
+            type: "DELIVERY",
+            deliveryStreet: { not: null },
+          },
+          orderBy: { createdAt: "desc" },
+          select: {
+            deliveryStreet: true,
+            deliveryNumber: true,
+            deliveryComplement: true,
+            deliveryNeighborhood: true,
+            deliveryReference: true,
+          },
+        });
+
+  if (entrega?.deliveryStreet) {
     const endereco = [
-      `${ultimo.deliveryStreet}${ultimo.deliveryNumber ? `, ${ultimo.deliveryNumber}` : ""}`,
-      ultimo.deliveryComplement,
-      ultimo.deliveryNeighborhood,
-      ultimo.deliveryReference ? `ref.: ${ultimo.deliveryReference}` : null,
+      `${entrega.deliveryStreet}${entrega.deliveryNumber ? `, ${entrega.deliveryNumber}` : ""}`,
+      entrega.deliveryComplement,
+      entrega.deliveryNeighborhood,
+      entrega.deliveryReference ? `ref.: ${entrega.deliveryReference}` : null,
     ]
       .filter(Boolean)
       .join(" - ");

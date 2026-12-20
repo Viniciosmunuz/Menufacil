@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { orderStatusLabel } from "@/lib/labels";
 
 import { formatPhone } from "@/lib/format";
 import { isOpenNow } from "@/lib/opening-hours";
@@ -19,9 +20,11 @@ import {
 } from "./equipe";
 import { LEMBRETES } from "./lembrete-regras";
 import { esperaAntesDeResponder } from "./espera";
+import { depoisDoPedido, linhaDoPedidoEnviado } from "./historico";
 import { reordenarAtrasadas } from "./ordem";
 import { criarConfirmadoPelaEquipe, oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
 import { responder, type Turno } from "./responder";
+import { respostaPronta } from "./respostas-prontas";
 import { emojiDaCasa, soUmAgradecimento, soUmCumprimento, textoDaSaudacao } from "./saudacao";
 import { variantes } from "./telefone";
 
@@ -940,13 +943,7 @@ export async function atender(evento: MensagemKapso) {
     return;
   }
 
-  const conversa: Turno[] = [];
-  for (const r of lidas) {
-    const papel = r.papel === "CLIENTE" ? "cliente" : "atendente";
-    const anterior = conversa[conversa.length - 1];
-    if (anterior?.papel === papel) anterior.texto += `\n${r.texto}`;
-    else conversa.push({ papel, texto: r.texto });
-  }
+  const conversa = emTurnos(lidas);
 
   // sem o conteúdo da conversa: só o tamanho, que é o que diz se ela está
   // lendo a mensagem inteira ou só o fim dela
@@ -1005,6 +1002,34 @@ export async function atender(evento: MensagemKapso) {
     ], true);
     if (mandouSaudacao) console.info("[ia] saudação respondida sem IA");
     return;
+  }
+
+  /**
+   * "Tá aberto?", "qual o horário?", "manda o cardápio": sem IA.
+   *
+   * Pedido dele em 20/12/2026, para gastar menos crédito. Só no começo da
+   * conversa, ou quando a última fala dela foi texto pronto e não há resumo
+   * esperando o "sim": no meio de um pedido quem responde é ela, porque
+   * mandar o link ali desviaria o cliente do que já estava anotado.
+   */
+  const ultimaFalaDaIa = [...lidas].reverse().find((r) => r.papel === "IA");
+  const ultimoTurno = conversa.at(-1);
+  if (ultimoTurno?.papel === "cliente" && (!ultimaFalaDaIa || ultimaFalaDaIa.automatica)) {
+    const pronta = respostaPronta(ultimoTurno.texto, {
+      aberto: conhecimento.aberto,
+      turno: conhecimento.turno,
+      link: conhecimento.link,
+      fazPedidos: atendente.fazPedidos,
+    });
+    const temResumo =
+      pronta !== null &&
+      (await db.iaRascunho.count({
+        where: { restaurantId, contato, createdAt: { gte: new Date(agora - RASCUNHO_VALE_MIN * 60_000) } },
+      })) > 0;
+    if (pronta && !temResumo) {
+      if (await mandar([pronta], true)) console.info("[ia] pergunta de horário/cardápio respondida sem IA");
+      return;
+    }
   }
 
   /**
@@ -1068,10 +1093,48 @@ export async function atender(evento: MensagemKapso) {
     }
   }
 
+  /**
+   * Depois do pedido enviado, ela lê só o que veio depois dele.
+   *
+   * Pedido dele em 20/12/2026, para gastar menos crédito (ver
+   * `historico.ts`). O que foi pedido vai numa linha, e o endereço continua
+   * vindo do último pedido de entrega.
+   */
+  const pedidoEnviado =
+    atendente.fazPedidos && telefone && lidas.length > 0
+      ? await db.order.findFirst({
+          where: {
+            restaurantId,
+            customerWhatsapp: { in: variantes(telefone) },
+            createdAt: { gte: lidas[0].createdAt },
+          },
+          orderBy: { createdAt: "desc" },
+          select: {
+            number: true,
+            createdAt: true,
+            totalCents: true,
+            type: true,
+            status: true,
+            items: { select: { quantity: true, productName: true, optionsText: true } },
+          },
+        })
+      : null;
+  const recorte = depoisDoPedido(lidas, pedidoEnviado?.createdAt ?? null);
+  const paraIa = recorte === lidas ? conversa : emTurnos(recorte);
+  const contexto =
+    pedidoEnviado && recorte !== lidas
+      ? [cliente, linhaDoPedidoEnviado({ ...pedidoEnviado, status: orderStatusLabel[pedidoEnviado.status] })]
+          .filter(Boolean)
+          .join("\n\n")
+      : cliente;
+  if (paraIa !== conversa) {
+    console.info(`[ia] depois do pedido #${pedidoEnviado?.number}: lê ${paraIa.length} de ${conversa.length} turnos`);
+  }
+
   const resposta = await responder({
     conhecimento,
-    conversa,
-    cliente,
+    conversa: paraIa,
+    cliente: contexto,
     pedidos: atendente.fazPedidos
       ? { restaurantId, slug: conhecimento.slug, contato, telefone }
       : undefined,
@@ -1095,4 +1158,16 @@ export async function atender(evento: MensagemKapso) {
   console.info(
     `[ia] respondeu (${resposta.modelo}): ${resposta.tokens.entrada} entrada, ${resposta.tokens.cache} do cache, ${resposta.tokens.saida} saída${resposta.tokens.escrito ? `, ${resposta.tokens.escrito} ESCRITOS no cache` : ""}`,
   );
+}
+
+/** mensagens seguidas do mesmo lado viram um turno só (ver o comentário de `lidas`) */
+function emTurnos(lidas: { papel: string; texto: string }[]): Turno[] {
+  const conversa: Turno[] = [];
+  for (const r of lidas) {
+    const papel = r.papel === "CLIENTE" ? "cliente" : "atendente";
+    const anterior = conversa[conversa.length - 1];
+    if (anterior?.papel === papel) anterior.texto += `\n${r.texto}`;
+    else conversa.push({ papel, texto: r.texto });
+  }
+  return conversa;
 }

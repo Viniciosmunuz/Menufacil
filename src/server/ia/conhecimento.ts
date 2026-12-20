@@ -6,6 +6,7 @@ import {
   inicioDaOperacao,
   isOpenNow,
   soRetirada as entregaPausada,
+  turnoDeAgora,
   WEEKDAYS,
   type OpeningHourData,
 } from "@/lib/opening-hours";
@@ -54,6 +55,8 @@ export type Conhecimento = {
   inicioDoTurno: Date;
   /** 100% Delivery: o Pix é o do Mercado Pago, e não a chave */
   cemPorCento: boolean;
+  /** o horário de hoje pela lista; `null` fora dela (aberta no botão) */
+  turno: { opensAt: string; closesAt: string } | null;
 };
 
 type GrupoDeOpcoes = {
@@ -404,7 +407,10 @@ export async function conhecimentoDoRestaurante(
 
   // com mais de um dono, a IA não escolhe sozinha quem chamar
   const dono = donos.length === 1 ? donos[0].split(/\s+/)[0] : null;
-  return { fixo: linhas.join("\n"), agora, link, nome: r.name, dono, slug: r.slug, aberto, inicioDoTurno, cemPorCento };
+  // o horário de hoje para as respostas prontas; aberta no botão fora da
+  // lista, nenhum (ver `respostas-prontas.ts`)
+  const turno = aberto && peloHorario ? turnoDeAgora(horas) : null;
+  return { fixo: linhas.join("\n"), agora, link, nome: r.name, dono, slug: r.slug, aberto, inicioDoTurno, cemPorCento, turno };
 }
 
 /** "@papaleguas", venha o cadastro como "@papaleguas" ou como o endereço inteiro */

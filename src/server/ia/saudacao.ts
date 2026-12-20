@@ -66,7 +66,7 @@ const CUMPRIMENTOS = new Set([
  * Encolher toda repetição é seguro aqui porque nenhuma palavra das duas
  * listas tem letra dobrada -- não há "carro" nem "assim" entre elas.
  */
-function limpar(texto: string) {
+export function limpar(texto: string) {
   return texto
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
@@ -75,6 +75,11 @@ function limpar(texto: string) {
     .replace(/(.)\1+/g, "$1")
     .split(/\s+/)
     .filter(Boolean);
+}
+
+/** a palavra (já limpa) é de cumprimento? */
+export function ehCumprimento(palavra: string) {
+  return CUMPRIMENTOS.has(palavra);
 }
 
 /**
