@@ -9,8 +9,16 @@ import { avisarClienteChamou } from "@/server/push/avisos";
 import { conhecimentoDoRestaurante } from "./conhecimento";
 import { lerMapa, MARCA_LOCALIZACAO, mapaEmTexto } from "./localizacao";
 import { canalDo, enviarImagem as enviarImagemPeloCanal, enviarTexto as enviarTextoPeloCanal, ondeAchar } from "./canal";
+import {
+  EQUIPE_ASSUMIU_H,
+  EQUIPE_LEMBRA_MIN,
+  ehSimCurto,
+  equipePediuConfirmacao,
+  MARCA_CHAMOU,
+  silencioDaEquipe,
+} from "./equipe";
 import { reordenarAtrasadas } from "./ordem";
-import { oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
+import { criarConfirmadoPelaEquipe, oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
 import { responder, type Turno } from "./responder";
 import { emojiDaCasa, soUmAgradecimento, soUmCumprimento, textoDaSaudacao } from "./saudacao";
 import { variantes } from "./telefone";
@@ -36,8 +44,10 @@ import { variantes } from "./telefone";
 //    quieta. Com a entrega pausada ele continua aberto, e ela responde.
 //    O que sai do celular do dono é registrado mesmo fechado -- ver a
 //    trava 4, que depende disso.
-// 4. Alguém do restaurante respondeu pelo celular há pouco: a IA não se mete
-//    na conversa de uma pessoa.
+// 4. Alguém do restaurante respondeu pelo celular: a IA não se mete na
+//    conversa de uma pessoa (duas horas desde a última fala da equipe; ver
+//    `equipe.ts`). A exceção é o "sim" a uma pergunta da equipe sobre o
+//    pedido conferido: esse cria o pedido, com uma mensagem pronta.
 // 5. Muitas respostas da IA para o mesmo cliente em pouco tempo: para. Evita
 //    conversa em laço e conta alta por um cliente só.
 // 6. A própria IA passou a conversa para uma pessoa (o cliente pediu o
@@ -53,8 +63,6 @@ import { variantes } from "./telefone";
 
 /** pedido entregue há mais que isto: a próxima mensagem começa conversa nova */
 const ENTREGUE_RECOMECA_MIN = 2;
-/** depois que um humano responde, a IA espera este tempo antes de voltar */
-const HUMANO_ASSUMIU_MIN = 30;
 /**
  * Teto de respostas da IA por cliente por hora.
  *
@@ -123,7 +131,6 @@ const PAUSA_NOVA_CONVERSA_H = 4;
  * dele, a IA lia "[a IA chamou alguém do restaurante]" como se ela mesma
  * tivesse dito, e passava a repetir "já avisei o dono" a cada "oi".
  */
-const MARCA_CHAMOU = "[a IA chamou alguém do restaurante]";
 /** o que fica no histórico no lugar de uma imagem: o endereço dela não diz nada à IA */
 const MARCA_IMAGEM = "[a IA mandou o QR Code do Pix]";
 
@@ -527,18 +534,23 @@ export async function atender(evento: MensagemKapso) {
   const fimDaEntrega = entregue ? entregue.createdAt.getTime() + ENTREGUE_RECOMECA_MIN * 60_000 : 0;
   /** a partir de quando a conversa recomeça: loja reaberta ou pedido entregue */
   const recomeco = Math.max(ultimaTroca?.createdAt.getTime() ?? 0, fimDaEntrega <= agora ? fimDaEntrega : 0);
-  const quietaDesde = Math.max(agora - HUMANO_ASSUMIU_MIN * 60_000, recomeco);
-  const humanoRecente = eTeste
-    ? 0
-    : await db.iaMensagem.count({
+  // Quem do restaurante falou nas últimas horas: decide se ela fica quieta
+  // (ver `equipe.ts`). A resposta só vem lá embaixo, depois de montadas as
+  // funções de mandar e de chamar, que o silêncio também usa.
+  const falasDaEquipe = eTeste
+    ? []
+    : await db.iaMensagem.findMany({
         where: {
           restaurantId,
           contato,
           papel: "HUMANO",
-          createdAt: { gte: new Date(quietaDesde) },
+          createdAt: { gte: new Date(Math.max(agora - EQUIPE_ASSUMIU_H * 60 * 60_000, recomeco)) },
         },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+        select: { texto: true, createdAt: true },
       });
-  if (humanoRecente > 0) return;
+  const silencio = silencioDaEquipe(falasDaEquipe, agora, recomeco);
 
   /** manda pelo canal por onde a conversa chegou e guarda no histórico */
   /**
@@ -612,11 +624,90 @@ export async function atender(evento: MensagemKapso) {
   /**
    * Mídia, ou qualquer coisa que não seja texto escrito.
    *
-   * Calculado aqui porque o teto, logo abaixo, precisa saber: quem manda
+   * Calculado aqui porque o silêncio e o teto, logo abaixo, precisam saber: quem manda
    * uma foto não está esperando a IA responder, e o bloco de mídia lá
    * embaixo já sabe o que fazer com ela.
    */
   const ehMidia = !ehLocalizacao && (m.type !== "text" || !texto);
+
+  if (silencio.quieta) {
+    if (silencio.motivo === "equipe") {
+      /**
+       * O "sim" a uma pergunta da equipe, com o pedido conferido na mesa.
+       *
+       * A equipe perguntou "Confirma o pedido?" e o cliente disse "Sim".
+       * Ela não cria pedido pelo painel no meio de uma conversa da Lia --
+       * está esperando o sim virar pedido, como viraria se a pergunta
+       * fosse da Lia. Então vira: o mesmo `criar_pedido`, com as mesmas
+       * travas (resumo de menos de 30 minutos, sem pedido gêmeo), e uma
+       * mensagem pronta com o número. A Lia não conversa.
+       */
+      const ultima = silencio.ultima;
+      if (
+        atendente.fazPedidos &&
+        telefone &&
+        !ehMidia &&
+        ehSimCurto(texto) &&
+        equipePediuConfirmacao(ultima.texto)
+      ) {
+        const rascunho = await db.iaRascunho.findUnique({
+          where: { restaurantId_contato: { restaurantId, contato } },
+          select: { createdAt: true },
+        });
+        // a pergunta da equipe veio depois do resumo: é sobre ele
+        if (rascunho && rascunho.createdAt <= ultima.createdAt) {
+          const conhecido = await db.restaurant.findUnique({ where: { id: restaurantId }, select: { slug: true } });
+          const criado = conhecido
+            ? await criarConfirmadoPelaEquipe({ restaurantId, slug: conhecido.slug, contato, telefone })
+            : null;
+          if (criado) {
+            for (const msg of criado.mensagens) {
+              await enviar("imagem" in msg ? { imagem: msg.imagem } : msg.texto, true);
+            }
+            console.info(`[ia] sim dado à equipe: pedido #${criado.numero} criado`);
+            return;
+          }
+        }
+      }
+
+      /**
+       * A equipe assumiu e sumiu há um tempo: avisa que o cliente escreveu.
+       *
+       * Antes ela voltava a falar depois de 30 minutos, por cima de quem
+       * tinha assumido. Agora fica quieta por mais tempo -- e o custo disso
+       * seria o cliente sem resposta se a equipe se distraiu. Então a
+       * mensagem dele vira um chamado no painel, um a cada meia hora.
+       */
+      if (agora - ultima.createdAt.getTime() > EQUIPE_LEMBRA_MIN * 60_000 && !soUmAgradecimento(texto)) {
+        const jaChamou = await db.iaChamado.count({
+          where: {
+            restaurantId,
+            contato: telefone ?? contato,
+            createdAt: { gte: new Date(agora - EQUIPE_LEMBRA_MIN * 60_000) },
+          },
+        });
+        if (jaChamou === 0) {
+          await db.iaChamado
+            .create({
+              data: {
+                restaurantId,
+                contato: telefone ?? contato,
+                nome: evento.push_name?.trim() || null,
+                motivo: "escreveu de novo numa conversa que vocês assumiram",
+              },
+            })
+            .catch((erro) => console.error("[ia] falha ao registrar o chamado:", erro));
+          await avisarClienteChamou({
+            restaurantId,
+            quem: evento.push_name?.trim() || (telefone ? formatPhone(telefone) : "Um cliente"),
+            contato: telefone ?? undefined,
+          }).catch((erro) => console.error("[ia] falha ao avisar o dono:", erro));
+        }
+      }
+    }
+    return;
+  }
+
 
   // O teto de respostas para um cliente só.
   //

@@ -12,6 +12,8 @@ import { appUrl } from "@/lib/site";
 import { OrderError, checkoutSchema, parseItems, placeOrder, prepararPedido } from "@/server/orders/place-order";
 import { pixDoPedido } from "@/server/pagamentos/pix";
 
+import { EQUIPE_ASSUMIU_H } from "./equipe";
+import { divisaoDoPagamento, divisaoNasObservacoes, juntarObservacoes } from "./pagamento-dividido";
 import { telefoneDoSite, variantes } from "./telefone";
 
 // O Menu Fácil IA anotando pedido e ajudando com o Pix.
@@ -59,6 +61,8 @@ export type ResultadoDaFerramenta = {
   anexos?: string[];
   /** imagens mandadas ao cliente antes dos anexos: hoje só o QR Code do Pix */
   imagens?: string[];
+  /** o texto pronto para o cliente, quando a ferramenta já o escreve (o do Pix) */
+  paraOCliente?: string;
 };
 
 // ─── as ferramentas, do jeito que a IA as vê ──────────────────────────
@@ -116,6 +120,11 @@ export const FERRAMENTAS_DE_PEDIDO: Anthropic.Beta.BetaTool[] = [
         pagamento: { type: "string", enum: ["PIX", "CARTAO", "DINHEIRO"] },
         cartao: { type: "string", enum: ["CREDITO", "DEBITO"], description: "só no cartão" },
         troco_para: { type: "string", description: "só na ENTREGA em dinheiro, quando precisa de troco: o valor, ex.: 100,00. Na retirada não existe troco: não pergunte e não mande." },
+        pagamento_dividido: {
+          type: "string",
+          description:
+            "só quando o cliente quer pagar em duas formas: como ele dividiu, nas palavras dele e com o valor, ex.: 'R$ 30,00 em dinheiro e o resto no cartão de débito'. Vai escrito na comanda. Com isto, o campo pagamento é a forma da outra parte (CARTAO ou DINHEIRO), nunca PIX.",
+        },
         observacoes: { type: "string" },
         itens: { type: "array", items: itemSchema, minItems: 1 },
       },
@@ -199,7 +208,7 @@ function paraOCheckout(entrada: Record<string, unknown>, telefone: string) {
     // crivo do checkout do site: fora da faixa, vira nada.
     destinoLat: lat,
     destinoLng: lng,
-    notes: observacoesComMapa(texto(entrada.observacoes), doMapa, telefone),
+    notes: observacoesComMapa(juntarObservacoes(divisaoDoPagamento(entrada), texto(entrada.observacoes)), doMapa, telefone),
     paymentMethod: metodo,
     cardType: cartao === "CREDITO" ? "CREDIT" : cartao === "DEBITO" ? "DEBIT" : undefined,
     // Troco só na entrega: quem retira paga no balcão, onde tem caixa.
@@ -268,6 +277,14 @@ const COMO_CONTAR =
 
 async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unknown>): Promise<ResultadoDaFerramenta> {
   if (!ctx.telefone) return erro("Sem o número do cliente não dá para anotar. Mande o link do cardápio.");
+  const divisao = divisaoDoPagamento(entrada);
+  // O Pix sai cobrado pelo total, no QR e no copia e cola. Com a conta
+  // dividida, a parte que vai no Pix é paga na hora, como as outras.
+  if (divisao && texto(entrada.pagamento) === "PIX")
+    return erro(
+      "Com pagamento dividido, o campo pagamento é a forma paga na entrega ou na retirada (CARTAO ou DINHEIRO), nunca PIX:" +
+        " o Pix sairia cobrado pelo total. Escreva a divisão em pagamento_dividido e confira de novo, sem perguntar nada ao cliente.",
+    );
   const dados = paraOCheckout(entrada, ctx.telefone);
   const r = await conferir(ctx.slug, dados);
   if ("problema" in r) return erro(`O sistema não aceitou o pedido: ${r.problema}${COMO_CONTAR}`);
@@ -280,9 +297,15 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
     p.type === "DELIVERY"
       ? `Entrega em: ${input.street}, ${input.number}${input.complement ? ` (${input.complement})` : ""} - ${input.neighborhood}. Ref.: ${input.reference}`
       : "Retirada no restaurante";
-  const pagamento = `${paymentText({ method: p.method, cardType: input.cardType ?? null, changeForCents: p.changeForCents })}${
-    p.method === "CARD" ? (p.type === "DELIVERY" ? " na entrega" : " na retirada") : ""
-  }`;
+  const pagamento = divisao
+    ? `${divisao} (dividido)`
+    : `${paymentText({ method: p.method, cardType: input.cardType ?? null, changeForCents: p.changeForCents })}${
+        p.method === "CARD" ? (p.type === "DELIVERY" ? " na entrega" : " na retirada") : ""
+      }`;
+  // a divisão já está na linha do pagamento: não repete nas observações
+  const observacoes = divisao
+    ? input.notes?.replace(`PAGAMENTO DIVIDIDO: ${divisao}`, "").replace(/^\s*(\.|—)\s*/, "").trim()
+    : input.notes;
   const resumo = [
     `Pedido de ${input.customerName}`,
     ...linhas,
@@ -291,7 +314,7 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
     `Total: ${formatCents(p.totalCents)}`,
     entrega,
     `Pagamento: ${pagamento}`,
-    ...(input.notes ? [`Observações: ${input.notes}`] : []),
+    ...(observacoes ? [`Observações: ${observacoes}`] : []),
   ].join("\n");
 
   // Um rascunho por conversa. Conferir de novo troca o anterior, e o
@@ -328,6 +351,7 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
     p.method,
     p.totalCents,
     p.deliveryFeeCents,
+    divisao ?? "",
     ...p.lines.map((l) => `${l.quantity}x${l.productName}|${l.optionsText ?? ""}|${l.totalCents}`),
   ].join("~");
 
@@ -404,15 +428,27 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
   };
 }
 
-async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta> {
+type PedidoCriado = Awaited<ReturnType<typeof placeOrder>>;
+
+/**
+ * Cria o pedido guardado pelo `conferir_pedido`, com todas as travas.
+ *
+ * Serve à ferramenta `criar_pedido` e ao "sim" dado a uma pergunta da
+ * equipe (ver `criarConfirmadoPelaEquipe`): o caminho é um só, para as
+ * duas portas não ficarem com travas diferentes.
+ */
+async function criarDoRascunho(
+  ctx: ContextoDoPedido,
+  { validadeMin = RASCUNHO_VALE_MIN }: { validadeMin?: number } = {},
+): Promise<{ pedido: PedidoCriado } | { falha: ResultadoDaFerramenta }> {
   const rascunho = await db.iaRascunho.findUnique({
     where: { restaurantId_contato: { restaurantId: ctx.restaurantId, contato: ctx.contato } },
   });
-  if (!rascunho) return erro("Não há pedido conferido nesta conversa. Monte o pedido e chame conferir_pedido primeiro.");
+  if (!rascunho) return { falha: erro("Não há pedido conferido nesta conversa. Monte o pedido e chame conferir_pedido primeiro.") };
 
-  if (Date.now() - rascunho.createdAt.getTime() > RASCUNHO_VALE_MIN * 60_000) {
+  if (Date.now() - rascunho.createdAt.getTime() > validadeMin * 60_000) {
     await db.iaRascunho.deleteMany({ where: { id: rascunho.id } });
-    return erro("O resumo foi mostrado há mais de 30 minutos. Confira de novo e mostre o resumo atualizado ao cliente.");
+    return { falha: erro("O resumo foi mostrado há mais de 30 minutos. Confira de novo e mostre o resumo atualizado ao cliente.") };
   }
   // o "sim" tem de ter vindo depois do resumo: sem isso, a IA poderia
   // conferir e criar na mesma resposta, sem o cliente ver nada
@@ -420,10 +456,12 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
     where: { restaurantId: ctx.restaurantId, contato: ctx.contato, papel: "CLIENTE", createdAt: { gt: rascunho.createdAt } },
   });
   if (respondeu === 0)
-    return erro(
-      "O cliente ainda não respondeu ao resumo. Mande o resumo e espere ele confirmar." +
-        " Não chame conferir_pedido de novo enquanto espera: o pedido não mudou, e conferir à toa só adia a resposta dele.",
-    );
+    return {
+      falha: erro(
+        "O cliente ainda não respondeu ao resumo. Mande o resumo e espere ele confirmar." +
+          " Não chame conferir_pedido de novo enquanto espera: o pedido não mudou, e conferir à toa só adia a resposta dele.",
+      ),
+    };
 
   /**
    * O mesmo pedido, criado duas vezes.
@@ -459,32 +497,42 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
       select: { number: true },
     });
     if (gemeo)
-      return erro(
-        `Este pedido JÁ FOI CRIADO: é o #${gemeo.number}, com o mesmo total, há poucos minutos. NÃO crie de novo.` +
-          " Se o cliente estiver perguntando do pedido, fale do #" +
-          gemeo.number +
-          ". Se ele quiser mesmo um segundo pedido igual, chame uma pessoa do restaurante para fazer.",
-      );
+      return {
+        falha: erro(
+          `Este pedido JÁ FOI CRIADO: é o #${gemeo.number}, com o mesmo total, há poucos minutos. NÃO crie de novo.` +
+            " Se o cliente estiver perguntando do pedido, fale do #" +
+            gemeo.number +
+            ". Se ele quiser mesmo um segundo pedido igual, chame uma pessoa do restaurante para fazer.",
+        ),
+      };
   }
 
   // Apagar antes de criar é o que impede dois "sim" seguidos de virarem
   // dois pedidos na cozinha: só quem apagou segue.
   const { count } = await db.iaRascunho.deleteMany({ where: { id: rascunho.id, createdAt: rascunho.createdAt } });
-  if (count === 0) return erro("Este pedido já está sendo criado. Não chame de novo.");
+  if (count === 0) return { falha: erro("Este pedido já está sendo criado. Não chame de novo.") };
 
   const dados = rascunho.dados as { checkout: unknown; itens: unknown };
   const r = await conferir(ctx.slug, dados);
   if ("problema" in r) {
-    return erro(`O pedido não pôde ser criado: ${r.problema}${COMO_CONTAR}`);
+    return { falha: erro(`O pedido não pôde ser criado: ${r.problema}${COMO_CONTAR}`) };
   }
 
   let pedido;
   try {
     pedido = await placeOrder({ slug: ctx.slug, input: r.input, items: r.items, pelaIa: true });
   } catch (e) {
-    if (e instanceof OrderError) return erro(`O pedido não pôde ser criado: ${e.message} Avise o cliente, acerte e confira de novo.`);
+    if (e instanceof OrderError)
+      return { falha: erro(`O pedido não pôde ser criado: ${e.message} Avise o cliente, acerte e confira de novo.`) };
     throw e;
   }
+  return { pedido };
+}
+
+async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta> {
+  const criado = await criarDoRascunho(ctx);
+  if ("falha" in criado) return criado.falha;
+  const { pedido } = criado;
 
   const base = `Pedido #${pedido.number} criado, total ${formatCents(pedido.totalCents)}.`;
   if (pedido.paymentMethod !== "PIX") {
@@ -502,7 +550,8 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
     // de aceite, que é quando alguém de fato aceitou.
     return {
       texto:
-        `${base} O pagamento é na ${pedido.type === "DELIVERY" ? "entrega" : "retirada"}.` +
+        `${base} O pagamento é na ${pedido.type === "DELIVERY" ? "entrega" : "retirada"}` +
+        (divisaoNasObservacoes(pedido.notes) ? `, dividido: ${divisaoNasObservacoes(pedido.notes)}.` : ".") +
         " Diga o número do pedido ao cliente e que você já mandou para o restaurante." +
         " NÃO diga que está confirmado nem que o restaurante já recebeu: ele ainda vai aceitar," +
         " e quem avisa isso é o sistema, numa mensagem própria. Diga que você avisa assim que sair a confirmação.",
@@ -522,6 +571,65 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
 }
 
 /**
+ * O "sim" que o cliente deu a uma pergunta da equipe.
+ *
+ * O pedido #8 da Ana, no Papaléguas, em 19/12/2026: a Lia mostrou o
+ * resumo, a Ana perguntou quanto tempo demorava, e a Lia chamou alguém do
+ * restaurante. A equipe respondeu "vai demorar uns 35 min / Confirma o
+ * pedido?", a Ana disse "Sim" -- e nada foi criado. Com a equipe na
+ * conversa a Lia fica quieta, e o pedido conferido ficou parado até o
+ * resumo vencer. Meia hora depois ela voltou pedindo a confirmação de
+ * novo, e a Ana respondeu que já tinha confirmado fazia meia hora.
+ *
+ * Quem chama é o `atender`, só quando a equipe perguntou se confirma e a
+ * resposta foi um sim curto. A Lia continua sem conversar: o que sai é
+ * uma mensagem pronta com o número do pedido (e o Pix, se for o caso),
+ * igual aos avisos automáticos.
+ */
+export async function criarConfirmadoPelaEquipe(
+  ctx: ContextoDoPedido,
+): Promise<{ numero: number; mensagens: ({ texto: string } | { imagem: string })[] } | null> {
+  // A equipe perguntou se confirma, então o resumo continua de pé enquanto
+  // ela estiver na conversa: os 30 minutos da Lia valem para quem ainda
+  // não respondeu, e aqui o cliente respondeu a uma pessoa. O preço é
+  // conferido de novo na hora de criar, como sempre.
+  const criado = await criarDoRascunho(ctx, { validadeMin: EQUIPE_ASSUMIU_H * 60 });
+  if ("falha" in criado) {
+    console.info(`[ia] sim dado à equipe, pedido não criado: ${criado.falha.texto.slice(0, 80)}`);
+    return null;
+  }
+  const { pedido } = criado;
+  if (pedido.paymentMethod !== "PIX") {
+    const onde = pedido.type === "DELIVERY" ? "na entrega" : "na retirada";
+    const divisao = divisaoNasObservacoes(pedido.notes);
+    const pagamento = divisao ? `O pagamento é ${onde}: ${divisao}.` : `O pagamento é ${onde}.`;
+    return {
+      numero: pedido.number,
+      mensagens: [
+        {
+          texto:
+            `Pedido *#${pedido.number}* anotado e enviado para o restaurante 😊 ${pagamento}` +
+            " Te aviso assim que ele for aceito.",
+        },
+      ],
+    };
+  }
+  const pix = await instrucoesDoPix(ctx, pedido.id, { acabouDeCriar: true });
+  if (pix.erro || !pix.paraOCliente) {
+    // o pedido existe; sem o Pix, quem resolve é a equipe, que já está na conversa
+    return { numero: pedido.number, mensagens: [{ texto: `Pedido *#${pedido.number}* anotado e enviado para o restaurante 😊` }] };
+  }
+  return {
+    numero: pedido.number,
+    mensagens: [
+      { texto: pix.paraOCliente },
+      ...(pix.imagens ?? []).map((imagem) => ({ imagem })),
+      ...(pix.anexos ?? []).map((texto) => ({ texto })),
+    ],
+  };
+}
+
+/**
  * A mensagem do Pix que vai ao cliente, já escrita.
  *
  * Até 19/12/2026 a IA recebia uma lista de instruções e escrevia a
@@ -532,10 +640,13 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
  * só começa depois do pagamento. O QR e o código vão logo depois, sozinhos.
  */
 function mensagemDoPix(linhas: string[]) {
-  return (
-    "Responda ao cliente com exatamente o texto abaixo, sem tirar nem acrescentar nada (sem resumo do pedido, sem link, sem repetir o código ou a chave):\n\n" +
-    linhas.join("\n")
-  );
+  const paraOCliente = linhas.join("\n");
+  return {
+    texto:
+      "Responda ao cliente com exatamente o texto abaixo, sem tirar nem acrescentar nada (sem resumo do pedido, sem link, sem repetir o código ou a chave):\n\n" +
+      paraOCliente,
+    paraOCliente,
+  };
 }
 
 /** o Pix de um pedido: o do Mercado Pago no 100% Delivery, a chave do restaurante nos outros */
@@ -575,7 +686,7 @@ async function instrucoesDoPix(
     const validade = pix.pix.venceEm ? ` (vale até ${formatTime(pix.pix.venceEm)})` : "";
     return {
       // o pagamento é confirmado sozinho quando cai: ela não confirma nada
-      texto: mensagemDoPix([
+      ...mensagemDoPix([
         abertura(pix.pix.totalCents),
         `${qr ? "Pague pelo QR Code ou pelo copia e cola" : "Pague pelo Pix copia e cola"} aqui embaixo${validade}.`,
         `${SO_DEPOIS_DO_PAGAMENTO} Te aviso assim que cair 😊`,
@@ -593,7 +704,7 @@ async function instrucoesDoPix(
   // é o restaurante, não ela.
   const detalhes = [tipo, r.pixHolderName ? `em nome de ${r.pixHolderName}` : ""].filter(Boolean).join(", ");
   return {
-    texto: mensagemDoPix([
+    ...mensagemDoPix([
       abertura(pedido.totalCents),
       `A chave Pix${detalhes ? ` (${detalhes})` : ""} vai aqui embaixo para copiar e colar.`,
       `Depois de pagar, mande o comprovante aqui. ${SO_DEPOIS_DO_PAGAMENTO}`,
