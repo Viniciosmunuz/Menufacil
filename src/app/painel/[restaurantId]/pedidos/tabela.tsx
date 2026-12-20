@@ -12,6 +12,7 @@ import { cn } from "@/lib/cn";
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { formatCents, formatTime } from "@/lib/format";
 import { orderStatusCurtoNoPainel, orderStatusLabel } from "@/lib/labels";
+import { doisPrimeirosNomes } from "@/lib/nome-curto";
 import { abreSecao, contarSecao } from "@/lib/secoes-da-lista";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 
@@ -225,7 +226,14 @@ export function TabelaDePedidos<T extends Pedido>({
 
                   <td className="px-4 py-3 align-middle">
                     <div className="flex items-center gap-1.5">
-                      <p className="max-w-56 truncate font-bold">{p.customerName}</p>
+                      {/* Só os dois primeiros nomes, numa largura fixa: os
+                          nomes começam e terminam no mesmo lugar, e o selo da
+                          Lia cai sempre na mesma altura. Pedido dele em
+                          20/12/2026; o nome inteiro fica no pedido aberto e
+                          no title. */}
+                      <p className="w-44 truncate font-bold" title={p.customerName}>
+                        {doisPrimeirosNomes(p.customerName)}
+                      </p>
                       {/* o pedido que a IA anotou na conversa: o dono não
                           digitou, e o cliente também não. Vale saber antes
                           de ligar perguntando. */}

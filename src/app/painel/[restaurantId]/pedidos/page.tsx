@@ -402,6 +402,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                     <div className="min-w-0 flex-1">
                       <OrderDrawer
                         order={o}
+                        compacto
                         naoLidas={naoLidas.get(o.id) ?? 0}
                         acao={
                           // Só o passo do dia a dia, como na tabela do

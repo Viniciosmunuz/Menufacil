@@ -7,6 +7,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { formatCents, formatPhone, formatWhen } from "@/lib/format";
 import { orderStatusCurtoNoPainel, orderStatusLabel, orderStatusToneNoPainel, paymentStatusLabel } from "@/lib/labels";
+import { doisPrimeirosNomes } from "@/lib/nome-curto";
 import { paymentHint, paymentText } from "@/lib/payment";
 
 import { AcaoNaLinha } from "./acao-na-linha";
@@ -255,12 +256,20 @@ export function OrderDrawer({
   naoLidas = 0,
   /** o botão do próximo passo, na própria linha, sem abrir o pedido */
   acao,
+  compacto,
   children,
 }: {
   order: OrderSummaryData;
   prefix?: string;
   naoLidas?: number;
   acao?: ReactNode;
+  /**
+   * A linha do painel do restaurante: só os dois primeiros nomes do
+   * cliente, e sem a linha de baixo (entrega, bairro, hora). Pedido dele em
+   * 20/12/2026: no celular isso tudo está no pedido aberto, e a lista fica
+   * com o que se procura de relance. O admin continua com a linha inteira.
+   */
+  compacto?: boolean;
   children: ReactNode;
 }) {
   const delivery = o.type === "DELIVERY";
@@ -292,7 +301,9 @@ export function OrderDrawer({
           {/* Com o botão do passo na linha o espaço aperta, e aí o nome
               também cede: antes ele era o único que não cedia, e o selo
               acabava passando por cima do total. Cada um corta um pouco. */}
-          <span className="min-w-0 truncate font-bold sm:max-w-56">{o.customerName}</span>
+          <span className="min-w-0 truncate font-bold sm:max-w-56" title={compacto ? o.customerName : undefined}>
+            {compacto ? doisPrimeirosNomes(o.customerName) : o.customerName}
+          </span>
           <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-auto sm:flex-nowrap">
             {/* O mesmo selo da tabela do computador: todos com a mesma
                 largura mínima, e o em rota com o nome ao lado da motinha
@@ -338,7 +349,7 @@ export function OrderDrawer({
                 {naoLidas}
               </Badge>
             )}
-            <span className="truncate text-sm text-muted">{meta}</span>
+            {!compacto && <span className="truncate text-sm text-muted">{meta}</span>}
           </span>
         </span>
 
