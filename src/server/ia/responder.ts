@@ -689,7 +689,7 @@ function semTexto(
   motivoDaChamada: string | null,
 ): Resposta | null {
   if (anexos.length > 0) {
-    return { texto: "Segue aqui embaixo o Pix para pagamento. Qualquer dúvida, é só chamar.", anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };
+    return { texto: "Segue aqui embaixo o Pix para pagamento. O pedido só começa a ser preparado depois que o pagamento for confirmado.", anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };
   }
   if (chamouPessoa) {
     return { texto: "Já avisei o restaurante, alguém vai falar com você em instantes!", anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };

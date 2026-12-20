@@ -7,7 +7,7 @@ import { formatCents, formatTime } from "@/lib/format";
 import { orderStatusLabel, paymentStatusLabel } from "@/lib/labels";
 import { paymentText } from "@/lib/payment";
 import { observacoesComMapa, referenciaComTelefone } from "@/lib/referencia-do-pedido";
-import { formatPixKey, pixKeyTypeLabel } from "@/lib/pix";
+import { pixKeyTypeLabel } from "@/lib/pix";
 import { appUrl } from "@/lib/site";
 import { OrderError, checkoutSchema, parseItems, placeOrder, prepararPedido } from "@/server/orders/place-order";
 import { pixDoPedido } from "@/server/pagamentos/pix";
@@ -508,31 +508,57 @@ async function criarPedido(ctx: ContextoDoPedido): Promise<ResultadoDaFerramenta
         " e quem avisa isso é o sistema, numa mensagem própria. Diga que você avisa assim que sair a confirmação.",
     };
   }
-  const pix = await instrucoesDoPix(ctx, pedido.id);
   // **No Pix, o restaurante ainda não recebeu nada.**
   //
   // Em 04/12/2026 a Andreza recebeu "Pedido #8 criado, e o restaurante já
   // recebeu 😊" na mesma mensagem que trazia o QR Code. As duas coisas não
   // cabem juntas: o pedido pago antes fica parado esperando o dinheiro, e
   // quem lê que já recebeu entende que a comida está sendo feita enquanto
-  // ele ainda procura o aplicativo do banco. Aqui ela diz o número e o que
-  // vem depois do pagamento.
-  return {
-    ...pix,
-    texto:
-      `${base} Diga o número ao cliente. NÃO diga que o restaurante já recebeu nem que o pedido está confirmado:` +
-      ` ele só vai para a cozinha quando o Pix cair. Diga que, assim que o pagamento cair, o pedido começa a ser preparado e você avisa. ` +
-      pix.texto,
-  };
+  // ele ainda procura o aplicativo do banco. O texto pronto de
+  // `instrucoesDoPix` diz o número e que o preparo só começa depois do
+  // pagamento.
+  const pix = await instrucoesDoPix(ctx, pedido.id, { acabouDeCriar: true });
+  return { ...pix, texto: `${base} ${pix.texto}` };
+}
+
+/**
+ * A mensagem do Pix que vai ao cliente, já escrita.
+ *
+ * Até 19/12/2026 a IA recebia uma lista de instruções e escrevia a
+ * mensagem do jeito dela. Saía comprida, mudava de um pedido para o outro
+ * e às vezes repetia o resumo inteiro do pedido logo acima do QR Code.
+ * Nesta mensagem o cliente tem uma coisa para fazer, pagar, então ela
+ * leva só o essencial: o número, o total, onde está o Pix e que o preparo
+ * só começa depois do pagamento. O QR e o código vão logo depois, sozinhos.
+ */
+function mensagemDoPix(linhas: string[]) {
+  return (
+    "Responda ao cliente com exatamente o texto abaixo, sem tirar nem acrescentar nada (sem resumo do pedido, sem link, sem repetir o código ou a chave):\n\n" +
+    linhas.join("\n")
+  );
 }
 
 /** o Pix de um pedido: o do Mercado Pago no 100% Delivery, a chave do restaurante nos outros */
-async function instrucoesDoPix(ctx: ContextoDoPedido, orderId: string): Promise<ResultadoDaFerramenta> {
+async function instrucoesDoPix(
+  ctx: ContextoDoPedido,
+  orderId: string,
+  { acabouDeCriar = false }: { acabouDeCriar?: boolean } = {},
+): Promise<ResultadoDaFerramenta> {
   const pedido = await db.order.findUnique({
     where: { id: orderId },
-    select: { code: true, origin: true, totalCents: true, restaurant: { select: { pixKey: true, pixKeyType: true, pixHolderName: true } } },
+    select: { number: true, code: true, origin: true, totalCents: true, restaurant: { select: { pixKey: true, pixKeyType: true, pixHolderName: true } } },
   });
   if (!pedido) return erro("Pedido não encontrado.");
+
+  const abertura = (totalCents: number) =>
+    acabouDeCriar
+      ? `Pedido #${pedido.number} anotado! Total: ${formatCents(totalCents)}.`
+      : `Aqui está o Pix do pedido #${pedido.number}. Total: ${formatCents(totalCents)}.`;
+  // O link de acompanhamento NÃO vai aqui: ele disputaria o toque com o
+  // QR e o copia e cola, e neste instante só diria que o pedido espera
+  // pagamento. Ele sai no aviso de aceite (ver `textoDoAceite`, em
+  // avisar-cliente.ts).
+  const SO_DEPOIS_DO_PAGAMENTO = "O pedido só começa a ser preparado depois que o pagamento for confirmado.";
 
   if (pedido.origin === "FULL_DELIVERY") {
     // "renovar" devolve o QR que ainda vale, ou gera outro se o anterior venceu
@@ -546,24 +572,14 @@ async function instrucoesDoPix(ctx: ContextoDoPedido, orderId: string): Promise<
     // além de ser o que faz a mensagem parecer uma cobrança de verdade, e
     // não um texto solto.
     const qr = pix.pix.qrBase64 ? `${appUrl()}/api/pedido/${pedido.code}/qr.png` : null;
+    const validade = pix.pix.venceEm ? ` (vale até ${formatTime(pix.pix.venceEm)})` : "";
     return {
-      texto: [
-        `Pix gerado: ${formatCents(pix.pix.totalCents)}${pix.pix.venceEm ? `, vale até ${formatTime(pix.pix.venceEm)}` : ""}.`,
-        qr ? "O QR Code vai como imagem logo depois da sua mensagem, e em seguida o código copia e cola: diga que mandou os dois e que é só usar o que for mais fácil." : "",
-        "O código Pix copia e cola vai numa mensagem separada: não repita o código, só diga para copiar e colar no app do banco.",
-        // O link de acompanhamento NÃO vai aqui.
-        //
-        // Nesta mensagem o cliente tem uma coisa para fazer: pagar. O
-        // link abre uma tela que, neste instante, só diz que o pedido
-        // espera pagamento -- e ainda disputa o toque com o QR e o
-        // copia e cola, que é o que resolve. Ele vai depois, no aviso de
-        // que o restaurante aceitou, quando passa a existir o que
-        // acompanhar (ver `textoDoAceite`, em avisar-cliente.ts).
-        "O pagamento é confirmado sozinho quando cai; você não confirma nada.",
-        "NÃO mande link nenhum nesta mensagem: o link de acompanhamento sai sozinho quando o restaurante aceitar o pedido.",
-      ]
-        .filter(Boolean)
-        .join(" "),
+      // o pagamento é confirmado sozinho quando cai: ela não confirma nada
+      texto: mensagemDoPix([
+        abertura(pix.pix.totalCents),
+        `${qr ? "Pague pelo QR Code ou pelo copia e cola" : "Pague pelo Pix copia e cola"} aqui embaixo${validade}.`,
+        `${SO_DEPOIS_DO_PAGAMENTO} Te aviso assim que cair 😊`,
+      ]),
       anexos: [pix.pix.copiaECola],
       ...(qr ? { imagens: [qr] } : {}),
     };
@@ -572,19 +588,16 @@ async function instrucoesDoPix(ctx: ContextoDoPedido, orderId: string): Promise<
   const r = pedido.restaurant;
   if (!r.pixKey) return erro("O restaurante não tem chave Pix cadastrada. Chame alguém da equipe.");
   const tipo = r.pixKeyType ? pixKeyTypeLabel[r.pixKeyType] : "";
+  // Sem dizer que é a chave, ela chega como um número solto numa bolha, e
+  // quem recebe não sabe o que fazer com ela. Quem confere o comprovante
+  // é o restaurante, não ela.
+  const detalhes = [tipo, r.pixHolderName ? `em nome de ${r.pixHolderName}` : ""].filter(Boolean).join(", ");
   return {
-    texto: [
-      `Pix por chave${tipo ? ` de ${tipo}` : ""} (${formatPixKey(r.pixKeyType, r.pixKey)})${r.pixHolderName ? ` em nome de ${r.pixHolderName}` : ""}, valor ${formatCents(pedido.totalCents)}.`,
-      // Sem isto, a chave chega como um número solto numa bolha, e quem
-      // recebe não sabe que aquilo é a chave nem o que fazer com ela.
-      `Na sua mensagem diga, com estas palavras: o valor (${formatCents(pedido.totalCents)}), que é uma chave${tipo ? ` de ${tipo}` : ""}${r.pixHolderName ? `, em nome de ${r.pixHolderName}` : ""}, e que ela vai na mensagem logo abaixo, para copiar e colar no app do banco.`,
-      "A chave em si vai numa mensagem separada, sozinha, logo depois da sua: não repita a chave dentro do seu texto, nem escreva ela de outro jeito.",
-      "Peça para o cliente mandar o comprovante aqui e diga que o restaurante vai conferir. Você não confirma pagamento.",
-      // mesmo motivo do Pix do 100% Delivery: o link é do depois
-      "NÃO mande link nenhum nesta mensagem: o link de acompanhamento sai sozinho quando o restaurante aceitar o pedido.",
-    ]
-      .filter(Boolean)
-      .join(" "),
+    texto: mensagemDoPix([
+      abertura(pedido.totalCents),
+      `A chave Pix${detalhes ? ` (${detalhes})` : ""} vai aqui embaixo para copiar e colar.`,
+      `Depois de pagar, mande o comprovante aqui. ${SO_DEPOIS_DO_PAGAMENTO}`,
+    ]),
     // a chave do jeito que o botão "copiar" do site entrega: sem parênteses
     // nem traços, que o app do banco recusa
     anexos: [r.pixKey],
