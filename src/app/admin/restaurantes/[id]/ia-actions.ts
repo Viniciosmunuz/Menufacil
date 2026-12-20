@@ -6,7 +6,9 @@ import { refresh } from "next/cache";
 
 import { db } from "@/lib/db";
 import { appUrl } from "@/lib/site";
+import { audit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth/dal";
+import { lerTeto } from "@/server/ia/gasto-regras";
 import {
   KapsoError,
   criarClienteKapso,
@@ -308,5 +310,37 @@ export async function desconectarKapso(_prev: AdminFormState, formData: FormData
   return {
     ok: true,
     message: "Número da Kapso solto. O dono já pode conectar o WhatsApp pelo QR code no painel dele.",
+  };
+}
+
+/**
+ * O teto de gasto da Lia por dia neste restaurante.
+ *
+ * Pedido dele em 20/12/2026: todo restaurante nasce sem limite, e só ele
+ * define um, aqui. Vazio volta a ser sem limite.
+ */
+export async function salvarTetoDaIa(_prev: AdminFormState, formData: FormData): Promise<AdminFormState> {
+  const admin = await requireAdmin();
+  const restaurantId = String(formData.get("restaurantId") ?? "");
+  const teto = lerTeto(String(formData.get("teto") ?? ""));
+  if (teto === undefined) return { error: "Escreva o limite em reais, por exemplo 10,00. Vazio é sem limite." };
+
+  const atendente = await db.atendenteIa.findUnique({ where: { restaurantId }, select: { tetoDiarioCentavos: true } });
+  if (!atendente) return { error: "Este restaurante ainda não tem a IA configurada." };
+
+  await db.atendenteIa.update({ where: { restaurantId }, data: { tetoDiarioCentavos: teto } });
+  await audit({
+    actorUserId: admin.id,
+    action: "ia.teto_diario",
+    restaurantId,
+    details: { antes: atendente.tetoDiarioCentavos, depois: teto },
+  });
+  refresh();
+  return {
+    ok: true,
+    message:
+      teto == null
+        ? "Sem limite de gasto para a Lia."
+        : `Limite salvo: ${(teto / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} por dia.`,
   };
 }

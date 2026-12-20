@@ -28,6 +28,8 @@ import { DeletePanel } from "./delete-panel";
 import { FeaturesPanel } from "./features-panel";
 import { FullDeliveryPanel } from "./full-delivery-panel";
 import { IaPanel } from "./ia-panel";
+import { cotacaoParaOTeto, gastoDoRestaurante } from "@/server/ia/gasto";
+import { emCentavosDeReal } from "@/server/ia/gasto-regras";
 import { OwnersPanel } from "./owners-panel";
 import { StatusPanel } from "./status-panel";
 
@@ -76,11 +78,15 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
           linkDeConexao: true,
           numeroExibido: true,
           phoneNumberId: true,
+          tetoDiarioCentavos: true,
         },
       },
     },
   });
   if (!restaurant) notFound();
+
+  // o gasto estimado da Lia, para o limite do dia (ver `gasto-regras.ts`)
+  const [gastoIa, cotacaoIa] = await Promise.all([gastoDoRestaurante(restaurant.id), cotacaoParaOTeto()]);
 
   // Dono e garçom moram na mesma tabela de vínculos, separados pelo papel:
   // OWNER entra no painel inteiro, STAFF é a conta de salão que só lança
@@ -267,6 +273,9 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
                         restaurant.atendenteIa.uazapiToken,
                     ),
                     liberada: restaurant.iaEnabled,
+                    tetoDiarioCentavos: restaurant.atendenteIa.tetoDiarioCentavos,
+                    gastoHojeCentavos: emCentavosDeReal(gastoIa.hojeMicro, cotacaoIa),
+                    gastoMesCentavos: emCentavosDeReal(gastoIa.mesMicro, cotacaoIa),
                   }
                 : {
                     // nunca conectado: o quadro continua aparecendo, porque
@@ -282,6 +291,9 @@ export default async function AdminRestaurantPage({ params, searchParams }: Page
                     numeroExibido: null,
                     conectado: false,
                     liberada: restaurant.iaEnabled,
+                    tetoDiarioCentavos: null,
+                    gastoHojeCentavos: 0,
+                    gastoMesCentavos: 0,
                   }
             }
           />

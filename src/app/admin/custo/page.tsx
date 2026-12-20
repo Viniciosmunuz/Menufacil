@@ -10,6 +10,8 @@ import { CICLOS } from "@/lib/labels";
 import { NOMES, SALDO_NO_CONSOLE, cotacaoDoDolar, dolares, emReais, gastoDaIa, totalDoBalde } from "@/server/anthropic";
 import { assinaturas, porMes } from "@/server/assinaturas";
 import { requireAdmin } from "@/server/auth/dal";
+import { db } from "@/lib/db";
+import { COTACAO_RESERVA, diaDe, emCentavosDeReal, inicioDoMes } from "@/server/ia/gasto-regras";
 
 export const metadata: Metadata = { title: "Custo" };
 
@@ -37,7 +39,21 @@ const nomeDoCiclo = (dias: number) => CICLOS.find((c) => c.dias === dias)?.nome 
 export default async function AdminCustoPage() {
   await requireAdmin();
 
-  const [lista, ia, cotacao] = await Promise.all([assinaturas(), gastoDaIa(), cotacaoDoDolar()]);
+  const hoje = diaDe(new Date());
+  const [lista, ia, cotacao, gastos, atendentes] = await Promise.all([
+    assinaturas(),
+    gastoDaIa(),
+    cotacaoDoDolar(),
+    // o gasto da Lia por restaurante no mês (ver `gasto-regras.ts`)
+    db.iaGastoDia.findMany({
+      where: { dia: { gte: inicioDoMes(hoje) } },
+      select: { restaurantId: true, dia: true, microdolares: true },
+    }),
+    db.atendenteIa.findMany({
+      where: { restaurant: { iaEnabled: true } },
+      select: { restaurantId: true, tetoDiarioCentavos: true, restaurant: { select: { name: true } } },
+    }),
+  ]);
   const ligadas = lista.filter((a) => a.ativa);
   const fixoCents = porMes(lista);
   const iaCents = cotacao ? emReais(ia.noMes, cotacao.valor) : null;
@@ -54,6 +70,23 @@ export default async function AdminCustoPage() {
   // a que mês tudo isto se refere: o fixo é o deste mês, e o gasto da Lia
   // é contado do dia 1 até hoje
   const mes = new Date().toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: TIME_ZONE });
+
+  // por restaurante: hoje, o mês e o limite do dia, o que mais gasta primeiro
+  const taxa = cotacao?.valor ?? COTACAO_RESERVA;
+  const porRestaurante = atendentes
+    .map((a) => {
+      const dele = gastos.filter((g) => g.restaurantId === a.restaurantId);
+      const hojeMicro = dele.find((g) => g.dia === hoje)?.microdolares ?? 0;
+      const mesMicro = dele.reduce((s, g) => s + g.microdolares, 0);
+      return {
+        id: a.restaurantId,
+        nome: a.restaurant.name,
+        hoje: emCentavosDeReal(hojeMicro, taxa),
+        mes: emCentavosDeReal(mesMicro, taxa),
+        teto: a.tetoDiarioCentavos,
+      };
+    })
+    .sort((x, y) => y.mes - x.mes);
 
   return (
     <div className="flex flex-col gap-6">
@@ -187,6 +220,49 @@ export default async function AdminCustoPage() {
           )}
         </Card>
       </div>
+
+      {/* O gasto estimado da Lia em cada restaurante, com o limite do dia.
+          O limite se muda na página do restaurante, no quadro da IA. */}
+      {porRestaurante.length > 0 && (
+        <Card className="flex flex-col gap-3">
+          <div>
+            <h2 className="text-lg font-extrabold">A Lia por restaurante</h2>
+            <p className="text-sm text-muted">Estimado pelo que cada resposta leu e escreveu. O limite muda na página do restaurante.</p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-line text-left text-muted">
+                  <th className="py-2 pr-3 font-bold">Restaurante</th>
+                  <th className="py-2 pr-3 text-right font-bold">Hoje</th>
+                  <th className="py-2 pr-3 text-right font-bold">Mês</th>
+                  <th className="py-2 text-right font-bold">Limite por dia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {porRestaurante.map((r) => (
+                  <tr key={r.id} className="border-b border-line">
+                    <td className="py-2 pr-3">
+                      <Link href={`/admin/restaurantes/${r.id}`} className="font-bold hover:text-brand">
+                        {r.nome}
+                      </Link>
+                    </td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(r.hoje)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(r.mes)}</td>
+                    <td className="py-2 text-right tabular-nums">
+                      {r.teto == null ? (
+                        <span className="text-muted">Sem limite</span>
+                      ) : (
+                        <span className={r.hoje >= r.teto ? "font-bold text-danger" : ""}>{formatCents(r.teto)}</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       {dias.length > 0 && (
         <Card className="flex flex-col gap-3">

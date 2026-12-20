@@ -11,6 +11,7 @@ import { noAr } from "@/lib/features";
 import { formatPhone } from "@/lib/format";
 import { requireDono } from "@/server/auth/dal";
 import { conversasDaIa } from "@/server/ia/conversas";
+import { cotacaoParaOTeto, gastoDoRestaurante } from "@/server/ia/gasto";
 import { conferirPareamento } from "@/server/ia/uazapi";
 
 import { Esquecer, Ofertas, Pedidos } from "./chaves";
@@ -19,6 +20,7 @@ import { ListasDaIa } from "./ignorados";
 import { EnderecosConhecidos } from "./enderecos";
 import { NotasDaIa } from "./notas";
 import { ConectarWhatsapp } from "./conectar";
+import { GastoDaIa } from "./gasto";
 import { LigarIa } from "./ligar";
 
 export const metadata: Metadata = { title: "WhatsApp IA" };
@@ -42,13 +44,14 @@ export default async function IaPage({
 
   // as duas em paralelo: a gaveta das conversas não precisa esperar o
   // registro do atendente para ser consultada
-  const [atendente, conversas, enderecos] = await Promise.all([
+  const [atendente, conversas, enderecos, gasto, cotacao] = await Promise.all([
     db.atendenteIa.findUnique({
       where: { restaurantId: restaurant.id },
       select: {
         ativo: true,
         fazPedidos: true,
         ofertas: true,
+        tetoDiarioCentavos: true,
         phoneNumberId: true,
         zapiChannelId: true,
         uazapiBaseUrl: true,
@@ -64,6 +67,8 @@ export default async function IaPage({
       orderBy: { nome: "asc" },
       select: { nome: true, apelidos: true, rua: true, numero: true, bairro: true, referencia: true, complemento: true },
     }),
+    gastoDoRestaurante(restaurant.id),
+    cotacaoParaOTeto(),
   ]);
 
   /**
@@ -167,6 +172,17 @@ export default async function IaPage({
           <Ofertas restaurantId={restaurant.id} ligado={Boolean(atendente?.ofertas)} />
         )}
       </Card>
+
+      {/* Quanto ela gastou e o limite do dia (ver `gasto.tsx`). */}
+      {atendente && (
+        <GastoDaIa
+          hojeMicro={gasto.hojeMicro}
+          respostasHoje={gasto.respostasHoje}
+          mesMicro={gasto.mesMicro}
+          tetoCentavos={atendente.tetoDiarioCentavos}
+          cotacao={cotacao}
+        />
+      )}
 
       {/* O que o cardápio e a lista de bairros não contam: o apelido do
           lugar, o cliente que todo mundo conhece, o combinado da casa.

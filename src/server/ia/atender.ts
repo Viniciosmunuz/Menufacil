@@ -20,6 +20,8 @@ import {
 } from "./equipe";
 import { LEMBRETES } from "./lembrete-regras";
 import { esperaAntesDeResponder } from "./espera";
+import { registrarGasto, tetoEstourado } from "./gasto";
+import { textoDoTeto } from "./gasto-regras";
 import { depoisDoPedido, linhaDoPedidoEnviado } from "./historico";
 import { reordenarAtrasadas } from "./ordem";
 import { criarConfirmadoPelaEquipe, oQueSabemosDoCliente, pixEmAberto, RASCUNHO_VALE_MIN } from "./pedido";
@@ -268,6 +270,7 @@ export async function atender(evento: MensagemKapso) {
       ativo: true,
       fazPedidos: true,
       ofertas: true,
+      tetoDiarioCentavos: true,
       ignorados: true,
       contatosIgnorados: { select: { numero: true, nome: true, avisar: true } },
       semEspera: true,
@@ -1094,6 +1097,32 @@ export async function atender(evento: MensagemKapso) {
   }
 
   /**
+   * O teto de gasto do dia, quando o admin definiu um (ver `gasto-regras.ts`).
+   *
+   * Passou do teto, ela manda só o link do cardápio, uma vez por hora na
+   * conversa. Quem já estava sendo atendido (ela respondeu pensando nos
+   * últimos 30 minutos) termina normal, para ninguém ficar com o pedido
+   * pela metade. Saudação e respostas prontas já saíram lá em cima: não
+   * gastam nada.
+   */
+  if (atendente.tetoDiarioCentavos != null && (await tetoEstourado(restaurantId, atendente.tetoDiarioCentavos))) {
+    const noMeio =
+      (await db.iaMensagem.count({
+        where: { restaurantId, contato, papel: "IA", automatica: false, createdAt: { gte: new Date(agora - 30 * 60_000) } },
+      })) > 0;
+    if (!noMeio) {
+      const aviso = textoDoTeto(conhecimento.link);
+      const jaMandou =
+        (await db.iaMensagem.count({
+          where: { restaurantId, contato, papel: "IA", texto: aviso, createdAt: { gte: new Date(agora - 60 * 60_000) } },
+        })) > 0;
+      if (!jaMandou) await mandar([aviso], true);
+      console.info("[ia] teto do dia atingido: só o link do cardápio");
+      return;
+    }
+  }
+
+  /**
    * Depois do pedido enviado, ela lê só o que veio depois dele.
    *
    * Pedido dele em 20/12/2026, para gastar menos crédito (ver
@@ -1153,6 +1182,8 @@ export async function atender(evento: MensagemKapso) {
 
   // o registro de "humano" é o que faz a IA ficar quieta daqui em diante
   if (mandou && resposta.chamouPessoa) await passarParaUmaPessoa(resposta.motivoDaChamada);
+
+  await registrarGasto(restaurantId, resposta.modelo, resposta.tokens);
 
   // só números, para acompanhar o custo: nada do conteúdo da conversa
   console.info(

@@ -15,6 +15,7 @@ import {
   gerarLinkDaIa,
   salvarCanalZapi,
   salvarContaUazapi,
+  salvarTetoDaIa,
   desconectarKapso,
 } from "./ia-actions";
 
@@ -36,7 +37,15 @@ export type EstadoDaIa = {
   conectado: boolean;
   /// a chave da plataforma, em Recursos: sem ela o dono nem vê a seção
   liberada: boolean;
+  /// o limite de gasto por dia, em centavos de real; null = sem limite
+  tetoDiarioCentavos: number | null;
+  /// o gasto estimado de hoje e do mês, em centavos de real
+  gastoHojeCentavos: number;
+  gastoMesCentavos: number;
 };
+
+const emReais = (centavos: number) =>
+  (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /**
  * A conexão do WhatsApp deste restaurante com a IA -- e só ela.
@@ -56,9 +65,10 @@ export function IaPanel({ restaurantId, estado }: { restaurantId: string; estado
   const [canal, mudarCanal] = useActionState<AdminFormState, FormData>(salvarCanalZapi, {});
   const [uazapi, mudarUazapi] = useActionState<AdminFormState, FormData>(salvarContaUazapi, {});
   const [solto, soltar] = useActionState<AdminFormState, FormData>(desconectarKapso, {});
+  const [teto, mudarTeto] = useActionState<AdminFormState, FormData>(salvarTetoDaIa, {});
   const [copiou, setCopiou] = useState(false);
 
-  const ultimo = [solto, uazapi, canal, conferido, gerado].find((s) => s.error || s.message);
+  const ultimo = [teto, solto, uazapi, canal, conferido, gerado].find((s) => s.error || s.message);
 
   return (
     <Card>
@@ -81,6 +91,39 @@ export function IaPanel({ restaurantId, estado }: { restaurantId: string; estado
             O Menu Fácil IA está desligado em <b>Recursos</b>, acima. Ligue a chave para a seção aparecer no painel do
             dono.
           </Alert>
+        )}
+
+        {/* O teto de gasto do dia. Nasce vazio (sem limite), e só o admin
+            mexe: é a plataforma que paga a IA. O dono vê o gasto e o
+            limite no painel dele, sem poder mudar. */}
+        {estado && (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm font-extrabold">Gasto da Lia</p>
+            <p className="text-sm text-muted">
+              Hoje <span className="font-bold text-ink tabular-nums">{emReais(estado.gastoHojeCentavos)}</span> · este mês{" "}
+              <span className="font-bold text-ink tabular-nums">{emReais(estado.gastoMesCentavos)}</span> (estimado).
+              Passando do limite do dia, ela responde só com o link do cardápio até o dia seguinte.
+            </p>
+            <form action={mudarTeto} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="restaurantId" value={restaurantId} />
+              <label className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                <span className="shrink-0 text-muted">Limite por dia (R$)</span>
+                <input
+                  name="teto"
+                  inputMode="decimal"
+                  defaultValue={
+                    estado.tetoDiarioCentavos == null ? "" : (estado.tetoDiarioCentavos / 100).toFixed(2).replace(".", ",")
+                  }
+                  placeholder="sem limite"
+                  className="h-11 min-w-0 flex-1 rounded-control border border-line bg-surface px-3 text-sm tabular-nums outline-none focus:border-brand"
+                />
+              </label>
+              <SubmitButton variant="secondary" size="sm">
+                Salvar limite
+              </SubmitButton>
+            </form>
+            <p className="text-xs text-faint">Deixe vazio para não ter limite.</p>
+          </div>
         )}
 
         {/* O caminho da uazapi (WhatsApp Web, por QR code).

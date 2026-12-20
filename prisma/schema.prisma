@@ -312,6 +312,7 @@ model Restaurant {
   iaRascunhos         IaRascunho[]
   iaChamados          IaChamado[]
   iaAtendidas         IaConversaAtendida[]
+  iaGastos            IaGastoDia[]
   banners             Banner[]
   menuCategories      MenuCategory[]
   products            Product[]
@@ -1818,6 +1819,12 @@ model AtendenteIa {
   /// a IA pode anotar pedido na conversa. Desligado, ela so manda o link.
   fazPedidos  Boolean   @default(false)
 
+  /// Quanto a Lia pode gastar por dia, em centavos de real. Vazio, sem
+  /// limite -- e e assim que todo restaurante nasce. So o admin muda.
+  /// Passou disso no dia, ela so manda o link do cardapio ate o dia
+  /// seguinte (ver `src/server/ia/gasto-regras.ts`).
+  tetoDiarioCentavos Int?
+
   /// A IA pode oferecer uma coisa antes de fechar o pedido.
   ///
   /// Acompanhamento que falta, o que falta para o pedido minimo, bebida ou
@@ -2203,4 +2210,22 @@ model Assinatura {
   atualizadaEm DateTime @updatedAt
 
   @@index([ativa, venceEm])
+}
+
+/// O gasto da Lia num restaurante num dia, estimado pelos tokens de cada
+/// resposta e pelo preco de tabela do modelo. E o que o teto diario olha.
+model IaGastoDia {
+  id           String @id @default(cuid())
+  restaurantId String
+  /// o dia no fuso da plataforma: "2026-12-20"
+  dia          String
+  /// em milionesimos de dolar, para somar resposta a resposta sem arredondar
+  microdolares Int    @default(0)
+  respostas    Int    @default(0)
+
+  atualizadoEm DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, dia])
 }
