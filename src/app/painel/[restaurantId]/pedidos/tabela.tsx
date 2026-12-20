@@ -3,12 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Fragment } from "react";
 
+import { BotaoMarcarPago } from "@/components/panel/botao-marcar-pago";
 import { StepButton, type StatusNotice } from "@/components/panel/step-button";
 
 import { LinhaDePedido } from "./linha";
 import { buttonClasses } from "@/components/ui/button";
 import type { OrderOrigin, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
+import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { formatCents, formatPhone, formatTime } from "@/lib/format";
 import { orderStatusLabel } from "@/lib/labels";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
@@ -101,6 +103,7 @@ export function TabelaDePedidos<T extends Pedido>({
   relogio,
   detalhe,
   marcar,
+  marcarPagoAction,
 }: {
   pedidos: T[];
   base: string;
@@ -116,6 +119,8 @@ export function TabelaDePedidos<T extends Pedido>({
   detalhe: (p: T) => React.ReactNode;
   /** a caixinha da seleção em lote, quando ela está ligada */
   marcar?: (p: T) => React.ReactNode;
+  /** o cifrão do pedido da Lia que espera o Pix: o cliente pagou por fora */
+  marcarPagoAction?: (formData: FormData) => Promise<void>;
 }) {
   return (
     // Cada pedido no seu próprio cartão, com um vão entre eles -- como na
@@ -190,6 +195,10 @@ export function TabelaDePedidos<T extends Pedido>({
                           confirmar={confirmacaoDoPasso(lojaFechada, passo(p)!.to, p.type)}
                         />
                       </form>
+                    ) : marcarPagoAction && podeMarcarComoPago(p) ? (
+                      // sem passo nenhum (o Pix ainda não caiu), o lugar do
+                      // botão fica com o cifrão: o cliente pagou por fora
+                      <BotaoMarcarPago orderId={p.id} hidden={hidden} action={marcarPagoAction} />
                     ) : null
                   }
                   detalhe={

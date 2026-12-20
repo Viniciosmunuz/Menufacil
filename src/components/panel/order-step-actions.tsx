@@ -1,7 +1,9 @@
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import type { OrderOrigin, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
+import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { confirmacaoDoPasso, FINAL_ORDER_STATUSES, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 
+import { BotaoMarcarPago } from "./botao-marcar-pago";
 import { StepButton, type StatusNotice } from "./step-button";
 
 // Botão do próximo passo do atendimento e "Cancelar pedido". O "from" leva
@@ -14,6 +16,7 @@ export function OrderStepActions({
   size = "sm",
   notify,
   lojaFechada,
+  marcarPagoAction,
 }: {
   // a origem manda no caminho: o pedido do 100% Delivery tem passo a mais
   // (recebido, em preparo) porque o cliente acompanha cada um deles
@@ -25,6 +28,7 @@ export function OrderStepActions({
     type: OrderType;
     paymentMethod: PaymentMethod;
     origin?: OrderOrigin | null;
+    feitoPelaIa?: boolean | null;
     payment?: { status: PaymentStatus } | null;
   };
   action: (formData: FormData) => Promise<void>;
@@ -42,6 +46,11 @@ export function OrderStepActions({
    * continua saindo: o que muda é que ele diz sim antes.
    */
   lojaFechada?: boolean;
+  /**
+   * O cifrão do pedido da Lia que espera o Pix: o cliente pagou por fora e
+   * o atendente dá baixa aqui. Só o painel do restaurante passa.
+   */
+  marcarPagoAction?: (formData: FormData) => Promise<void>;
 }) {
   if (FINAL_ORDER_STATUSES.includes(order.status)) return null;
   const step = nextOrderStep(order.status, order.type, order.paymentMethod, order.origin, pagamentoConfirmado(order.payment));
@@ -57,6 +66,23 @@ export function OrderStepActions({
       ))}
     </>
   );
+
+  // Pedido da Lia esperando o Pix: não há passo (quem confirma é o Mercado
+  // Pago), e no lugar dele fica o cifrão pequeno, ao lado do cancelar --
+  // para quando o cliente pagou por fora.
+  if (marcarPagoAction && podeMarcarComoPago(order)) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <BotaoMarcarPago orderId={order.id} hidden={hidden} action={marcarPagoAction} size={size} />
+        <form action={action}>
+          {fields("CANCELED")}
+          <ConfirmButton size={size} confirmText="Sim, cancelar pedido" cancelText="Voltar">
+            Cancelar pedido
+          </ConfirmButton>
+        </form>
+      </div>
+    );
+  }
 
   return (
     // No celular os dois ficam lado a lado, cada um na metade da linha: um
