@@ -11,7 +11,7 @@ import type { OrderOrigin, OrderStatus, OrderType, PaymentMethod, PaymentStatus 
 import { cn } from "@/lib/cn";
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { formatCents, formatTime } from "@/lib/format";
-import { orderStatusLabel } from "@/lib/labels";
+import { orderStatusCurtoNoPainel, orderStatusLabel } from "@/lib/labels";
 import { abreSecao, contarSecao } from "@/lib/secoes-da-lista";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 
@@ -270,18 +270,16 @@ export function TabelaDePedidos<T extends Pedido>({
                         20/12/2026, para a coluna não ficar um pequeno, um
                         grande. O em rota ganhou o nome ao lado da motinha --
                         sozinha, ela era o único selo sem texto e o mais
-                        estreito da coluna. Só um status raro e comprido
-                        ("Pagamento enviado") passa da largura. */}
-                    <span className={cn("inline-flex min-w-24 items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap", COR[p.status])}>
-                      {emRota(p) ? (
-                        <>
-                          <Bike className="size-4" aria-hidden="true" />
-                          Em rota
-                          <span className="sr-only">({orderStatusLabel[p.status]})</span>
-                        </>
-                      ) : (
-                        orderStatusLabel[p.status]
-                      )}
+                        estreito da coluna. Os nomes compridos viram curtos
+                        (ver `orderStatusCurtoNoPainel`), e o inteiro fica no
+                        title e para o leitor de tela. */}
+                    <span
+                      title={orderStatusLabel[p.status]}
+                      className={cn("inline-flex min-w-24 items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap", COR[p.status])}
+                    >
+                      {emRota(p) && <Bike className="size-4" aria-hidden="true" />}
+                      <span aria-hidden="true">{orderStatusCurtoNoPainel[p.status]}</span>
+                      <span className="sr-only">{orderStatusLabel[p.status]}</span>
                     </span>
                   </td>
 

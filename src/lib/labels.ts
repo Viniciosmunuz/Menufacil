@@ -93,6 +93,23 @@ export const orderStatusToneNoPainel: Record<OrderStatus, (typeof orderStatusTon
 };
 
 /**
+ * O nome curto do status, no selo da lista de pedidos do painel.
+ *
+ * Pedido dele em 20/12/2026: todos os selos com o mesmo tamanho, numa
+ * linha só. "Aguardando pagamento" e "Pagamento enviado" não cabiam na
+ * largura dos outros, então no selo viram "Aguardando" e "Comprovante" --
+ * a cor âmbar já diz que é dinheiro que falta. "Saiu para entrega" vira
+ * "Em rota", o nome da seção. O nome inteiro continua no `title` e para o
+ * leitor de tela.
+ */
+export const orderStatusCurtoNoPainel: Record<OrderStatus, string> = {
+  ...orderStatusLabel,
+  AWAITING_PAYMENT: "Aguardando",
+  PAYMENT_SENT: "Comprovante",
+  OUT_FOR_DELIVERY: "Em rota",
+};
+
+/**
  * De quanto em quanto tempo uma assinatura da plataforma se repete.
  *
  * Mora aqui, e não no formulário, porque as duas pontas precisam dela: o

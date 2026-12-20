@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { formatCents, formatPhone, formatWhen } from "@/lib/format";
-import { orderStatusLabel, orderStatusToneNoPainel, paymentStatusLabel } from "@/lib/labels";
+import { orderStatusCurtoNoPainel, orderStatusLabel, orderStatusToneNoPainel, paymentStatusLabel } from "@/lib/labels";
 import { paymentHint, paymentText } from "@/lib/payment";
 
 import { AcaoNaLinha } from "./acao-na-linha";
@@ -298,15 +298,11 @@ export function OrderDrawer({
                 largura mínima, e o em rota com o nome ao lado da motinha
                 (pedido dele em 20/12/2026). */}
             <Badge tone={orderStatusToneNoPainel[o.status]} className="min-w-24 shrink-0 justify-center gap-1.5">
-              {o.status === "OUT_FOR_DELIVERY" ? (
-                <>
-                  <Bike className="size-4" aria-hidden="true" />
-                  Em rota
-                  <span className="sr-only">({orderStatusLabel[o.status]})</span>
-                </>
-              ) : (
-                orderStatusLabel[o.status]
-              )}
+              {o.status === "OUT_FOR_DELIVERY" && <Bike className="size-4" aria-hidden="true" />}
+              <span aria-hidden="true" title={orderStatusLabel[o.status]}>
+                {orderStatusCurtoNoPainel[o.status]}
+              </span>
+              <span className="sr-only">{orderStatusLabel[o.status]}</span>
             </Badge>
             {/* quem está no balcão precisa saber na hora que ninguém anotou este pedido */}
             {o.origin === "TOTEM" && <Badge tone="brand">Totem</Badge>}
