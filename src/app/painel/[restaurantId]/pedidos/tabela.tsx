@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { formatCents, formatPhone, formatTime } from "@/lib/format";
 import { orderStatusLabel } from "@/lib/labels";
-import { abreSecao } from "@/lib/secoes-da-lista";
+import { abreSecao, contarSecao } from "@/lib/secoes-da-lista";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 
 // A lista de pedidos em tabela, no computador.
@@ -35,7 +35,9 @@ const COR: Record<OrderStatus, string> = {
   AWAITING_PAYMENT: "bg-warning/12 text-warning",
   // andando na cozinha
   PREPARING: "bg-info/12 text-info",
-  READY: "bg-info/12 text-info",
+  // retirada pronta, esperando o cliente: a quarta cor, verde-água, para
+  // não se confundir com o azul do preparo nem com o verde do em rota
+  READY: "bg-agua/12 text-agua",
   // na rua, com o entregador: verde, como no cartão do celular
   OUT_FOR_DELIVERY: "bg-success/12 text-success",
   // terminou
@@ -56,7 +58,7 @@ const BARRA: Record<OrderStatus, string> = {
   CONFIRMED: "[&>td:first-child]:border-l-brand",
   AWAITING_PAYMENT: "[&>td:first-child]:border-l-warning",
   PREPARING: "[&>td:first-child]:border-l-info",
-  READY: "[&>td:first-child]:border-l-info",
+  READY: "[&>td:first-child]:border-l-agua",
   OUT_FOR_DELIVERY: "[&>td:first-child]:border-l-success",
   COMPLETED: "[&>td:first-child]:border-l-success",
   CANCELED: "[&>td:first-child]:border-l-line-strong",
@@ -168,7 +170,7 @@ export function TabelaDePedidos<T extends Pedido>({
                 {secoes && abreSecao(pedidos, i) && (
                   <tr>
                     <td colSpan={7} className="px-4 pt-5 pb-2">
-                      <DivisoriaDeSecao secao={abreSecao(pedidos, i)!} />
+                      <DivisoriaDeSecao secao={abreSecao(pedidos, i)!} quantos={contarSecao(pedidos, abreSecao(pedidos, i)!)} />
                     </td>
                   </tr>
                 )}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { abreSecao, ordenarPorSecao, secaoDoPedido } from "@/lib/secoes-da-lista";
+import { abreSecao, contarSecao, ordenarPorSecao, secaoDoPedido } from "@/lib/secoes-da-lista";
 
 // As três partes da lista "Em andamento": preparo em cima, em rota no meio,
 // retirada pronta embaixo.
@@ -58,5 +58,14 @@ describe("abreSecao", () => {
   it("lista sem preparo: a primeira seção já abre com a linha", () => {
     const so = [p("r1", "READY", "PICKUP")];
     expect(abreSecao(so, 0)).toBe("retirada");
+  });
+});
+
+describe("contarSecao", () => {
+  it("conta só os pedidos daquela parte", () => {
+    const lista = [p("a", "NEW", "DELIVERY"), p("b", "OUT_FOR_DELIVERY", "DELIVERY"), p("c", "READY", "PICKUP"), p("d", "READY", "PICKUP")];
+    expect(contarSecao(lista, "preparo")).toBe(1);
+    expect(contarSecao(lista, "rota")).toBe(1);
+    expect(contarSecao(lista, "retirada")).toBe(2);
   });
 });

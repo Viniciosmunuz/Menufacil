@@ -26,7 +26,7 @@ import { nextStatusNotice } from "@/server/whatsapp/messages";
 import { OPEN_ORDER_STATUSES } from "@/lib/labels";
 import { EXCLUDE_UNPAID, FINAL_ORDER_STATUSES, confirmacaoDoPasso, esperaAceite, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 import { appUrl } from "@/lib/site";
-import { abreSecao, ordenarPorSecao } from "@/lib/secoes-da-lista";
+import { abreSecao, contarSecao, ordenarPorSecao } from "@/lib/secoes-da-lista";
 import { isOpenNow, minutosAteAbrir } from "@/lib/opening-hours";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
@@ -322,21 +322,40 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
           pedidos começava mais embaixo sem nada ter aparecido. */}
       <div className="flex items-center gap-3">
         <BotaoSelecionar />
-        <nav className="-mx-4 flex min-w-0 flex-1 gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label="Filtrar pedidos">
-          {(Object.keys(FILTERS) as FilterKey[]).map((key) => (
-            <Link
-              key={key}
-              href={href(key)}
-              aria-current={key === filter ? "page" : undefined}
-              className={cn(
-                "inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-bold",
-                key === filter ? "border-brand bg-brand-soft text-brand" : "border-line text-muted hover:text-ink",
-              )}
-            >
-              {FILTERS[key].label}
-              <span className="tabular-nums opacity-80">{countOf(key)}</span>
-            </Link>
-          ))}
+        {/* As abas num trilho só, como um seletor: a escolhida sobe em
+            branco, com o número numa bolinha laranja; as outras ficam no
+            trilho, com o número em cinza. Pedido dele em 20/12/2026, para
+            modernizar -- antes eram quatro pílulas soltas com borda, e a
+            escolhida só mudava de cor. */}
+        <nav className="-mx-4 min-w-0 flex-1 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label="Filtrar pedidos">
+          <div className="inline-flex gap-1 rounded-full border border-line bg-surface-2 p-1">
+            {(Object.keys(FILTERS) as FilterKey[]).map((key) => {
+              const ativa = key === filter;
+              return (
+                <Link
+                  key={key}
+                  href={href(key)}
+                  aria-current={ativa ? "page" : undefined}
+                  className={cn(
+                    "inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-sm font-bold whitespace-nowrap transition-colors",
+                    ativa
+                      ? "bg-surface text-ink shadow-[0_1px_2px_rgb(28_25_23/0.08),0_2px_8px_-2px_rgb(28_25_23/0.12)]"
+                      : "text-muted hover:text-ink",
+                  )}
+                >
+                  {FILTERS[key].label}
+                  <span
+                    className={cn(
+                      "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs tabular-nums",
+                      ativa ? "bg-brand text-brand-ink" : "bg-surface-3 text-muted",
+                    )}
+                  >
+                    {countOf(key)}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
         </nav>
         <div className="hidden shrink-0 lg:block">
           <AvisosDeMovimento movimentos={movimentos} base={base} />
@@ -384,7 +403,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                   {/* As linhas finas separam as três partes da lista: o que
                       ainda está sendo feito, o que está na rua e a retirada
                       pronta esperando o cliente no balcão. */}
-                  {secoes && abreSecao(lista, i) && <DivisoriaDeSecao secao={abreSecao(lista, i)!} className="mt-5 mb-2" />}
+                  {secoes && abreSecao(lista, i) && <DivisoriaDeSecao secao={abreSecao(lista, i)!} quantos={contarSecao(lista, abreSecao(lista, i)!)} className="mt-5 mb-2" />}
                   <div className="flex items-start gap-2">
                     <MarcarPedido passo={passoEmLote(o)} className="mt-3" />
                     <div className="min-w-0 flex-1">

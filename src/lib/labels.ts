@@ -63,7 +63,7 @@ export function isOrderStatus(value: unknown): value is OrderStatus {
   return typeof value === "string" && value in orderStatusLabel;
 }
 
-export const orderStatusTone: Record<OrderStatus, "info" | "success" | "warning" | "danger" | "neutral" | "brand"> = {
+export const orderStatusTone: Record<OrderStatus, "info" | "success" | "warning" | "danger" | "neutral" | "brand" | "agua"> = {
   NEW: "brand",
   AWAITING_PAYMENT: "warning",
   // pago e ninguem olhou ainda: e o que mais precisa de atencao na lista
@@ -76,6 +76,20 @@ export const orderStatusTone: Record<OrderStatus, "info" | "success" | "warning"
   OUT_FOR_DELIVERY: "success",
   COMPLETED: "neutral",
   CANCELED: "danger",
+};
+
+/**
+ * As cores do status no painel do restaurante.
+ *
+ * Iguais às de fora, menos uma: a retirada pronta. Pedido dele em
+ * 20/12/2026 -- novo em laranja, em preparo em azul, em rota em verde, e a
+ * retirada pronta numa quarta cor, para não se confundir com nenhuma das
+ * três. Ficou o verde-água (agua). Na página do cliente continua como
+ * sempre: lá "pronto" verde quer dizer "pode vir buscar".
+ */
+export const orderStatusToneNoPainel: Record<OrderStatus, (typeof orderStatusTone)[OrderStatus]> = {
+  ...orderStatusTone,
+  READY: "agua",
 };
 
 /**

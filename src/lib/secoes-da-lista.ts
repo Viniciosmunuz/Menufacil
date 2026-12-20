@@ -39,3 +39,8 @@ export function abreSecao<T extends { status: OrderStatus; type: OrderType }>(
   if (secao === "preparo") return null;
   return i > 0 && secaoDoPedido(pedidos[i - 1]) === secao ? null : secao;
 }
+
+/** quantos pedidos a seção tem, para o número ao lado do nome dela */
+export function contarSecao<T extends { status: OrderStatus; type: OrderType }>(pedidos: T[], secao: SecaoDaLista): number {
+  return pedidos.filter((p) => secaoDoPedido(p) === secao).length;
+}

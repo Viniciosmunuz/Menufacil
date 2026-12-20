@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import type { Prisma } from "@/generated/prisma/client";
 import type { PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { formatCents, formatPhone, formatWhen } from "@/lib/format";
-import { orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/labels";
+import { orderStatusLabel, orderStatusToneNoPainel, paymentStatusLabel } from "@/lib/labels";
 import { paymentHint, paymentText } from "@/lib/payment";
 
 import { AcaoNaLinha } from "./acao-na-linha";
@@ -297,7 +297,7 @@ export function OrderDrawer({
             {/* Em rota, a motinha verde sozinha: é o que se procura na lista
                 cheia, e o nome do status não acrescenta nada ao desenho.
                 Quem usa leitor de tela continua ouvindo o nome. */}
-            <Badge tone={orderStatusTone[o.status]} className={o.status === "OUT_FOR_DELIVERY" ? "shrink-0 px-2.5" : "shrink-0"}>
+            <Badge tone={orderStatusToneNoPainel[o.status]} className={o.status === "OUT_FOR_DELIVERY" ? "shrink-0 px-2.5" : "shrink-0"}>
               {o.status === "OUT_FOR_DELIVERY" ? (
                 <>
                   <Bike className="size-4" aria-hidden="true" />
