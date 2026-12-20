@@ -1,8 +1,8 @@
 import { Banknote, Bike, CreditCard, QrCode } from "lucide-react";
-import Image from "next/image";
 import { Fragment } from "react";
 
 import { BotaoMarcarPago } from "@/components/panel/botao-marcar-pago";
+import { FitaDaLia } from "@/components/panel/fita-da-lia";
 import { StepButton, type StatusNotice } from "@/components/panel/step-button";
 
 import { DivisoriaDeSecao } from "./divisoria";
@@ -224,36 +224,17 @@ export function TabelaDePedidos<T extends Pedido>({
                     </div>
                   </td>
 
-                  <td className="px-4 py-3 align-middle">
-                    <div className="flex items-center gap-1.5">
-                      {/* Só os dois primeiros nomes, numa largura fixa: os
-                          nomes começam e terminam no mesmo lugar, e o selo da
-                          Lia cai sempre na mesma altura. Pedido dele em
-                          20/12/2026; o nome inteiro fica no pedido aberto e
-                          no title. */}
-                      <p className="w-44 truncate font-bold" title={p.customerName}>
-                        {doisPrimeirosNomes(p.customerName)}
-                      </p>
-                      {/* o pedido que a IA anotou na conversa: o dono não
-                          digitou, e o cliente também não. Vale saber antes
-                          de ligar perguntando. */}
-                      {/* o rosto dela, como na lista do balcão: o mesmo
-                          sinal nas duas telas se aprende uma vez */}
-                      {p.feitoPelaIa && (
-                        <span
-                          title="Pedido anotado pela Lia"
-                          className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border border-brand/40 bg-brand-soft"
-                        >
-                          <Image
-                            src="/atendente-ia.webp"
-                            alt="Pedido anotado pela Lia"
-                            width={40}
-                            height={40}
-                            className="size-full object-cover"
-                          />
-                        </span>
-                      )}
-                    </div>
+                  <td className="relative px-4 py-3 align-middle">
+                    {/* o pedido que a Lia anotou na conversa: a fitinha preta
+                        presa na borda de cima, em cima do nome */}
+                    {p.feitoPelaIa && <FitaDaLia className="left-4" />}
+                    {/* Só os dois primeiros nomes, numa largura fixa: os nomes
+                        começam e terminam no mesmo lugar. Pedido dele em
+                        20/12/2026; o nome inteiro fica no pedido aberto e no
+                        title. */}
+                    <p className="w-44 truncate font-bold" title={p.customerName}>
+                      {doisPrimeirosNomes(p.customerName)}
+                    </p>
                   </td>
 
                   <td className="px-4 py-3 align-middle">

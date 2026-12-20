@@ -1,5 +1,4 @@
 import { Banknote, Bike, ChevronDown, CreditCard, MapPin, MessageSquare, QrCode, StickyNote, Store, User } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +10,7 @@ import { doisPrimeirosNomes } from "@/lib/nome-curto";
 import { paymentHint, paymentText } from "@/lib/payment";
 
 import { AcaoNaLinha } from "./acao-na-linha";
+import { FitaDaLia } from "./fita-da-lia";
 import type { EditableOrder } from "./order-actions";
 
 // Resumo de um pedido (itens, valores, cliente, entrega, pagamento) e a
@@ -282,7 +282,12 @@ export function OrderDrawer({
 
   return (
     <details className="drawer group rounded-card border border-line bg-surface open:border-line-strong">
-      <summary className="flex cursor-pointer list-none items-start gap-3 rounded-card px-4 py-3.5 hover:bg-surface-2/60 sm:items-center sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
+      <summary className="relative flex cursor-pointer list-none items-start gap-3 rounded-card px-4 py-3.5 hover:bg-surface-2/60 sm:items-center sm:gap-4 sm:px-5 [&::-webkit-details-marker]:hidden">
+        {/* Ninguém do restaurante anotou: foi a Lia, na conversa com este
+            número. A fitinha preta presa na borda de cima, acima do valor.
+            Dentro do summary porque o que fica fora dele some com a gaveta
+            fechada. */}
+        {o.feitoPelaIa && <FitaDaLia className="right-12" />}
         {/* Largura mínima, e não fixa.
 
             A coluna existe para os nomes começarem todos na mesma
@@ -317,29 +322,7 @@ export function OrderDrawer({
             </Badge>
             {/* quem está no balcão precisa saber na hora que ninguém anotou este pedido */}
             {o.origin === "TOTEM" && <Badge tone="brand">Totem</Badge>}
-            {/* Ninguém do restaurante anotou: foi a Lia, na conversa com
-                este número.
 
-                O rosto dela no lugar do selo escrito. A linha do pedido é
-                disputada -- nome, bairro, hora, total e os outros selos --
-                e "Feito pela IA" gastava metade da largura para dizer o
-                que a cara dela diz sozinha. Quem trabalha nesta tela
-                aprende o rosto no primeiro dia; quem não aprendeu lê o
-                `title` ao passar o mouse. */}
-            {o.feitoPelaIa && (
-              <span
-                title="Pedido anotado pela Lia"
-                className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full border border-brand/40 bg-brand-soft"
-              >
-                <Image
-                  src="/atendente-ia.webp"
-                  alt="Pedido anotado pela Lia"
-                  width={48}
-                  height={48}
-                  className="size-full object-cover"
-                />
-              </span>
-            )}
             {/* no 100% Delivery o cliente fala por aqui, não pelo WhatsApp:
                 sem este selo, a mensagem dele ficaria sem resposta dentro de
                 um pedido fechado na lista */}
