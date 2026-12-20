@@ -445,8 +445,18 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
     };
   }
 
+  // **O pedido de confirmação diz por que ela pergunta.** Pedido dele em
+  // 20/12/2026: o cliente tem de saber que o restaurante só começa depois
+  // do "sim" -- senão "confirma o pedido?" parece burocracia, e ele não
+  // responde ou responde outra coisa.
+  const pedirConfirmacao =
+    p.method === "PIX"
+      ? "Me confirma se está tudo certo? Assim que você confirmar, te mando o Pix, e o restaurante começa a preparar quando o pagamento cair 😊"
+      : "Me confirma se está tudo certo? Assim que você confirmar, o pedido vai para o restaurante começar a preparar 😊";
   return {
-    texto: `Conferido, ainda NÃO criado. Mande este resumo ao cliente, com o total, e pergunte se confirma:\n\n${resumo}`,
+    texto:
+      "Conferido, ainda NÃO criado. Mande este resumo ao cliente, com o total, e termine a mensagem exatamente com a frase de confirmação abaixo, sem trocar por outra pergunta:" +
+      `\n\n${resumo}\n\n${pedirConfirmacao}`,
   };
 }
 
@@ -766,6 +776,7 @@ async function buscarPedidos(ctx: ContextoDoPedido, entrada: Record<string, unkn
     number: true,
     customerName: true,
     status: true,
+    type: true,
     totalCents: true,
     paymentMethod: true,
     payment: { select: { status: true, cardType: true, changeForCents: true } },
@@ -782,7 +793,7 @@ async function buscarPedidos(ctx: ContextoDoPedido, entrada: Record<string, unkn
   if (porNumero.length > 0) {
     const linhas = porNumero.map(
       (o) =>
-        `#${o.number} — ${o.customerName} — ${orderStatusLabel[o.status]} — ${formatCents(o.totalCents)} — ${paymentText({ method: o.paymentMethod, cardType: o.payment?.cardType, changeForCents: o.payment?.changeForCents })} (${o.payment ? paymentStatusLabel[o.payment.status] : "sem pagamento"})`,
+        `#${o.number} — ${o.customerName} — ${orderStatusLabel[o.status]} — ${o.type === "DELIVERY" ? "entrega" : "retirada"} — ${formatCents(o.totalCents)} — ${paymentText({ method: o.paymentMethod, cardType: o.payment?.cardType, changeForCents: o.payment?.changeForCents })} (${o.payment ? paymentStatusLabel[o.payment.status] : "sem pagamento"})`,
     );
     return { texto: `Pedidos de hoje deste número:\n${linhas.join("\n")}` };
   }
