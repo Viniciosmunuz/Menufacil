@@ -220,7 +220,7 @@ export function OrderSummary({ order: o }: { order: OrderSummaryData }) {
         <Linha icone={ICONE_DO_PAGAMENTO[o.paymentMethod]} titulo="Pagamento">
           <p className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{paymentText(choice)}</span>
-            <Badge tone={o.payment ? TOM_DO_PAGAMENTO[o.payment.status] : "neutral"} className="h-6 px-2.5">
+            <Badge tone={o.payment ? TOM_DO_PAGAMENTO[o.payment.status] : "neutral"}>
               {o.payment ? paymentStatusLabel[o.payment.status] : "Sem registro"}
             </Badge>
           </p>
@@ -297,7 +297,7 @@ export function OrderDrawer({
             {/* O mesmo selo da tabela do computador: todos com a mesma
                 largura mínima, e o em rota com o nome ao lado da motinha
                 (pedido dele em 20/12/2026). */}
-            <Badge tone={orderStatusToneNoPainel[o.status]} className="min-w-24 shrink-0 justify-center gap-1.5 px-2.5">
+            <Badge tone={orderStatusToneNoPainel[o.status]} className="min-w-24 shrink-0 justify-center gap-1.5">
               {o.status === "OUT_FOR_DELIVERY" ? (
                 <>
                   <Bike className="size-4" aria-hidden="true" />
