@@ -5,6 +5,7 @@ import Link from "next/link";
 import { AvisoDeFatura } from "@/components/panel/aviso-de-fatura";
 import { AvisoDoSuporte } from "@/components/panel/aviso-do-suporte";
 import { BotaoImprimir } from "@/components/panel/botao-imprimir";
+import { BotaoMarcarPago } from "@/components/panel/botao-marcar-pago";
 import { OrderActions } from "@/components/panel/order-actions";
 import { OrderStepActions } from "@/components/panel/order-step-actions";
 import { OrderDrawer, OrderSummary, editableOrder, orderSummarySelect } from "@/components/panel/order-summary";
@@ -17,6 +18,7 @@ import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import type { OrderStatus } from "@/generated/prisma/enums";
+import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { cn } from "@/lib/cn";
 import { formatTime } from "@/lib/format";
 import { competenciaDe, situacaoDaCobranca } from "@/lib/cobranca";
@@ -45,6 +47,7 @@ import {
   avancarPedidosEmLote,
   desligarAvisos,
   ligarAvisos,
+  marcarPedidoComoPago,
   markPrinted,
   pairPrintDevice,
   reprintOrder,
@@ -348,6 +351,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                 lojaFechada={lojaFechada}
                 relogio={(desde) => <Decorrido desde={desde.toISOString()} />}
                 marcar={(p) => <MarcarPedido passo={passoEmLote(p)} />}
+                marcarPagoAction={marcarPedidoComoPago}
                 detalhe={(p) => (
                   // o mesmo miolo do cartão do celular: itens, endereço,
                   // pagamento, e as ações que não cabem na linha
@@ -430,10 +434,20 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                                 confirmar={confirmacaoDoPasso(lojaFechada, passoDaLinha(o)!.to, o.type)}
                               />
                             </form>
+                          ) : podeMarcarComoPago(o) ? (
+                            // o mesmo cifrão da tabela: Pix da Lia pago por fora
+                            <BotaoMarcarPago orderId={o.id} hidden={hidden} action={marcarPedidoComoPago} />
                           ) : null
                         }
                       >
-                        <OrderStepActions order={o} action={stepRestaurantOrder} hidden={hidden} notify={nextStatusNotice(o, avisos)} lojaFechada={lojaFechada} />
+                        <OrderStepActions
+                          order={o}
+                          action={stepRestaurantOrder}
+                          hidden={hidden}
+                          notify={nextStatusNotice(o, avisos)}
+                          lojaFechada={lojaFechada}
+                          marcarPagoAction={marcarPedidoComoPago}
+                        />
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <OrderActions order={editableOrder(o)} updateAction={updateRestaurantOrder} hidden={hidden} />
                           <span className="flex flex-wrap items-center gap-2">

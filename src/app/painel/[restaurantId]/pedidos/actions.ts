@@ -10,6 +10,7 @@ import { audit } from "@/server/audit";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { enviarComoRestaurante, marcarLidoPeloRestaurante } from "@/server/chat/chat";
 import { ImageError, saveImage } from "@/server/storage";
+import { marcarPixComoPagoNaMao } from "@/server/pagamentos/baixa-manual";
 import { setOrderStatus, updateOrderDetails, type OrderFormState } from "@/server/orders/update-order";
 import { pairDevice, setDeviceRole, unpairDevice } from "@/server/print/devices";
 import { avisarTeste, esquecerAparelho, guardarAparelho } from "@/server/push/avisos";
@@ -89,6 +90,18 @@ export async function stepRestaurantOrder(formData: FormData) {
     restaurantId,
   });
   // se o pedido mudou nesse meio-tempo, a tela atualizada mostra como ficou
+  refresh();
+}
+
+/**
+ * O cifrãozinho do pedido da Lia: o cliente pagou o Pix por fora e o
+ * atendente dá baixa sem refazer o pedido. Quem pode e o que muda estão em
+ * @/server/pagamentos/baixa-manual.
+ */
+export async function marcarPedidoComoPago(formData: FormData) {
+  const { restaurantId, actor } = await access(formData);
+  await marcarPixComoPagoNaMao({ orderId: String(formData.get("orderId") ?? ""), restaurantId, actor });
+  // deu ou não deu, a tela atualizada mostra como o pedido ficou
   refresh();
 }
 

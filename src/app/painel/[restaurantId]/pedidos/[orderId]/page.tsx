@@ -23,7 +23,7 @@ import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
 import { conversaDoPedido } from "@/server/chat/chat";
 import { algumComputadorAcordado } from "@/server/print/devices";
 
-import { markPrinted, reprintOrder, stepRestaurantOrder, updateRestaurantOrder } from "../actions";
+import { marcarPedidoComoPago, markPrinted, reprintOrder, stepRestaurantOrder, updateRestaurantOrder } from "../actions";
 import { ChatDoPedido } from "./chat-card";
 
 export const metadata: Metadata = { title: "Pedido", robots: { index: false, follow: false } };
@@ -87,7 +87,7 @@ export default async function RestaurantOrderPage({ params }: PageProps<"/painel
         {final ? (
           <p className="text-muted">{order.status === "CANCELED" ? "Este pedido foi cancelado." : "Pedido concluído."}</p>
         ) : (
-          <OrderStepActions order={order} action={stepRestaurantOrder} hidden={hidden} size="md" notify={nextStatusNotice(order, { ...restaurant, iaAvisa })} lojaFechada={!(await lojaAbertaAgora(restaurant.id))} />
+          <OrderStepActions order={order} action={stepRestaurantOrder} hidden={hidden} size="md" notify={nextStatusNotice(order, { ...restaurant, iaAvisa })} lojaFechada={!(await lojaAbertaAgora(restaurant.id))} marcarPagoAction={marcarPedidoComoPago} />
         )}
       </Card>
 
