@@ -47,7 +47,7 @@ export function OrderStepActions({
    */
   lojaFechada?: boolean;
   /**
-   * O cifrão do pedido da Lia que espera o Pix: o cliente pagou por fora e
+   * O cifrão do pedido que espera o Pix (da Lia ou do cardápio): o cliente pagou por fora e
    * o atendente dá baixa aqui. Só o painel do restaurante passa.
    */
   marcarPagoAction?: (formData: FormData) => Promise<void>;
@@ -67,7 +67,7 @@ export function OrderStepActions({
     </>
   );
 
-  // Pedido da Lia esperando o Pix: não há passo (quem confirma é o Mercado
+  // Pedido esperando o Pix do Mercado Pago: não há passo (quem confirma é o Mercado
   // Pago), e no lugar dele fica o cifrão pequeno, ao lado do cancelar --
   // para quando o cliente pagou por fora.
   if (marcarPagoAction && podeMarcarComoPago(order)) {

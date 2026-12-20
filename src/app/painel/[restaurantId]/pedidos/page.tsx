@@ -424,7 +424,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                               />
                             </form>
                           ) : podeMarcarComoPago(o) ? (
-                            // o mesmo cifrão da tabela: Pix da Lia pago por fora
+                            // o mesmo cifrão da tabela: Pix pago por fora
                             <BotaoMarcarPago orderId={o.id} hidden={hidden} action={marcarPedidoComoPago} />
                           ) : null
                         }

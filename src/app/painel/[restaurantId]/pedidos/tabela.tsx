@@ -126,7 +126,7 @@ export function TabelaDePedidos<T extends Pedido>({
   detalhe: (p: T) => React.ReactNode;
   /** a caixinha da seleção em lote, quando ela está ligada */
   marcar?: (p: T) => React.ReactNode;
-  /** o cifrão do pedido da Lia que espera o Pix: o cliente pagou por fora */
+  /** o cifrão do pedido que espera o Pix (da Lia ou do cardápio): o cliente pagou por fora */
   marcarPagoAction?: (formData: FormData) => Promise<void>;
   /** a lista vem separada em preparo, em rota e retiradas (aba Em andamento) */
   secoes?: boolean;

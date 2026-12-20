@@ -7,7 +7,7 @@ import { useFormStatus } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
 
-// O cifrãozinho ao lado do passo, no pedido da Lia que espera o Pix.
+// O cifrãozinho ao lado do passo, no pedido que espera o Pix do Mercado Pago (da Lia ou do cardápio).
 //
 // O cliente pagou por fora (o Pix do Mercado Pago deu problema e o
 // atendente mandou a chave na mão) e quem está no balcão dá baixa aqui, sem

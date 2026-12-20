@@ -94,7 +94,7 @@ export async function stepRestaurantOrder(formData: FormData) {
 }
 
 /**
- * O cifrãozinho do pedido da Lia: o cliente pagou o Pix por fora e o
+ * O cifrãozinho do pedido que espera o Pix (da Lia ou do cardápio): o cliente pagou o Pix por fora e o
  * atendente dá baixa sem refazer o pedido. Quem pode e o que muda estão em
  * @/server/pagamentos/baixa-manual.
  */
