@@ -12,6 +12,7 @@ import { appUrl } from "@/lib/site";
 import { OrderError, checkoutSchema, parseItems, placeOrder, prepararPedido } from "@/server/orders/place-order";
 import { pixDoPedido } from "@/server/pagamentos/pix";
 
+import { observacoesComAcrescimo } from "./acrescimo";
 import { comoMostrarResumo, resumoAindaVale } from "./confirmacao";
 import { EQUIPE_ASSUMIU_H } from "./equipe";
 import { divisaoDoPagamento, divisaoNasObservacoes, juntarObservacoes } from "./pagamento-dividido";
@@ -145,6 +146,19 @@ export const FERRAMENTAS_DE_PEDIDO: Anthropic.Beta.BetaTool[] = [
     input_schema: {
       type: "object",
       properties: { nome: { type: "string", description: "só quando a busca pelo número não achou nada" } },
+    },
+  },
+  {
+    name: "acrescentar_ao_pedido",
+    description:
+      "Acrescenta itens do cardápio a um pedido que o cliente JÁ FEZ hoje, quando ele pedir para incluir mais alguma coisa. Só funciona enquanto o restaurante ainda não aceitou e o pagamento é na entrega ou na retirada; senão a resposta diz que não dá, e aí você chama uma pessoa. Devolve o que entrou e o novo total.",
+    input_schema: {
+      type: "object",
+      properties: {
+        numero_pedido: { type: "integer", description: "o número do pedido, ex.: 12" },
+        itens: { type: "array", items: itemSchema, minItems: 1 },
+      },
+      required: ["numero_pedido", "itens"],
     },
   },
   {
@@ -856,6 +870,125 @@ async function buscarPedidos(ctx: ContextoDoPedido, entrada: Record<string, unkn
   };
 }
 
+/**
+ * "Esqueci a coca": o item entra no MESMO pedido, sem pedido novo.
+ *
+ * Pedido dele em 20/12/2026. Até aqui todo acréscimo depois do pedido
+ * criado virava chamado. Agora a Lia mesma acrescenta, com três travas:
+ *
+ * - **Só enquanto o pedido está como Novo.** A troca de valores é feita
+ *   com a condição `status: NEW` na mesma instrução: se o restaurante
+ *   aceitou no meio do caminho, nada muda e ela chama uma pessoa.
+ * - **Só com pagamento na entrega ou na retirada.** No Pix o valor já foi
+ *   cobrado (ou o código já foi mandado) pelo total antigo.
+ * - **O preço é do sistema**, pela mesma conferência do site
+ *   (`prepararPedido`), só sem o mínimo, que o pedido já cumpriu.
+ *
+ * Nas observações fica escrito o que a IA acrescentou, para quem olhar a
+ * comanda saber que ela mudou.
+ */
+async function acrescentarAoPedido(ctx: ContextoDoPedido, entrada: Record<string, unknown>): Promise<ResultadoDaFerramenta> {
+  if (!ctx.telefone) return erro("Sem o número do cliente não dá para mexer no pedido. Chame uma pessoa.");
+  const numeroDoPedido = Number(entrada.numero_pedido);
+  if (!Number.isInteger(numeroDoPedido)) return erro("Diga o número do pedido. Use buscar_pedidos para achar.");
+
+  const pedido = await db.order.findFirst({
+    where: {
+      restaurantId: ctx.restaurantId,
+      origin: DO_WHATSAPP,
+      number: numeroDoPedido,
+      createdAt: { gte: desde() },
+      customerWhatsapp: { in: variantes(ctx.telefone) },
+    },
+    orderBy: { createdAt: "desc" },
+    select: {
+      id: true,
+      number: true,
+      status: true,
+      type: true,
+      paymentMethod: true,
+      customerName: true,
+      customerWhatsapp: true,
+      deliveryStreet: true,
+      deliveryNumber: true,
+      deliveryComplement: true,
+      deliveryNeighborhood: true,
+      deliveryReference: true,
+      notes: true,
+      totalCents: true,
+      payment: { select: { cardType: true, changeForCents: true } },
+    },
+  });
+  if (!pedido) return erro("Não achei esse pedido de hoje neste número. Use buscar_pedidos para ver o número certo.");
+
+  const chame =
+    " Não diga ao cliente que não dá: chame uma pessoa (chamar_pessoa) e diga que vai chamar alguém do restaurante para ver se ainda dá para incluir.";
+  if (pedido.status !== "NEW") return erro(`O pedido #${pedido.number} já está "${orderStatusLabel[pedido.status]}" no restaurante.${chame}`);
+  if (pedido.paymentMethod === "PIX") return erro(`O pedido #${pedido.number} é no Pix, e o valor já foi cobrado pelo total antigo.${chame}`);
+
+  const checkout = {
+    customerName: pedido.customerName,
+    customerWhatsapp: pedido.customerWhatsapp,
+    type: pedido.type,
+    street: pedido.deliveryStreet ?? undefined,
+    number: pedido.deliveryNumber ?? undefined,
+    complement: pedido.deliveryComplement ?? undefined,
+    neighborhood: pedido.deliveryNeighborhood ?? undefined,
+    reference: pedido.deliveryReference ?? undefined,
+    paymentMethod: pedido.paymentMethod,
+    cardType: pedido.payment?.cardType ?? undefined,
+    // o troco é conferido aqui embaixo, contra o total novo
+    needsChange: pedido.paymentMethod === "CASH" && pedido.type === "DELIVERY" ? "nao" : undefined,
+  };
+  const input = checkoutSchema.safeParse(checkout);
+  if (!input.success) return erro(`Não deu para conferir o acréscimo.${chame}`);
+
+  let preparado;
+  try {
+    const items = parseItems(paraOCheckout(entrada, ctx.telefone).itens);
+    preparado = await prepararPedido({ slug: ctx.slug, input: input.data, items, acrescimo: true });
+  } catch (e) {
+    if (e instanceof OrderError) return erro(`O sistema não aceitou o item: ${e.message}${COMO_CONTAR}`);
+    throw e;
+  }
+
+  const acrescimo = preparado.subtotalCents;
+  const novoTotal = pedido.totalCents + acrescimo;
+  const troco = pedido.payment?.changeForCents;
+  if (troco != null && troco < novoTotal) {
+    return erro(
+      `O troco anotado (para ${formatCents(troco)}) não cobre o novo total de ${formatCents(novoTotal)}.${chame}`,
+    );
+  }
+
+  const linhas = preparado.lines.map(
+    (l) => `${l.quantity}x ${l.productName}${l.optionsText ? ` (${l.optionsText})` : ""}`,
+  );
+  const nota = observacoesComAcrescimo(pedido.notes, linhas);
+
+  const mudou = await db.$transaction(async (tx) => {
+    // a condição de status é o que segura a corrida com o "aceitar" do painel
+    const r = await tx.order.updateMany({
+      where: { id: pedido.id, status: "NEW" },
+      data: { subtotalCents: { increment: acrescimo }, totalCents: { increment: acrescimo }, notes: nota },
+    });
+    if (r.count === 0) return false;
+    await tx.orderItem.createMany({ data: preparado.lines.map((l) => ({ ...l, orderId: pedido.id })) });
+    await tx.payment.updateMany({ where: { orderId: pedido.id }, data: { amountCents: { increment: acrescimo } } });
+    return true;
+  });
+  if (!mudou) return erro(`O restaurante acabou de aceitar o pedido #${pedido.number}.${chame}`);
+
+  console.info(`[ia] acrescentou ${preparado.lines.length} item(ns) ao pedido #${pedido.number}`);
+  return {
+    texto:
+      `Acrescentado ao pedido #${pedido.number}: ${preparado.lines
+        .map((l, i) => `${linhas[i]} — ${formatCents(l.totalCents)}`)
+        .join("; ")}. Novo total: ${formatCents(novoTotal)}.` +
+      " Diga ao cliente o que entrou e o novo total, numa frase. Não confira nem crie pedido novo.",
+  };
+}
+
 async function mandarPix(ctx: ContextoDoPedido, entrada: Record<string, unknown>): Promise<ResultadoDaFerramenta> {
   const numero = Number(entrada.numero_pedido);
   if (!Number.isInteger(numero) || numero < 1) return erro("Número de pedido inválido.");
@@ -899,6 +1032,8 @@ export async function executarFerramenta(ctx: ContextoDoPedido, nome: string, en
         return await buscarPedidos(ctx, e);
       case "mandar_pix":
         return await mandarPix(ctx, e);
+      case "acrescentar_ao_pedido":
+        return await acrescentarAoPedido(ctx, e);
       default:
         return erro(`Ferramenta desconhecida: ${nome}`);
     }

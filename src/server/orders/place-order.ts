@@ -171,7 +171,17 @@ export type OrderItems = z.infer<typeof itemsSchema>;
 // o casamento do bairro com a área vive em lib/area-de-entrega, com teste
 export { areaDoPedido };
 
-export async function prepararPedido(params: { slug: string; input: CheckoutInput; items: OrderItems }) {
+export async function prepararPedido(params: {
+  slug: string;
+  input: CheckoutInput;
+  items: OrderItems;
+  /**
+   * Itens acrescentados a um pedido que já existe (a Lia, no WhatsApp):
+   * só o preço e a conferência dos itens valem. O mínimo e o freio de
+   * pedidos seguidos já foram vistos quando o pedido foi feito.
+   */
+  acrescimo?: boolean;
+}) {
   const { input, items } = params;
 
   const restaurant = await db.restaurant.findUnique({
@@ -343,7 +353,7 @@ export async function prepararPedido(params: { slug: string; input: CheckoutInpu
   });
 
   const subtotalCents = lines.reduce((sum, l) => sum + l.totalCents, 0);
-  if (subtotalCents < restaurant.minOrderCents) {
+  if (!params.acrescimo && subtotalCents < restaurant.minOrderCents) {
     throw new OrderError(`O pedido mínimo deste restaurante é ${formatCents(restaurant.minOrderCents)}.`);
   }
   // A taxa nunca vem do formulário: ou é a do bairro escolhido, ou é a
@@ -372,9 +382,11 @@ export async function prepararPedido(params: { slug: string; input: CheckoutInpu
   const initialStatus: OrderStatus = method === "PIX" ? "AWAITING_PAYMENT" : "NEW";
 
   // freio contra envio repetido/abuso: poucos pedidos por WhatsApp em 10 min
-  const recent = await db.order.count({
-    where: { customerWhatsapp: input.customerWhatsapp, createdAt: { gte: new Date(Date.now() - RECENT_WINDOW_MS) } },
-  });
+  const recent = params.acrescimo
+    ? 0
+    : await db.order.count({
+        where: { customerWhatsapp: input.customerWhatsapp, createdAt: { gte: new Date(Date.now() - RECENT_WINDOW_MS) } },
+      });
   if (recent >= MAX_RECENT_ORDERS) {
     throw new OrderError("Você fez vários pedidos em pouco tempo. Aguarde alguns minutos ou fale com o restaurante.");
   }
