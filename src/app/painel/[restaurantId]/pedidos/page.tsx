@@ -1,14 +1,12 @@
-import { Bike, ChevronLeft, ChevronRight, ExternalLink, MessagesSquare, ReceiptText } from "lucide-react";
+import { ChevronLeft, ChevronRight, ReceiptText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AvisoDeFatura } from "@/components/panel/aviso-de-fatura";
 import { AvisoDoSuporte } from "@/components/panel/aviso-do-suporte";
-import { BotaoImprimir } from "@/components/panel/botao-imprimir";
 import { BotaoMarcarPago } from "@/components/panel/botao-marcar-pago";
-import { OrderActions } from "@/components/panel/order-actions";
 import { OrderStepActions } from "@/components/panel/order-step-actions";
-import { OrderDrawer, OrderSummary, editableOrder, orderSummarySelect } from "@/components/panel/order-summary";
+import { OrderDrawer, OrderSummary, orderSummarySelect } from "@/components/panel/order-summary";
 import { StepButton } from "@/components/panel/step-button";
 import { PrintSettings } from "@/components/panel/print-settings";
 import { PushAvisos } from "@/components/panel/push-avisos";
@@ -28,6 +26,7 @@ import { nextStatusNotice } from "@/server/whatsapp/messages";
 import { OPEN_ORDER_STATUSES } from "@/lib/labels";
 import { EXCLUDE_UNPAID, FINAL_ORDER_STATUSES, confirmacaoDoPasso, esperaAceite, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 import { appUrl } from "@/lib/site";
+import { abreSecao, ordenarPorSecao } from "@/lib/secoes-da-lista";
 import { isOpenNow, minutosAteAbrir } from "@/lib/opening-hours";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
@@ -39,7 +38,9 @@ import { contarPagamentosSemPedido } from "@/server/totem/pagos";
 import { chavePublicaDePush } from "@/server/push/avisos";
 
 import { AvisoDePagosSemPedido } from "../totem/pagos";
+import { AcoesDoPedido } from "./acoes-do-pedido";
 import { AvisosDeMovimento, type Movimento } from "./avisos";
+import { DivisoriaDeSecao } from "./divisoria";
 import { Decorrido } from "./relogio";
 import { TabelaDePedidos } from "./tabela";
 import { BotaoSelecionar, MarcarPedido, SelecaoDePedidos, type PassoDoPedido } from "./selecao";
@@ -70,9 +71,6 @@ const FILTERS = {
 } as const;
 type FilterKey = keyof typeof FILTERS;
 const isFilter = (v: unknown): v is FilterKey => typeof v === "string" && v in FILTERS;
-
-/** saiu do restaurante: o que falta é o entregador chegar */
-const emRota = (o?: { status: OrderStatus }) => o?.status === "OUT_FOR_DELIVERY";
 
 // Pedidos do restaurante: cada um abre como gaveta, com o próximo passo do
 // atendimento à mão. A página se atualiza sozinha para mostrar pedido novo.
@@ -212,11 +210,26 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
     status: o.status,
     quando: formatTime(o.updatedAt),
   }));
-  // Em andamento, quem já saiu com o entregador desce para o fim da lista.
-  // Sem isto a divisória cairia no meio, com pedido do restaurante depois
-  // dela. Nas outras abas a ordem é a de sempre: ali é histórico.
-  const lista = filter === "andamento" ? [...orders].sort((a, b) => Number(emRota(a)) - Number(emRota(b))) : orders;
+  // Em andamento, a lista vem em três partes: em cima o que ainda está sendo
+  // feito, no meio o que saiu com o entregador, embaixo a retirada pronta
+  // esperando o cliente. Sem a ordem, uma divisória cairia no meio de outra
+  // parte. Nas outras abas a ordem é a de sempre: ali é histórico.
   const hidden = { restaurantId: restaurant.id };
+  const secoes = filter === "andamento";
+  const lista = secoes ? ordenarPorSecao(orders) : orders;
+  const acoes = (o: (typeof lista)[number]) => (
+    <AcoesDoPedido
+      order={o}
+      base={base}
+      restaurantId={restaurant.id}
+      naoLidas={naoLidas.get(o.id) ?? 0}
+      computadorAcordado={printFacilLigado}
+      updateAction={updateRestaurantOrder}
+      reprintAction={reprintOrder}
+      markPrintedAction={markPrinted}
+      hidden={hidden}
+    />
+  );
   // o passo que vai no botão da própria linha, igual ao da tabela: o que
   // falta fazer neste pedido, ou nada quando ele já terminou
   const passoDaLinha = (o: (typeof lista)[number]) =>
@@ -344,7 +357,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
             <div className="min-w-0">
               <TabelaDePedidos
                 pedidos={lista}
-                base={base}
+                secoes={secoes}
                 action={stepRestaurantOrder}
                 hidden={hidden}
                 notify={(p) => nextStatusNotice(p, avisos)}
@@ -358,30 +371,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                   <>
                     <OrderSummary order={p} />
                     <OrderStepActions order={p} action={stepRestaurantOrder} hidden={hidden} notify={nextStatusNotice(p, avisos)} lojaFechada={lojaFechada} />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <OrderActions order={editableOrder(p)} updateAction={updateRestaurantOrder} hidden={hidden} />
-                      {p.origin === "FULL_DELIVERY" && (
-                        <Link
-                          href={`${base}/${p.id}#conversa`}
-                          className={buttonClasses((naoLidas.get(p.id) ?? 0) > 0 ? "primary" : "ghost", "sm")}
-                        >
-                          <MessagesSquare className="size-4" aria-hidden="true" />
-                          {(naoLidas.get(p.id) ?? 0) > 0 ? `Responder (${naoLidas.get(p.id)})` : "Conversa"}
-                        </Link>
-                      )}
-                      {/* a mesma via do cartão do celular: com o Menu Fácil PC
-                          ligado o botão manda imprimir no balcão, senão abre a
-                          via para o aparelho de quem tocou */}
-                      <BotaoImprimir
-                        base={base}
-                        restaurantId={restaurant.id}
-                        orderId={p.id}
-                        numero={p.number}
-                        computadorAcordado={printFacilLigado}
-                        reprintAction={reprintOrder}
-                        markPrintedAction={markPrinted}
-                      />
-                    </div>
+                    {acoes(p)}
                   </>
                 )}
               />
@@ -391,24 +381,10 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
             <ul className="flex flex-col gap-2 lg:hidden">
               {lista.map((o, i) => (
                 <li key={o.id}>
-                  {/* Uma linha fina separa o que ainda está aqui dentro do que
-                      já está na rua: em cima o que a cozinha e o balcão têm de
-                      fazer, embaixo o que só espera o entregador chegar. Sem
-                      ela, quem olha a lista às 20h lê o selo de cada pedido
-                      para saber qual é qual.
-
-                      Discreta de propósito: é uma arrumação da lista, não um
-                      aviso. Quem precisa chamar atenção aqui é o pedido parado. */}
-                  {emRota(o) && !emRota(lista[i - 1]) && (
-                    <p className="mt-5 mb-2 flex items-center gap-3 text-xs font-bold tracking-widest text-faint uppercase">
-                      <span className="h-px flex-1 bg-line" />
-                      <span className="flex items-center gap-1.5 text-success">
-                        <Bike className="size-4" aria-hidden="true" />
-                        em rota
-                      </span>
-                      <span className="h-px flex-1 bg-line" />
-                    </p>
-                  )}
+                  {/* As linhas finas separam as três partes da lista: o que
+                      ainda está sendo feito, o que está na rua e a retirada
+                      pronta esperando o cliente no balcão. */}
+                  {secoes && abreSecao(lista, i) && <DivisoriaDeSecao secao={abreSecao(lista, i)!} className="mt-5 mb-2" />}
                   <div className="flex items-start gap-2">
                     <MarcarPedido passo={passoEmLote(o)} className="mt-3" />
                     <div className="min-w-0 flex-1">
@@ -448,42 +424,7 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
                           lojaFechada={lojaFechada}
                           marcarPagoAction={marcarPedidoComoPago}
                         />
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <OrderActions order={editableOrder(o)} updateAction={updateRestaurantOrder} hidden={hidden} />
-                          <span className="flex flex-wrap items-center gap-2">
-                            {/* no 100% Delivery o cliente fala por aqui, e não pelo
-                                WhatsApp: sem um caminho na lista, a mensagem dele
-                                só seria vista por quem abrisse o pedido por outro
-                                motivo */}
-                            {o.origin === "FULL_DELIVERY" && (
-                              <Link
-                                href={`${base}/${o.id}#conversa`}
-                                className={buttonClasses((naoLidas.get(o.id) ?? 0) > 0 ? "primary" : "ghost", "sm")}
-                              >
-                                <MessagesSquare className="size-4" aria-hidden="true" />
-                                {(naoLidas.get(o.id) ?? 0) > 0 ? `Responder (${naoLidas.get(o.id)})` : "Conversa"}
-                              </Link>
-                            )}
-                            {/* Com o Menu Fácil PC ligado, quem tem a
-                                impressora é ele: o botão destrava a via e ela
-                                sai no balcão. Abrir a via aqui só imprimiria
-                                no aparelho de quem tocou -- e quem toca
-                                costuma estar no celular, longe da bobina. */}
-                            <BotaoImprimir
-                              base={base}
-                              restaurantId={restaurant.id}
-                              orderId={o.id}
-                              numero={o.number}
-                              computadorAcordado={printFacilLigado}
-                              reprintAction={reprintOrder}
-                              markPrintedAction={markPrinted}
-                            />
-                            <Link href={`${base}/${o.id}`} className={buttonClasses("ghost", "sm")}>
-                              <ExternalLink className="size-4" aria-hidden="true" />
-                              Abrir pedido
-                            </Link>
-                          </span>
-                        </div>
+                        {acoes(o)}
                       </OrderDrawer>
                     </div>
                   </div>

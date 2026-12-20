@@ -1,9 +1,10 @@
-import { Bike, ChevronDown, MapPin, MessageSquare } from "lucide-react";
+import { Banknote, Bike, ChevronDown, CreditCard, MapPin, MessageSquare, QrCode, StickyNote, Store, User } from "lucide-react";
 import Image from "next/image";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import type { Prisma } from "@/generated/prisma/client";
+import type { PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { formatCents, formatPhone, formatWhen } from "@/lib/format";
 import { orderStatusLabel, orderStatusTone, paymentStatusLabel } from "@/lib/labels";
 import { paymentHint, paymentText } from "@/lib/payment";
@@ -79,19 +80,68 @@ export function editableOrder(o: OrderSummaryData): EditableOrder {
   };
 }
 
+/** o selo do pagamento, nos tons que o painel já usa */
+const TOM_DO_PAGAMENTO: Record<PaymentStatus, "success" | "warning" | "danger" | "neutral" | "brand"> = {
+  CONFIRMED: "success",
+  PENDING: "warning",
+  PROOF_SENT: "brand",
+  REJECTED: "danger",
+  EXPIRED: "danger",
+  CANCELED: "danger",
+  REFUNDED: "neutral",
+};
+
+const ICONE_DO_PAGAMENTO: Record<PaymentMethod, typeof QrCode> = { PIX: QrCode, CARD: CreditCard, CASH: Banknote };
+
+/**
+ * Uma linha do quadro de informações: o desenho à esquerda, o nome
+ * pequeno em cima e o conteúdo embaixo. O desenho é o que o olho acha de
+ * longe -- o pino é o endereço, a pessoa é o cliente --, sem precisar ler
+ * o nome de cada bloco.
+ */
+function Linha({ icone: Icone, titulo, children }: { icone: typeof QrCode; titulo: string; children: ReactNode }) {
+  return (
+    <div className="flex gap-3 px-3.5 py-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 text-muted">
+        <Icone className="size-4" aria-hidden="true" />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm">
+        <h4 className="text-xs font-bold tracking-wide text-faint uppercase">{titulo}</h4>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// Dois quadros com a mesma moldura: o que o cliente pediu, com a conta, e
+// para quem, para onde e como paga.
+//
+// Antes eram blocos de texto soltos em duas colunas já no celular, e o
+// endereço quebrava em quatro linhas estreitas ao lado do nome. Agora no
+// celular os dois quadros vêm um embaixo do outro, cada informação numa
+// linha da largura toda; no computador, lado a lado.
+//
+// No pagamento, a situação virou um selo colorido -- verde quando o
+// dinheiro entrou --, e a frase de baixo só fica laranja quando pede algo
+// de quem está no balcão (levar troco, levar a maquininha, esperar o Pix).
+// Pago e confirmado, ela vira uma linha verde, sem gritar.
 export function OrderSummary({ order: o }: { order: OrderSummaryData }) {
   const delivery = o.type === "DELIVERY";
   const choice = { method: o.paymentMethod, cardType: o.payment?.cardType, changeForCents: o.payment?.changeForCents, status: o.payment?.status };
   const hint = paymentHint(choice, o.type, o.totalCents, o.origin);
+  const pago = o.payment?.status === "CONFIRMED" || o.origin === "TOTEM";
+  const itens = o.items.reduce((soma, i) => soma + i.quantity, 0);
   return (
-    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-      <div className="flex flex-col gap-2">
-        <h3 className="text-sm font-bold text-muted">Itens</h3>
-        <ul className="flex flex-col gap-1.5 text-sm">
+    <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 md:gap-4">
+      <section className="overflow-hidden rounded-control border border-line">
+        <h3 className="px-3.5 pt-3 text-xs font-bold tracking-wide text-faint uppercase">
+          Itens <span className="tabular-nums">· {itens}</span>
+        </h3>
+        <ul className="flex flex-col divide-y divide-line/70 px-3.5 text-sm">
           {o.items.map((i) => (
-            <li key={i.id} className="flex justify-between gap-3">
+            <li key={i.id} className="flex justify-between gap-3 py-2">
               <span className="min-w-0">
-                <span className="font-bold">{i.quantity}x</span> {i.productName}
+                <span className="font-bold tabular-nums">{i.quantity}x</span> {i.productName}
                 {i.optionsText && <span className="block font-semibold text-brand">{i.optionsText}</span>}
                 {i.notes && <span className="block text-muted">Obs.: {i.notes}</span>}
               </span>
@@ -99,7 +149,7 @@ export function OrderSummary({ order: o }: { order: OrderSummaryData }) {
             </li>
           ))}
         </ul>
-        <dl className="flex flex-col gap-1 border-t border-line pt-2 text-sm">
+        <dl className="flex flex-col gap-1 border-t border-line bg-surface-2/50 px-3.5 py-3 text-sm">
           <div className="flex justify-between">
             <dt className="text-muted">Subtotal</dt>
             <dd className="tabular-nums">{formatCents(o.subtotalCents)}</dd>
@@ -110,34 +160,34 @@ export function OrderSummary({ order: o }: { order: OrderSummaryData }) {
               <dd className="tabular-nums">{o.deliveryFeeCents > 0 ? formatCents(o.deliveryFeeCents) : "Grátis"}</dd>
             </div>
           )}
-          <div className="flex justify-between font-extrabold">
+          <div className="mt-1 flex justify-between text-base font-extrabold">
             <dt>Total</dt>
             <dd className="tabular-nums">{formatCents(o.totalCents)}</dd>
           </div>
         </dl>
-      </div>
+      </section>
 
-      {/* duas colunas já no celular: são quatro informações curtas, e uma
-          embaixo da outra elas sozinhas enchiam a tela do balcão */}
-      <dl className="grid grid-cols-2 gap-3 text-sm md:grid-cols-1 lg:grid-cols-2">
-        <div>
-          <dt className="font-bold text-muted">Cliente</dt>
-          <dd className="font-bold">{o.customerName}</dd>
-          {o.feitoPelaIa && <dd className="font-bold text-brand">Anotado pela IA no WhatsApp</dd>}
+      <section className="flex flex-col divide-y divide-line overflow-hidden rounded-control border border-line">
+        <Linha icone={User} titulo="Cliente">
+          <p className="font-bold">{o.customerName}</p>
           {o.customerWhatsapp ? (
-            <dd>
-              <a href={`https://wa.me/${o.customerWhatsapp}`} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
-                {formatPhone(o.customerWhatsapp)}
-              </a>
-            </dd>
+            <a
+              href={`https://wa.me/${o.customerWhatsapp}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-fit font-semibold text-brand hover:underline"
+            >
+              {formatPhone(o.customerWhatsapp)}
+            </a>
           ) : (
             /* pedido do totem: ninguém digita telefone no balcão */
-            <dd className="text-muted">Pedido feito no totem</dd>
+            <p className="text-muted">Pedido feito no totem</p>
           )}
-        </div>
-        <div>
-          <dt className="font-bold text-muted">{delivery ? "Entrega em" : o.origin === "TOTEM" ? "No totem" : "Retirada"}</dt>
-          <dd>
+          {o.feitoPelaIa && <p className="font-bold text-brand">Anotado pela IA no WhatsApp</p>}
+        </Linha>
+
+        <Linha icone={delivery ? MapPin : Store} titulo={delivery ? "Entrega em" : o.origin === "TOTEM" ? "No totem" : "Retirada"}>
+          <p className={delivery ? "font-semibold" : undefined}>
             {delivery
               ? `${o.deliveryStreet}, ${o.deliveryNumber} - ${o.deliveryNeighborhood}`
               : o.origin === "TOTEM"
@@ -145,9 +195,9 @@ export function OrderSummary({ order: o }: { order: OrderSummaryData }) {
                   ? "Comer no local"
                   : "Para viagem"
                 : "No restaurante"}
-          </dd>
-          {o.deliveryComplement && <dd className="text-muted">{o.deliveryComplement}</dd>}
-          {o.deliveryReference && <dd className="text-muted">Ref.: {o.deliveryReference}</dd>}
+          </p>
+          {o.deliveryComplement && <p className="text-muted">{o.deliveryComplement}</p>}
+          {o.deliveryReference && <p className="text-muted">Ref.: {o.deliveryReference}</p>}
           {/* O pino do cliente, quando ele mandou um.
 
               Um toque e o mapa do celular abre já com o destino -- é o
@@ -155,33 +205,34 @@ export function OrderSummary({ order: o }: { order: OrderSummaryData }) {
               sem placa, condomínio, casa sem número. O endereço escrito
               fica acima e continua valendo, porque pino cai no vizinho. */}
           {delivery && o.destinoLat != null && o.destinoLng != null && (
-            <dd className="mt-1">
-              <a
-                href={`https://maps.google.com/?q=${o.destinoLat},${o.destinoLng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 font-bold text-brand underline-offset-2 hover:underline"
-              >
-                <MapPin className="size-4" aria-hidden="true" />
-                Abrir no mapa
-              </a>
-            </dd>
+            <a
+              href={`https://maps.google.com/?q=${o.destinoLat},${o.destinoLng}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-flex w-fit items-center gap-1 font-bold text-brand underline-offset-2 hover:underline"
+            >
+              <MapPin className="size-4" aria-hidden="true" />
+              Abrir no mapa
+            </a>
           )}
-        </div>
-        <div>
-          <dt className="font-bold text-muted">Pagamento</dt>
-          <dd>
-            {paymentText(choice)} · {o.payment ? paymentStatusLabel[o.payment.status] : "sem registro"}
-          </dd>
-          {hint && <dd className="mt-1 font-bold text-brand">{hint}</dd>}
-        </div>
+        </Linha>
+
+        <Linha icone={ICONE_DO_PAGAMENTO[o.paymentMethod]} titulo="Pagamento">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold">{paymentText(choice)}</span>
+            <Badge tone={o.payment ? TOM_DO_PAGAMENTO[o.payment.status] : "neutral"} className="h-6 px-2.5">
+              {o.payment ? paymentStatusLabel[o.payment.status] : "Sem registro"}
+            </Badge>
+          </p>
+          {hint && <p className={pago ? "text-success" : "font-bold text-brand"}>{hint}</p>}
+        </Linha>
+
         {o.notes && (
-          <div>
-            <dt className="font-bold text-muted">Observações</dt>
-            <dd>{o.notes}</dd>
-          </div>
+          <Linha icone={StickyNote} titulo="Observações">
+            <p>{o.notes}</p>
+          </Linha>
         )}
-      </dl>
+      </section>
     </div>
   );
 }

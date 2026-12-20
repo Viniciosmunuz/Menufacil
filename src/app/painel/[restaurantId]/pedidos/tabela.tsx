@@ -1,18 +1,18 @@
-import { Banknote, Bike, CreditCard, ExternalLink, QrCode } from "lucide-react";
+import { Banknote, Bike, CreditCard, QrCode } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { Fragment } from "react";
 
 import { BotaoMarcarPago } from "@/components/panel/botao-marcar-pago";
 import { StepButton, type StatusNotice } from "@/components/panel/step-button";
 
+import { DivisoriaDeSecao } from "./divisoria";
 import { LinhaDePedido } from "./linha";
-import { buttonClasses } from "@/components/ui/button";
 import type { OrderOrigin, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
 import { formatCents, formatPhone, formatTime } from "@/lib/format";
 import { orderStatusLabel } from "@/lib/labels";
+import { abreSecao } from "@/lib/secoes-da-lista";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 
 // A lista de pedidos em tabela, no computador.
@@ -95,7 +95,6 @@ type Pedido = {
 // e a tabela só conhece o pedaço que ela mostra
 export function TabelaDePedidos<T extends Pedido>({
   pedidos,
-  base,
   action,
   hidden,
   notify,
@@ -104,9 +103,9 @@ export function TabelaDePedidos<T extends Pedido>({
   detalhe,
   marcar,
   marcarPagoAction,
+  secoes,
 }: {
   pedidos: T[];
-  base: string;
   action: (formData: FormData) => Promise<void>;
   hidden?: Record<string, string>;
   /** o aviso que vai para o cliente no próximo passo de cada pedido */
@@ -121,6 +120,8 @@ export function TabelaDePedidos<T extends Pedido>({
   marcar?: (p: T) => React.ReactNode;
   /** o cifrão do pedido da Lia que espera o Pix: o cliente pagou por fora */
   marcarPagoAction?: (formData: FormData) => Promise<void>;
+  /** a lista vem separada em preparo, em rota e retiradas (aba Em andamento) */
+  secoes?: boolean;
 }) {
   return (
     // Cada pedido no seu próprio cartão, com um vão entre eles -- como na
@@ -153,21 +154,15 @@ export function TabelaDePedidos<T extends Pedido>({
 
             return (
               <Fragment key={p.id}>
-                {/* A mesma divisória dos cartões do celular: em cima o que a
-                    cozinha e o balcão têm de fazer, embaixo o que só espera o
-                    entregador chegar. Sem ela, quem olha a tabela às 20h lê o
-                    selo de linha em linha para saber qual é qual. */}
-                {emRota(p) && !emRota(pedidos[i - 1]) && (
+                {/* As mesmas divisórias dos cartões do celular: em cima o
+                    que a cozinha e o balcão têm de fazer, no meio o que
+                    espera o entregador chegar, embaixo a retirada pronta
+                    esperando o cliente. Sem elas, quem olha a tabela às 20h
+                    lê o selo de linha em linha para saber qual é qual. */}
+                {secoes && abreSecao(pedidos, i) && (
                   <tr>
                     <td colSpan={7} className="px-4 pt-5 pb-2">
-                      <p className="flex items-center gap-3 text-xs font-bold tracking-widest text-faint uppercase">
-                        <span className="h-px flex-1 bg-line" />
-                        <span className="flex items-center gap-1.5 text-success">
-                          <Bike className="size-4" aria-hidden="true" />
-                          em rota
-                        </span>
-                        <span className="h-px flex-1 bg-line" />
-                      </p>
+                      <DivisoriaDeSecao secao={abreSecao(pedidos, i)!} />
                     </td>
                   </tr>
                 )}
@@ -201,17 +196,7 @@ export function TabelaDePedidos<T extends Pedido>({
                       <BotaoMarcarPago orderId={p.id} hidden={hidden} action={marcarPagoAction} />
                     ) : null
                   }
-                  detalhe={
-                    <>
-                      {detalhe(p)}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`${base}/${p.id}`} className={buttonClasses("secondary", "sm")}>
-                          <ExternalLink className="size-4" aria-hidden="true" />
-                          Abrir o pedido inteiro
-                        </Link>
-                      </div>
-                    </>
-                  }
+                  detalhe={detalhe(p)}
                 >
                   <td className="px-4 py-3 align-middle">
                     <div className="flex items-center gap-3">
