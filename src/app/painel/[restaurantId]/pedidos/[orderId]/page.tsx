@@ -16,7 +16,7 @@ import { db } from "@/lib/db";
 import { iaAvisaOCliente } from "@/server/ia/avisar-cliente";
 import { nextStatusNotice } from "@/server/whatsapp/messages";
 import { formatDateTime } from "@/lib/format";
-import { orderStatusLabel, orderStatusTone } from "@/lib/labels";
+import { orderStatusLabel, orderStatusToneNoPainel } from "@/lib/labels";
 import { FINAL_ORDER_STATUSES, isFullDelivery } from "@/lib/order-flow";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
@@ -66,7 +66,7 @@ export default async function RestaurantOrderPage({ params }: PageProps<"/painel
         title={`Pedido #${order.number}`}
         description={`${order.customerName} · ${order.type === "DELIVERY" ? "Entrega" : "Retirada"} · ${formatDateTime(order.createdAt)}`}
         actions={
-          <Badge tone={orderStatusTone[order.status]} className="h-8 px-4 text-sm">
+          <Badge tone={orderStatusToneNoPainel[order.status]} className="h-8 px-4 text-sm">
             {orderStatusLabel[order.status]}
           </Badge>
         }

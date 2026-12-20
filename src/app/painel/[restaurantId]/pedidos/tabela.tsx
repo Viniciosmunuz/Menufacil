@@ -1,18 +1,19 @@
-import { Banknote, Bike, CreditCard, ExternalLink, QrCode } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
+import { Banknote, Bike, CreditCard, QrCode } from "lucide-react";
 import { Fragment } from "react";
 
 import { BotaoMarcarPago } from "@/components/panel/botao-marcar-pago";
+import { FitaDaLia } from "@/components/panel/fita-da-lia";
 import { StepButton, type StatusNotice } from "@/components/panel/step-button";
 
+import { DivisoriaDeSecao } from "./divisoria";
 import { LinhaDePedido } from "./linha";
-import { buttonClasses } from "@/components/ui/button";
 import type { OrderOrigin, OrderStatus, OrderType, PaymentMethod, PaymentStatus } from "@/generated/prisma/enums";
 import { cn } from "@/lib/cn";
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
-import { formatCents, formatPhone, formatTime } from "@/lib/format";
-import { orderStatusLabel } from "@/lib/labels";
+import { formatCents, formatTime } from "@/lib/format";
+import { orderStatusCurtoNoPainel, orderStatusLabel } from "@/lib/labels";
+import { doisPrimeirosNomes } from "@/lib/nome-curto";
+import { abreSecao, contarSecao } from "@/lib/secoes-da-lista";
 import { FINAL_ORDER_STATUSES, confirmacaoDoPasso, nextOrderStep, pagamentoConfirmado } from "@/lib/order-flow";
 
 // A lista de pedidos em tabela, no computador.
@@ -35,7 +36,9 @@ const COR: Record<OrderStatus, string> = {
   AWAITING_PAYMENT: "bg-warning/12 text-warning",
   // andando na cozinha
   PREPARING: "bg-info/12 text-info",
-  READY: "bg-info/12 text-info",
+  // retirada pronta, esperando o cliente: a quarta cor, verde-água, para
+  // não se confundir com o azul do preparo nem com o verde do em rota
+  READY: "bg-agua/12 text-agua",
   // na rua, com o entregador: verde, como no cartão do celular
   OUT_FOR_DELIVERY: "bg-success/12 text-success",
   // terminou
@@ -56,7 +59,7 @@ const BARRA: Record<OrderStatus, string> = {
   CONFIRMED: "[&>td:first-child]:border-l-brand",
   AWAITING_PAYMENT: "[&>td:first-child]:border-l-warning",
   PREPARING: "[&>td:first-child]:border-l-info",
-  READY: "[&>td:first-child]:border-l-info",
+  READY: "[&>td:first-child]:border-l-agua",
   OUT_FOR_DELIVERY: "[&>td:first-child]:border-l-success",
   COMPLETED: "[&>td:first-child]:border-l-success",
   CANCELED: "[&>td:first-child]:border-l-line-strong",
@@ -69,10 +72,16 @@ const emRota = (p?: { status: OrderStatus }) => p?.status === "OUT_FOR_DELIVERY"
 const passo = (p: Pedido) =>
   FINAL_ORDER_STATUSES.includes(p.status) ? null : nextOrderStep(p.status, p.type, p.paymentMethod, p.origin, pagamentoConfirmado(p.payment));
 
+// A forma de pagamento da linha, cada uma com a sua cor.
+//
+// Pedido dele em 20/12/2026: Pix azul, dinheiro verde e cartão numa cor
+// que lembre cartão sem ser nenhuma das duas -- o roxo (uva), o mesmo
+// tom do painel. Antes o dinheiro ficava sem cor e parecia apagado ao
+// lado dos outros.
 const PAGAMENTO: Record<PaymentMethod, { nome: string; icone: typeof QrCode; cor: string }> = {
-  PIX: { nome: "Pix", icone: QrCode, cor: "bg-success/10 text-success" },
-  CARD: { nome: "Cartão", icone: CreditCard, cor: "bg-info/10 text-info" },
-  CASH: { nome: "Dinheiro", icone: Banknote, cor: "bg-surface-3 text-ink" },
+  PIX: { nome: "Pix", icone: QrCode, cor: "bg-info/10 text-info" },
+  CARD: { nome: "Cartão", icone: CreditCard, cor: "bg-uva/12 text-uva" },
+  CASH: { nome: "Dinheiro", icone: Banknote, cor: "bg-success/10 text-success" },
 };
 
 type Pedido = {
@@ -95,7 +104,6 @@ type Pedido = {
 // e a tabela só conhece o pedaço que ela mostra
 export function TabelaDePedidos<T extends Pedido>({
   pedidos,
-  base,
   action,
   hidden,
   notify,
@@ -104,9 +112,9 @@ export function TabelaDePedidos<T extends Pedido>({
   detalhe,
   marcar,
   marcarPagoAction,
+  secoes,
 }: {
   pedidos: T[];
-  base: string;
   action: (formData: FormData) => Promise<void>;
   hidden?: Record<string, string>;
   /** o aviso que vai para o cliente no próximo passo de cada pedido */
@@ -119,8 +127,10 @@ export function TabelaDePedidos<T extends Pedido>({
   detalhe: (p: T) => React.ReactNode;
   /** a caixinha da seleção em lote, quando ela está ligada */
   marcar?: (p: T) => React.ReactNode;
-  /** o cifrão do pedido da Lia que espera o Pix: o cliente pagou por fora */
+  /** o cifrão do pedido que espera o Pix (da Lia ou do cardápio): o cliente pagou por fora */
   marcarPagoAction?: (formData: FormData) => Promise<void>;
+  /** a lista vem separada em preparo, em rota e retiradas (aba Em andamento) */
+  secoes?: boolean;
 }) {
   return (
     // Cada pedido no seu próprio cartão, com um vão entre eles -- como na
@@ -140,7 +150,7 @@ export function TabelaDePedidos<T extends Pedido>({
             <th scope="col">Cliente</th>
             <th scope="col">Pagamento</th>
             <th scope="col">Valor</th>
-            <th scope="col">Tempo</th>
+            <th scope="col">Horário</th>
             <th scope="col">Status</th>
             <th scope="col">Ações</th>
           </tr>
@@ -153,21 +163,15 @@ export function TabelaDePedidos<T extends Pedido>({
 
             return (
               <Fragment key={p.id}>
-                {/* A mesma divisória dos cartões do celular: em cima o que a
-                    cozinha e o balcão têm de fazer, embaixo o que só espera o
-                    entregador chegar. Sem ela, quem olha a tabela às 20h lê o
-                    selo de linha em linha para saber qual é qual. */}
-                {emRota(p) && !emRota(pedidos[i - 1]) && (
+                {/* As mesmas divisórias dos cartões do celular: em cima o
+                    que a cozinha e o balcão têm de fazer, no meio o que
+                    espera o entregador chegar, embaixo a retirada pronta
+                    esperando o cliente. Sem elas, quem olha a tabela às 20h
+                    lê o selo de linha em linha para saber qual é qual. */}
+                {secoes && abreSecao(pedidos, i) && (
                   <tr>
                     <td colSpan={7} className="px-4 pt-5 pb-2">
-                      <p className="flex items-center gap-3 text-xs font-bold tracking-widest text-faint uppercase">
-                        <span className="h-px flex-1 bg-line" />
-                        <span className="flex items-center gap-1.5 text-success">
-                          <Bike className="size-4" aria-hidden="true" />
-                          em rota
-                        </span>
-                        <span className="h-px flex-1 bg-line" />
-                      </p>
+                      <DivisoriaDeSecao secao={abreSecao(pedidos, i)!} quantos={contarSecao(pedidos, abreSecao(pedidos, i)!)} />
                     </td>
                   </tr>
                 )}
@@ -192,6 +196,7 @@ export function TabelaDePedidos<T extends Pedido>({
                           label={passo(p)!.label}
                           notify={notify(p)}
                           size="sm"
+                          largo
                           confirmar={confirmacaoDoPasso(lojaFechada, passo(p)!.to, p.type)}
                         />
                       </form>
@@ -201,58 +206,48 @@ export function TabelaDePedidos<T extends Pedido>({
                       <BotaoMarcarPago orderId={p.id} hidden={hidden} action={marcarPagoAction} />
                     ) : null
                   }
-                  detalhe={
-                    <>
-                      {detalhe(p)}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link href={`${base}/${p.id}`} className={buttonClasses("secondary", "sm")}>
-                          <ExternalLink className="size-4" aria-hidden="true" />
-                          Abrir o pedido inteiro
-                        </Link>
-                      </div>
-                    </>
-                  }
+                  detalhe={detalhe(p)}
                 >
                   <td className="px-4 py-3 align-middle">
                     <div className="flex items-center gap-3">
                       {marcar?.(p)}
                       <div className="min-w-0">
-                        <p className="font-extrabold tabular-nums">#{p.number}</p>
-                        <p className="text-xs text-muted">
-                          {formatTime(p.createdAt)} · {p.type === "DELIVERY" ? "Entrega" : "Retirada"}
+                        {/* A fitinha da Lia presa na borda de cima, logo depois
+                            do número, no branco que sobra na coluna. Pedido
+                            dele em 20/12/2026: em cima do nome ela atrapalhava
+                            a leitura. Ela se apoia no número (por isso o
+                            `relative` nele) e sobe os 12 px do respiro da
+                            célula mais 1 px da borda, até o alto da linha. */}
+                        <p className="relative w-fit font-extrabold tabular-nums">
+                          #{p.number}
+                          {p.feitoPelaIa && <FitaDaLia className="-top-[13px] left-full ml-2" />}
                         </p>
+                        {/* Embaixo do número, só há quanto tempo o pedido está com
+                            o restaurante; o horário em que foi feito foi para a
+                            coluna do lado. Pedido dele em 20/12/2026: o tempo
+                            de espera é o que se procura primeiro. Entrega ou
+                            retirada, e o telefone do cliente, saíram da linha:
+                            quem precisa abre o olho e vê no pedido aberto. */}
+                        <p className="text-xs text-muted">{relogio(p.createdAt)}</p>
                       </div>
                     </div>
                   </td>
 
                   <td className="px-4 py-3 align-middle">
-                    <div className="flex items-center gap-1.5">
-                      <p className="max-w-56 truncate font-bold">{p.customerName}</p>
-                      {/* o pedido que a IA anotou na conversa: o dono não
-                          digitou, e o cliente também não. Vale saber antes
-                          de ligar perguntando. */}
-                      {/* o rosto dela, como na lista do balcão: o mesmo
-                          sinal nas duas telas se aprende uma vez */}
-                      {p.feitoPelaIa && (
-                        <span
-                          title="Pedido anotado pela Lia"
-                          className="grid size-5 shrink-0 place-items-center overflow-hidden rounded-full border border-brand/40 bg-brand-soft"
-                        >
-                          <Image
-                            src="/atendente-ia.webp"
-                            alt="Pedido anotado pela Lia"
-                            width={40}
-                            height={40}
-                            className="size-full object-cover"
-                          />
-                        </span>
-                      )}
-                    </div>
-                    {p.customerWhatsapp && <p className="text-xs text-muted">{formatPhone(p.customerWhatsapp)}</p>}
+                    {/* Só os dois primeiros nomes, numa largura fixa: os nomes
+                        começam e terminam no mesmo lugar. Pedido dele em
+                        20/12/2026; o nome inteiro fica no pedido aberto e no
+                        title. */}
+                    <p className="w-44 truncate font-bold" title={p.customerName}>
+                      {doisPrimeirosNomes(p.customerName)}
+                    </p>
                   </td>
 
                   <td className="px-4 py-3 align-middle">
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold", forma.cor)}>
+                    {/* Todas da mesma largura, a do "Dinheiro", como os botões
+                        de passo: de linha em linha a coluna fica alinhada, em
+                        vez de um selo pequeno, um grande, um pequeno. */}
+                    <span className={cn("inline-flex w-24 items-center justify-center gap-1.5 rounded-full py-1 text-xs font-bold", forma.cor)}>
                       <Icone className="size-3.5" aria-hidden="true" />
                       {forma.nome}
                     </span>
@@ -262,21 +257,24 @@ export function TabelaDePedidos<T extends Pedido>({
                     {formatCents(p.totalCents)}
                   </td>
 
-                  <td className="px-4 py-3 align-middle text-sm text-muted">{relogio(p.createdAt)}</td>
+                  <td className="px-4 py-3 align-middle text-sm text-muted tabular-nums">{formatTime(p.createdAt)}</td>
 
                   <td className="px-4 py-3 align-middle">
-                    {/* Em rota, a motinha verde sozinha: é o que se procura na
-                        lista cheia, e o nome do status não acrescenta nada ao
-                        desenho. Quem usa leitor de tela continua ouvindo. */}
-                    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold", COR[p.status])}>
-                      {emRota(p) ? (
-                        <>
-                          <Bike className="size-4" aria-hidden="true" />
-                          <span className="sr-only">{orderStatusLabel[p.status]}</span>
-                        </>
-                      ) : (
-                        orderStatusLabel[p.status]
-                      )}
+                    {/* Todos os selos com a mesma largura mínima, como os botões
+                        de passo e as formas de pagamento: pedido dele em
+                        20/12/2026, para a coluna não ficar um pequeno, um
+                        grande. O em rota ganhou o nome ao lado da motinha --
+                        sozinha, ela era o único selo sem texto e o mais
+                        estreito da coluna. Os nomes compridos viram curtos
+                        (ver `orderStatusCurtoNoPainel`), e o inteiro fica no
+                        title e para o leitor de tela. */}
+                    <span
+                      title={orderStatusLabel[p.status]}
+                      className={cn("inline-flex min-w-24 items-center justify-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-extrabold whitespace-nowrap", COR[p.status])}
+                    >
+                      {emRota(p) && <Bike className="size-4" aria-hidden="true" />}
+                      <span aria-hidden="true">{orderStatusCurtoNoPainel[p.status]}</span>
+                      <span className="sr-only">{orderStatusLabel[p.status]}</span>
                     </span>
                   </td>
 

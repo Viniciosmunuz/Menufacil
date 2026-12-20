@@ -40,10 +40,13 @@ export function LinhaDePedido({
     <>
       {/* O cartão é feito nas células: numa tabela com espaço entre as
           linhas a borda vive nelas, não no <tr>. Primeira e última arredondam
-          as pontas, e é isso que dá o bloco. */}
+          as pontas, e é isso que dá o bloco.
+
+          A tarja colorida da ponta esquerda tem 7px, e não 4: pedido dele em
+          20/12/2026, para a cor de cada pedido se notar de longe. */}
       <tr
         className={cn(
-          "[&>td]:border-y [&>td]:border-line [&>td:first-child]:rounded-l-card [&>td:first-child]:border-l-4",
+          "[&>td]:border-y [&>td]:border-line [&>td:first-child]:rounded-l-card [&>td:first-child]:border-l-[7px]",
           "[&>td:last-child]:rounded-r-card [&>td:last-child]:border-r",
           barra,
           aberta ? "[&>td]:border-line-strong [&>td]:bg-surface-2/50 [&>td:first-child]:rounded-bl-none [&>td:last-child]:rounded-br-none" : "[&>td]:bg-surface hover:[&>td]:bg-surface-2/40",
@@ -73,7 +76,7 @@ export function LinhaDePedido({
         // a gaveta encosta na linha de cima: é o mesmo cartão, aberto
         // o -translate-y-2 come o vão que separa as linhas: aqui não é outro
         // pedido, é o mesmo cartão continuando
-        <tr className={cn("[&>td]:-translate-y-2 [&>td]:border-x [&>td]:border-b [&>td]:border-line-strong [&>td]:bg-surface-2/30", "[&>td:first-child]:border-l-4", barra)}>
+        <tr className={cn("[&>td]:-translate-y-2 [&>td]:border-x [&>td]:border-b [&>td]:border-line-strong [&>td]:bg-surface-2/30", "[&>td:first-child]:border-l-[7px]", barra)}>
           <td colSpan={colunas} className="rounded-b-card px-4 pt-1 pb-5">
             <div className="flex flex-col gap-5">{detalhe}</div>
           </td>

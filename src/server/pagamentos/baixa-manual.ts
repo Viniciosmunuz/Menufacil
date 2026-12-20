@@ -5,7 +5,7 @@ import { PAGAMENTO_EM_ABERTO, podeMarcarComoPago } from "@/lib/baixa-manual";
 import { audit } from "@/server/audit";
 import { avisarClienteDoPagamento } from "@/server/ia/avisar-cliente";
 
-// O atendente dá baixa no Pix de um pedido da Lia que o cliente pagou por
+// O atendente dá baixa no Pix de um pedido do 100% Delivery (da Lia ou do cardápio) que o cliente pagou por
 // fora. A regra de quem pode está em @/lib/baixa-manual.
 //
 // Termina no mesmo lugar do Pix que cai pelo Mercado Pago: pagamento

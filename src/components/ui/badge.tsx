@@ -9,6 +9,7 @@ const tones = {
   warning: "bg-warning/15 text-warning",
   danger: "bg-danger/15 text-danger",
   brand: "bg-brand-soft text-brand",
+  agua: "bg-agua/15 text-agua",
 };
 
 export function Badge({

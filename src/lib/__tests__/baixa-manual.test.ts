@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { podeMarcarComoPago } from "@/lib/baixa-manual";
 
-// O cifrão de "marcar como pago" no painel. Ele só pode aparecer no pedido
-// da Lia com Pix do Mercado Pago ainda esperando pagamento: em qualquer
-// outro, um toque errado daria baixa em dinheiro que ninguém conferiu.
+// O cifrão de "marcar como pago" no painel. Ele aparece no pedido com Pix
+// do Mercado Pago ainda esperando pagamento, seja da Lia ou do cardápio
+// digital: em qualquer outro, um toque errado daria baixa em dinheiro que
+// ninguém conferiu.
 
 const daLia = {
   status: "AWAITING_PAYMENT" as const,
@@ -30,9 +31,13 @@ describe("podeMarcarComoPago", () => {
     expect(podeMarcarComoPago({ ...daLia, payment: { status: "REFUNDED" } })).toBe(false);
   });
 
-  it("pedido feito pelo cliente no site: não pode", () => {
-    expect(podeMarcarComoPago({ ...daLia, feitoPelaIa: false })).toBe(false);
-    expect(podeMarcarComoPago({ ...daLia, feitoPelaIa: undefined })).toBe(false);
+  it("pedido feito pelo cliente no cardápio digital: pode também", () => {
+    expect(podeMarcarComoPago({ ...daLia, feitoPelaIa: false })).toBe(true);
+    expect(podeMarcarComoPago({ ...daLia, feitoPelaIa: undefined })).toBe(true);
+  });
+
+  it("pedido do totem: não pode (chega pago)", () => {
+    expect(podeMarcarComoPago({ ...daLia, origin: "TOTEM" })).toBe(false);
   });
 
   it("pedido do WhatsApp com chave manual: não pode (já tem o Confirmar pagamento)", () => {

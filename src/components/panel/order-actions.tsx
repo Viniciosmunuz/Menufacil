@@ -16,7 +16,7 @@ import type { OrderFormState } from "@/server/orders/update-order";
 // fora: cada painel confere o próprio acesso. Sem deleteAction, não há
 // "Excluir" (o restaurante cancela o pedido em vez de apagar).
 
-type UpdateAction = (state: OrderFormState, formData: FormData) => Promise<OrderFormState>;
+export type UpdateAction = (state: OrderFormState, formData: FormData) => Promise<OrderFormState>;
 type Hidden = Record<string, string>;
 
 function HiddenFields({ fields }: { fields?: Hidden }) {
@@ -94,7 +94,7 @@ function OrderEditForm({
   const id = (key: string) => `${order.id}-${key}`;
 
   return (
-    <form action={action} className="flex flex-col gap-4 rounded-control border border-line bg-surface-2/40 p-4">
+    <form action={action} className="col-span-full flex basis-full flex-col gap-4 rounded-control border border-line bg-surface-2/40 p-4">
       <input type="hidden" name="orderId" value={order.id} />
       <HiddenFields fields={hidden} />
       {state.error && <Alert tone="danger">{state.error}</Alert>}
