@@ -12,6 +12,7 @@ import { appUrl } from "@/lib/site";
 import { OrderError, checkoutSchema, parseItems, placeOrder, prepararPedido } from "@/server/orders/place-order";
 import { pixDoPedido } from "@/server/pagamentos/pix";
 
+import { comoMostrarResumo, resumoAindaVale } from "./confirmacao";
 import { EQUIPE_ASSUMIU_H } from "./equipe";
 import { divisaoDoPagamento, divisaoNasObservacoes, juntarObservacoes } from "./pagamento-dividido";
 import { telefoneDoSite, variantes } from "./telefone";
@@ -360,6 +361,17 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
     select: { resumo: true, totalCents: true, createdAt: true },
   });
   const mesmoPedido = anterior?.resumo === assinatura && anterior.totalCents === p.totalCents;
+  // o cliente já foi perguntado? (escreveu depois do resumo anterior)
+  const respondeuAoAnterior = anterior
+    ? (await db.iaMensagem.count({
+        where: {
+          restaurantId: ctx.restaurantId,
+          contato: ctx.contato,
+          papel: "CLIENTE",
+          createdAt: { gt: anterior.createdAt },
+        },
+      })) > 0
+    : false;
 
   // **Por que a comparação disse que o pedido mudou.**
   //
@@ -403,24 +415,34 @@ async function conferirPedido(ctx: ContextoDoPedido, entrada: Record<string, unk
   //
   // Não decide por ele se é hora de criar: "sim" e "quanto tempo demora?"
   // chegam os dois como resposta do cliente, e só um deles é confirmação.
-  if (mesmoPedido && anterior) {
-    const respondeu = await db.iaMensagem.count({
-      where: {
-        restaurantId: ctx.restaurantId,
-        contato: ctx.contato,
-        papel: "CLIENTE",
-        createdAt: { gt: anterior.createdAt },
-      },
-    });
-    if (respondeu > 0) {
-      return {
-        texto:
-          "Este pedido já está conferido e é o mesmo resumo que você já mandou — o cliente já respondeu a ele." +
-          " NÃO mande o resumo de novo e NÃO pergunte de novo se ele confirma." +
-          " Se a resposta dele foi uma confirmação, chame criar_pedido agora." +
-          " Se foi outra coisa, responda o que ele perguntou.",
-      };
-    }
+  const como = comoMostrarResumo({
+    temAnterior: Boolean(anterior),
+    mesmoPedido,
+    clienteJaRespondeu: respondeuAoAnterior,
+  });
+  if (como === "nao-repetir") {
+    return {
+      texto:
+        "Este pedido já está conferido e é o mesmo resumo que você já mandou — o cliente já respondeu a ele." +
+        " NÃO mande o resumo de novo e NÃO pergunte de novo se ele confirma." +
+        " Se a resposta dele foi uma confirmação, chame criar_pedido agora." +
+        " Se foi outra coisa, responda o que ele perguntou.",
+    };
+  }
+  if (como === "so-a-mudanca") {
+    // **A confirmação é uma vez só.** O cliente já viu um resumo e já
+    // respondeu; o pedido mudou depois (um item acabou, ele trocou algo).
+    // Mandar o resumo inteiro de novo com "confirma o pedido?" é o que faz
+    // o cliente sentir que está confirmando pela terceira vez. Ele fica
+    // sabendo do que mudou, numa frase, e responde só a isso.
+    return {
+      texto:
+        "O pedido mudou depois que o cliente já viu e respondeu o resumo." +
+        " NÃO mande o resumo inteiro de novo e NÃO peça para ele confirmar o pedido todo outra vez." +
+        " Diga numa frase só o que mudou e o novo total, e pergunte se pode seguir assim." +
+        " Se a mudança foi pedido dele e o total não mudou, nem pergunte: chame criar_pedido." +
+        ` Resumo novo, só para você conferir:\n\n${resumo}`,
+    };
   }
 
   return {
@@ -446,15 +468,24 @@ async function criarDoRascunho(
   });
   if (!rascunho) return { falha: erro("Não há pedido conferido nesta conversa. Monte o pedido e chame conferir_pedido primeiro.") };
 
-  if (Date.now() - rascunho.createdAt.getTime() > validadeMin * 60_000) {
-    await db.iaRascunho.deleteMany({ where: { id: rascunho.id } });
-    return { falha: erro("O resumo foi mostrado há mais de 30 minutos. Confira de novo e mostre o resumo atualizado ao cliente.") };
-  }
   // o "sim" tem de ter vindo depois do resumo: sem isso, a IA poderia
   // conferir e criar na mesma resposta, sem o cliente ver nada
   const respondeu = await db.iaMensagem.count({
     where: { restaurantId: ctx.restaurantId, contato: ctx.contato, papel: "CLIENTE", createdAt: { gt: rascunho.createdAt } },
   });
+  // Resumo que o cliente já respondeu não vence em 30 minutos: foi assim
+  // que a Ana, em 19/12/2026, teve de confirmar de novo um pedido que já
+  // tinha confirmado. O preço é conferido outra vez logo abaixo.
+  if (
+    !resumoAindaVale({
+      idadeMs: Date.now() - rascunho.createdAt.getTime(),
+      clienteRespondeu: respondeu > 0,
+      validadeMin,
+    })
+  ) {
+    await db.iaRascunho.deleteMany({ where: { id: rascunho.id } });
+    return { falha: erro("O resumo foi mostrado há tempo demais. Confira de novo e mostre o resumo atualizado ao cliente.") };
+  }
   if (respondeu === 0)
     return {
       falha: erro(
@@ -507,16 +538,26 @@ async function criarDoRascunho(
       };
   }
 
-  // Apagar antes de criar é o que impede dois "sim" seguidos de virarem
-  // dois pedidos na cozinha: só quem apagou segue.
-  const { count } = await db.iaRascunho.deleteMany({ where: { id: rascunho.id, createdAt: rascunho.createdAt } });
-  if (count === 0) return { falha: erro("Este pedido já está sendo criado. Não chame de novo.") };
-
   const dados = rascunho.dados as { checkout: unknown; itens: unknown };
   const r = await conferir(ctx.slug, dados);
   if ("problema" in r) {
     return { falha: erro(`O pedido não pôde ser criado: ${r.problema}${COMO_CONTAR}`) };
   }
+  // O total que o cliente viu é o que ele confirmou. Se o preço mudou no
+  // meio do caminho, ele fica sabendo da diferença -- só dela.
+  if (r.preparado.totalCents !== rascunho.totalCents) {
+    return {
+      falha: erro(
+        `O total mudou desde o resumo: era ${formatCents(rascunho.totalCents)} e agora é ${formatCents(r.preparado.totalCents)}.` +
+          " Chame conferir_pedido de novo com o mesmo pedido e diga ao cliente, numa frase, só o novo total.",
+      ),
+    };
+  }
+
+  // Apagar antes de criar é o que impede dois "sim" seguidos de virarem
+  // dois pedidos na cozinha: só quem apagou segue.
+  const { count } = await db.iaRascunho.deleteMany({ where: { id: rascunho.id, createdAt: rascunho.createdAt } });
+  if (count === 0) return { falha: erro("Este pedido já está sendo criado. Não chame de novo.") };
 
   let pedido;
   try {
@@ -685,11 +726,12 @@ async function instrucoesDoPix(
     const qr = pix.pix.qrBase64 ? `${appUrl()}/api/pedido/${pedido.code}/qr.png` : null;
     const validade = pix.pix.venceEm ? ` (vale até ${formatTime(pix.pix.venceEm)})` : "";
     return {
-      // o pagamento é confirmado sozinho quando cai: ela não confirma nada
+      // o pagamento é confirmado sozinho quando cai; quem avisa o cliente é o
+  // aceite do restaurante, que só fica liberado depois disso
       ...mensagemDoPix([
         abertura(pix.pix.totalCents),
         `${qr ? "Pague pelo QR Code ou pelo copia e cola" : "Pague pelo Pix copia e cola"} aqui embaixo${validade}.`,
-        `${SO_DEPOIS_DO_PAGAMENTO} Te aviso assim que cair 😊`,
+        `${SO_DEPOIS_DO_PAGAMENTO} Te aviso assim que o restaurante confirmar 😊`,
       ]),
       anexos: [pix.pix.copiaECola],
       ...(qr ? { imagens: [qr] } : {}),

@@ -167,7 +167,7 @@ const EH_AUDIO = new Set(["audio", "voice", "ptt"]);
 const COMPROVANTE_MANUAL =
   "Recebi o comprovante! O restaurante vai conferir e confirmar o seu pedido. 😊";
 const COMPROVANTE_MERCADO_PAGO =
-  "Recebi! Assim que o Pix cair, o pedido é confirmado sozinho e o restaurante já começa. 😊";
+  "Recebi! Assim que o Pix cair, o restaurante confirma o pedido e eu te aviso. 😊";
 
 /** só os dígitos, e com o 9 do celular tirado, para comparar os dois jeitos */
 const semNove = (t: string) => {

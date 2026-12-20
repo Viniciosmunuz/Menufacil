@@ -49,13 +49,24 @@ describe("silencioDaEquipe", () => {
 
 describe("equipePediuConfirmacao", () => {
   it("reconhece a pergunta da equipe", () => {
-    for (const t of ["Confirma o pedido?", "confirma?", "Posso confirmar?", "Confirmo pra você?", "Pode fechar?", "Fecha o pedido?"]) {
+    for (const t of [
+      "Confirma o pedido?",
+      "confirma?",
+      "Posso confirmar?",
+      "Confirmo pra você?",
+      "Pode fechar?",
+      "Fecha o pedido?",
+      "Confirma o pedido",
+      "Posso confirmar",
+      "Posso mandar fazer?",
+      "Mando fazer?",
+    ]) {
       expect(equipePediuConfirmacao(t), t).toBe(true);
     }
   });
 
   it("não confunde aviso nem outra pergunta", () => {
-    for (const t of ["Pedido confirmado", "Ok", "vai demorar uns 35 min", "Qual o endereço?", "Quer bebida?"]) {
+    for (const t of ["Pedido confirmado", "Confirmado!", "Ok", "vai demorar uns 35 min", "Qual o endereço?", "Quer bebida?"]) {
       expect(equipePediuConfirmacao(t), t).toBe(false);
     }
   });
@@ -63,13 +74,47 @@ describe("equipePediuConfirmacao", () => {
 
 describe("ehSimCurto", () => {
   it("aceita a concordância pura", () => {
-    for (const t of ["Sim", "sim", "S", "Pode", "Pode sim", "Ok", "Isso", "Confirmo", "Tá certo", "Pode confirmar", "Sim, obrigada", "👍"]) {
+    for (const t of [
+      "Sim",
+      "sim",
+      "S",
+      "Pode",
+      "Pode sim",
+      "Ok",
+      "Isso",
+      "Confirmo",
+      "Tá certo",
+      "Pode confirmar",
+      "Sim, obrigada",
+      "👍",
+      "Sim, pode fazer",
+      "sim pode mandar fazer",
+      "Pode fazer sim, obrigada",
+      "Isso mesmo, pode preparar",
+      "Pode ser",
+      "Confirmado, fico no aguardo",
+      // o áudio da Ana, transcrito, em 19/12/2026
+      "🎤 Tá certo, amiga. Eu falei já umas três vezes aí, que é esse aí o pedido. Tá certo.",
+    ]) {
       expect(ehSimCurto(t), t).toBe(true);
     }
   });
 
   it("recusa o que muda ou nega", () => {
-    for (const t of ["Sim, mas tira a cebola", "Não", "Pode, mas sem gelo", "Quanto tempo?", "Tiver pronto avisa", "Obrigado"]) {
+    for (const t of [
+      "Sim, mas tira a cebola",
+      "Não",
+      "Pode, mas sem gelo",
+      "Quanto tempo?",
+      "Tiver pronto avisa",
+      "Obrigado",
+      "Pode ser de frango",
+      "Sim, quanto fica?",
+      "Sim e mais uma coca",
+      "Pode, troca a coca por guaraná",
+      "Espera, vou ver com meu marido",
+      "Sim, entrega na rua 7",
+    ]) {
       expect(ehSimCurto(t), t).toBe(false);
     }
   });

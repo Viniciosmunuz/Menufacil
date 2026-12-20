@@ -3,7 +3,6 @@ import "server-only";
 import { nomeNoBrCode } from "@/lib/brcode";
 import { db } from "@/lib/db";
 import { appUrl } from "@/lib/site";
-import { avisarClienteDoPagamento } from "@/server/ia/avisar-cliente";
 import { MINUTOS_DO_PIX, podeReaproveitar } from "@/lib/pix-validade";
 import { criarPix, situacaoDoPagamento, verPagamento } from "@/server/mercado-pago/api";
 
@@ -219,18 +218,11 @@ export async function confirmarPagamentoAprovado(params: {
     return true;
   });
 
-  // Quem pagou merece saber que deu certo.
-  //
-  // Vai só para pedido anotado pela IA, onde já existe conversa aberta --
-  // o próprio aviso cuida dessa regra. Fora do `virou` de propósito: um
-  // webhook repetido não pode mandar a mesma mensagem duas vezes.
-  if (virou) {
-    await avisarClienteDoPagamento(orderId).catch((erro) =>
-      // o pagamento está registrado; o WhatsApp é o acabamento, e falhar
-      // aqui não pode fazer o Mercado Pago reenviar o aviso
-      console.error("[pix] falha ao avisar o cliente do pagamento:", erro),
-    );
-  }
+  // Sem aviso de "pagamento confirmado" ao cliente: pedido dele em
+  // 20/12/2026. O painel só libera o aceite depois que o Pix cai, então o
+  // aviso de aceite ("confirmado, já está em preparo") já conta que o
+  // pagamento entrou. Dois avisos seguidos dizendo quase a mesma coisa era
+  // um a mais.
 
   return virou ? { virou: true } : { virou: false, motivo: "ja_estava" };
 }

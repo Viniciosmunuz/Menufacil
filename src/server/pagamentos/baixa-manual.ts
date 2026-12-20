@@ -3,7 +3,6 @@ import "server-only";
 import { db } from "@/lib/db";
 import { PAGAMENTO_EM_ABERTO, podeMarcarComoPago } from "@/lib/baixa-manual";
 import { audit } from "@/server/audit";
-import { avisarClienteDoPagamento } from "@/server/ia/avisar-cliente";
 
 // O atendente dá baixa no Pix de um pedido do 100% Delivery (da Lia ou do cardápio) que o cliente pagou por
 // fora. A regra de quem pode está em @/lib/baixa-manual.
@@ -80,10 +79,7 @@ export async function marcarPixComoPagoNaMao(params: {
     details: { number: pedido.number, antes: pagamento.status, nota: actor.note },
   });
 
-  // o mesmo recado que sai quando o Pix cai: quem pagou fica sabendo
-  await avisarClienteDoPagamento(pedido.id).catch((erro) =>
-    console.error("[baixa manual] falha ao avisar o cliente do pagamento:", erro),
-  );
+  // sem aviso de pagamento ao cliente: quem conta é o aviso de aceite (ver pix.ts)
 
   return { ok: true };
 }

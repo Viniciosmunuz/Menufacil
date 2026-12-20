@@ -1,7 +1,6 @@
 import "server-only";
 
 import { db } from "@/lib/db";
-import { formatCents } from "@/lib/format";
 import { noAr } from "@/lib/features";
 import { appUrl } from "@/lib/site";
 import { statusNoticeText } from "@/server/whatsapp/messages";
@@ -54,100 +53,9 @@ function canalPara(ia: DadosDoCanal | null | undefined) {
   return ia ? canalDo(ia) : null;
 }
 
-export async function avisarClienteDoPagamento(orderId: string) {
-  const pedido = await db.order.findUnique({
-    where: { id: orderId },
-    select: {
-      number: true,
-      code: true,
-      type: true,
-      totalCents: true,
-      customerName: true,
-      customerWhatsapp: true,
-      feitoPelaIa: true,
-      restaurantId: true,
-      restaurant: {
-        select: {
-          iaEnabled: true,
-          atendenteIa: { select: { ...CAMPOS_DO_CANAL, ativo: true } },
-        },
-      },
-    },
-  });
-
-  if (!pedido?.feitoPelaIa || !pedido.customerWhatsapp) return;
-  // as mesmas quatro condições de `iaAvisaOCliente`: a plataforma liberou,
-  // o dono ligou, o atendente está ativo e existe canal conectado. Sem
-  // canal da Z-API não há por onde falar -- a Kapso não manda para números
-  // brasileiros, que é o motivo de toda esta camada existir.
-  if (!noAr("iaEnabled") || !pedido.restaurant.iaEnabled) return;
-  const ia = pedido.restaurant.atendenteIa;
-  if (!ia?.ativo) return;
-  const canal = canalPara(ia);
-  if (!canal) return;
-
-  // Sem link de acompanhamento aqui.
-  //
-  // O pagamento é confirmado antes de o restaurante aceitar o pedido, e
-  // o link aberto nessa hora mostra um pedido que ainda não foi aceito:
-  // quem paga e clica na mesma hora vê uma tela que não diz nada e volta
-  // para a conversa perguntando se deu certo. Quem manda o link é o
-  // aviso de pedido aceito, logo adiante neste arquivo, quando já existe
-  // o que acompanhar.
-  // Este aviso fala do dinheiro, e só dele.
-  //
-  // Dizia "já foi para a cozinha", o que não era verdade ainda: o Pix
-  // cair não faz ninguém aceitar o pedido. Quem conta que a cozinha
-  // começou é o aviso de aceite, logo adiante neste arquivo, quando o
-  // restaurante de fato aceitou. Cada aviso com um assunto só -- senão o
-  // cliente recebe a mesma notícia duas vezes e nenhuma delas no momento
-  // em que ela é verdade.
-  const primeiroNome = pedido.customerName.trim().split(/\s+/)[0];
-  const texto = [
-    `Pagamento confirmado, ${primeiroNome}! ✅`,
-    "",
-    `Recebemos o Pix do pedido *#${pedido.number}*, de ${formatCents(pedido.totalCents)}.`,
-    "Avisamos assim que o restaurante confirmar.",
-  ].join("\n");
-
-  try {
-    const foi = await enviarTexto(canal, { telefone: pedido.customerWhatsapp, texto });
-    if (!foi) return;
-  } catch (erro) {
-    console.error(`[ia] falha ao avisar o pagamento do pedido #${pedido.number}:`, erro);
-    return;
-  }
-
-  // Entra no histórico como fala da IA.
-  //
-  // Sem isto ela não saberia que o cliente já foi avisado, e responderia a
-  // um "chegou?" como se o pagamento ainda estivesse em aberto.
-  //
-  // O contato é o da conversa, não o do pedido: o WhatsApp ainda manda
-  // muito celular brasileiro sem o 9 da frente, e o pedido é gravado com
-  // ele. Gravar pelo número do pedido abriria uma segunda conversa, que a
-  // IA nunca leria.
-  const daConversa = await db.iaMensagem.findFirst({
-    where: { restaurantId: pedido.restaurantId, contato: { in: variantes(pedido.customerWhatsapp) } },
-    orderBy: { createdAt: "desc" },
-    select: { contato: true },
-  });
-  await db.iaMensagem
-    .create({
-      data: {
-        restaurantId: pedido.restaurantId,
-        contato: daConversa?.contato ?? pedido.customerWhatsapp,
-        papel: "IA",
-        texto,
-        // texto pronto, sem a IA pensar: não conta como atendimento na
-        // gaveta de conversas do painel
-        automatica: true,
-      },
-    })
-    .catch((erro) => console.error("[ia] falha ao guardar o aviso no histórico:", erro));
-
-  console.info(`[ia] avisou o pagamento do pedido #${pedido.number}`);
-}
+// O aviso de "pagamento confirmado" saiu em 20/12/2026, a pedido dele: o
+// painel só libera o aceite depois que o Pix cai, e o aviso de aceite
+// (`textoDoAceite`, mais abaixo) já conta que o pagamento entrou.
 
 /**
  * A IA está de plantão neste restaurante?

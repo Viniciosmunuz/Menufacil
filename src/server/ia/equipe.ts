@@ -79,21 +79,31 @@ const limpar = (t: string) =>
  * A equipe perguntou se o cliente confirma o pedido?
  *
  * "Confirma o pedido?", "posso confirmar?", "confirmo pra você?", "pode
- * fechar?". Precisa terminar em pergunta: "pedido confirmado" é aviso, e
- * um "ok" depois dele não é confirmação de nada.
+ * fechar?", "posso mandar fazer?". Com ponto de interrogação, ou começando
+ * pela própria pergunta ("Confirma o pedido", "Posso confirmar"), que é
+ * como muita gente escreve no WhatsApp. "Pedido confirmado" é aviso, não
+ * pergunta, e um "ok" depois dele não confirma nada.
  */
 export function equipePediuConfirmacao(texto: string) {
-  if (!texto.trim().endsWith("?")) return false;
   const t = limpar(texto);
-  return /\bconfirm/.test(t) || /\b(pode|posso) (fechar|mandar|lancar|passar)\b/.test(t) || /\bfecha(mos)? o pedido\b/.test(t);
+  const pergunta = texto.trim().endsWith("?");
+  const comecaPerguntando = /^(confirma|confirmo|posso confirmar|pode confirmar|posso fechar|pode fechar|posso mandar fazer|pode mandar fazer)\b/.test(t);
+  if (!pergunta && !comecaPerguntando) return false;
+  return (
+    /\bconfirm/.test(t) ||
+    /\b(pode|posso) (fechar|mandar|lancar|passar|fazer|preparar)\b/.test(t) ||
+    /\bfecha(mos)? o pedido\b/.test(t) ||
+    /\bmand(o|amos) (fazer|preparar)\b/.test(t)
+  );
 }
 
-/** o que é um sim, sozinho ou com enfeite */
+/** o que diz que sim */
 const SIM = new Set([
   "sim",
   "s",
   "ss",
   "simm",
+  "siim",
   "isso",
   "pode",
   "ok",
@@ -101,9 +111,11 @@ const SIM = new Set([
   "blz",
   "beleza",
   "certo",
+  "certinho",
   "confirmo",
   "confirma",
   "confirmado",
+  "confirmada",
   "fechou",
   "fechado",
   "manda",
@@ -112,46 +124,50 @@ const SIM = new Set([
   "uhum",
   "aham",
   "perfeito",
-]);
-const ENFEITE = new Set([
-  "pode",
-  "sim",
-  "mesmo",
-  "ta",
-  "tá",
-  "esta",
-  "e",
-  "isso",
-  "ai",
-  "por",
-  "favor",
-  "pf",
-  "pfv",
-  "obrigado",
-  "obrigada",
-  "obg",
-  "confirmar",
-  "mandar",
-  "fechar",
-  "certinho",
-  "tudo",
-  "certo",
-  "ok",
+  "positivo",
+  "exato",
 ]);
 
 /**
- * É um "sim" curto, sem mudar nada?
+ * O que pode vir em volta do sim sem mudar o pedido: o "pode fazer", o
+ * "é esse aí o pedido", o "amiga", o "eu já falei". Tudo que não está aqui
+ * -- um item, um sabor, "sem", "mais", "troca" -- tira a frase do sim
+ * automático, e quem resolve é a equipe, que está na conversa.
+ */
+const ENFEITE = new Set([
+  ...SIM,
+  "pode", "ser", "fazer", "faz", "preparar", "prepara", "mandar", "lancar", "lanca", "seguir", "segue",
+  "fechar", "confirmar", "confirmado", "por", "favor", "pf", "pfv", "pfvr",
+  "e", "e", "eh", "ta", "tah", "esta", "tudo", "mesmo", "esse", "essa", "isso", "ai", "aqui", "o", "a", "os", "as",
+  "pedido", "meu", "minha", "pra", "para", "mim", "voces", "vcs", "voce", "vc", "ja", "que", "entao", "agora",
+  "eu", "falei", "disse", "vezes", "vez", "umas", "uma", "tres", "duas", "acima", "la",
+  "amiga", "amigo", "moca", "moco", "querida", "querido", "gente", "mano", "mana", "irmao", "chefe", "dona", "seu",
+  "obrigado", "obrigada", "obg", "brigado", "brigada", "valeu", "vlw", "show", "top", "otimo", "bom", "boa", "legal",
+  "noite", "tarde", "dia", "de", "do", "da", "no", "na", "com", "certeza", "com", "pode", "estou", "to", "aguardando",
+  "esperando", "fico", "no", "aguardo",
+]);
+
+/** o que muda, nega ou pergunta: com qualquer um destes não é um sim puro */
+const MUDA = new Set([
+  "nao", "mas", "porem", "troca", "trocar", "tira", "tirar", "sem", "mais", "menos", "muda", "mudar", "acrescenta",
+  "acrescentar", "coloca", "colocar", "poe", "adiciona", "adicionar", "cancela", "cancelar", "espera", "perai",
+  "peraí", "calma", "depois", "outro", "outra", "invés", "inves", "lugar", "quanto", "quando", "qual", "onde",
+]);
+
+/**
+ * É um "sim" que não muda nada?
  *
- * De propósito estreito: "sim, mas tira a cebola" muda o pedido, e quem
- * decide o que fazer com isso é a equipe, que está na conversa. Só a
- * concordância pura cria o pedido sozinha.
+ * "Sim", "pode", "sim, pode fazer", "tá certo, amiga, é esse aí o pedido"
+ * contam. "Sim, mas tira a cebola", "pode ser de frango", "sim, quanto
+ * fica?" não: mudam ou perguntam, e quem decide o que fazer é a equipe.
  */
 export function ehSimCurto(texto: string) {
-  const bruto = texto.trim();
-  if (!bruto || bruto.length > 40) return false;
-  if (/^(👍|✅|👌)+$/u.test(bruto.replace(/\s/g, ""))) return true;
+  const bruto = texto.replace(/^\s*🎤\s*/u, "").trim();
+  if (!bruto || bruto.length > 160) return false;
+  if (bruto.includes("?")) return false;
+  if (/^(👍|✅|👌|🙏)+$/u.test(bruto.replace(/\s/g, ""))) return true;
   const palavras = limpar(bruto).split(" ").filter(Boolean);
-  if (palavras.length === 0 || palavras.length > 5) return false;
-  if (palavras.some((p) => p === "nao" || p === "mas")) return false;
-  return palavras.every((p) => SIM.has(p) || ENFEITE.has(p)) && palavras.some((p) => SIM.has(p));
+  if (palavras.length === 0 || palavras.length > 25) return false;
+  if (palavras.some((p) => MUDA.has(p))) return false;
+  return palavras.every((p) => ENFEITE.has(p)) && palavras.some((p) => SIM.has(p));
 }
