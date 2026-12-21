@@ -1,6 +1,7 @@
 import { DEFAULT_PAPER } from "@/lib/ticket";
 import { deviceFromRequest, touchDevice } from "@/server/print/devices";
 import { orderTicket, pendingOrders } from "@/server/print/queue";
+import { filaDormindo } from "@/server/print/sono-da-fila";
 
 // A fila: os pedidos deste restaurante que ainda não saíram no papel. O
 // Print Fácil pergunta de poucos em poucos segundos. Não dá para usar
@@ -9,6 +10,11 @@ import { orderTicket, pendingOrders } from "@/server/print/queue";
 // um fluxo de eventos sem mexer no resto.
 
 export async function GET(request: Request) {
+  // loja fechada e nada para imprimir: responde sem acordar o banco
+  // (veja `src/server/print/sono-da-fila.ts`)
+  const dormindo = await filaDormindo(request);
+  if (dormindo) return dormindo;
+
   const device = await deviceFromRequest(request);
   if (!device) return Response.json({ erro: "não autorizado" }, { status: 401 });
 

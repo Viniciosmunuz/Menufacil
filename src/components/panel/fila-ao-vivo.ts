@@ -36,26 +36,50 @@ export type RecadoNaFila = { chave: string; orderId: string; number: number; cli
  */
 export type Fila = { n: number; novo: PedidoNaFila | null; chamados: ChamadoNaFila[]; recados: RecadoNaFila[] };
 
+/**
+ * A resposta do servidor: a fila e, com a loja fechada e nada esperando,
+ * quanto tempo dá para ficar sem perguntar (`dormirMs`). Com a loja
+ * dormindo, perguntar a cada meio minuto mantinha o banco da Neon acordado
+ * a madrugada inteira só porque o painel estava aberto no balcão.
+ */
+type Resposta = Fila & { dormirMs?: number | null };
+
 type Assinante = (fila: Fila) => void;
 
-const salas = new Map<string, { assinantes: Set<Assinante>; timer: ReturnType<typeof setInterval>; aoVoltar: () => void; ultima: Fila | null }>();
+type Sala = { assinantes: Set<Assinante>; timer: ReturnType<typeof setTimeout> | null; aoVoltar: () => void; ultima: Fila | null };
+const salas = new Map<string, Sala>();
+
+/** marca a próxima volta do relógio, trocando a que estava marcada */
+function agendar(restaurantId: string, emMs: number) {
+  const sala = salas.get(restaurantId);
+  if (!sala) return;
+  if (sala.timer) clearTimeout(sala.timer);
+  sala.timer = setTimeout(() => void perguntar(restaurantId), emMs);
+}
 
 async function perguntar(restaurantId: string) {
   const sala = salas.get(restaurantId);
-  if (!sala || document.visibilityState !== "visible") return;
+  if (!sala) return;
+  // fora da tela não pergunta, mas o relógio continua: ao voltar, o
+  // `aoVoltar` pergunta na hora
+  if (document.visibilityState !== "visible") return agendar(restaurantId, INTERVALO_MS);
+  let proxima = INTERVALO_MS;
   try {
     const r = await fetch(`/api/painel/${restaurantId}/esperando`, { cache: "no-store" });
-    if (!r.ok) return;
-    const fila = (await r.json()) as Fila;
-    // a sala pode ter fechado enquanto a resposta vinha
-    const viva = salas.get(restaurantId);
-    if (!viva) return;
-    viva.ultima = fila;
-    for (const avisar of viva.assinantes) avisar(fila);
+    if (r.ok) {
+      const { dormirMs, ...fila } = (await r.json()) as Resposta;
+      if (typeof dormirMs === "number" && dormirMs > INTERVALO_MS) proxima = dormirMs;
+      // a sala pode ter fechado enquanto a resposta vinha
+      const viva = salas.get(restaurantId);
+      if (!viva) return;
+      viva.ultima = fila;
+      for (const avisar of viva.assinantes) avisar(fila);
+    }
   } catch {
     // sem rede agora: a próxima volta tenta de novo, e quem está na tela
     // continua vendo o último número que chegou
   }
+  agendar(restaurantId, proxima);
 }
 
 /**
@@ -74,13 +98,9 @@ function entrar(restaurantId: string, assinante: Assinante) {
   let sala = salas.get(restaurantId);
   if (!sala) {
     const aoVoltar = () => void perguntar(restaurantId);
-    sala = {
-      assinantes: new Set(),
-      timer: setInterval(() => void perguntar(restaurantId), INTERVALO_MS),
-      aoVoltar,
-      ultima: null,
-    };
+    sala = { assinantes: new Set(), timer: null, aoVoltar, ultima: null };
     salas.set(restaurantId, sala);
+    agendar(restaurantId, INTERVALO_MS);
     document.addEventListener("visibilitychange", aoVoltar);
     window.addEventListener("focus", aoVoltar);
   }
@@ -101,7 +121,7 @@ function entrar(restaurantId: string, assinante: Assinante) {
     if (!atual) return;
     atual.assinantes.delete(assinante);
     if (atual.assinantes.size > 0) return;
-    clearInterval(atual.timer);
+    if (atual.timer) clearTimeout(atual.timer);
     document.removeEventListener("visibilitychange", atual.aoVoltar);
     window.removeEventListener("focus", atual.aoVoltar);
     salas.delete(restaurantId);

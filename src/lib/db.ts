@@ -4,6 +4,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { Pool } from "pg";
 
 import { PrismaClient } from "@/generated/prisma/client";
+import { queMudou } from "@/lib/fila-mudou";
+import { avisarQueAFilaMudou } from "@/server/print/fila-mudou";
 
 // Um cliente só por processo. Em desenvolvimento o hot reload recarrega os
 // módulos, então o cliente fica guardado no globalThis para não abrir uma
@@ -183,29 +185,38 @@ function createClient() {
   const adapter = new PrismaPg(criarPool());
   return new PrismaClient({ adapter }).$extends({
     query: {
-      async $allOperations({ operation, args, query }) {
-        let ultimo: unknown;
-        // Três tentativas, não duas. A primeira paga o cano morto; a
-        // segunda já sai num novo. A terceira existe porque, na noite de
-        // pico, a segunda chegava enquanto o banco ainda estava
-        // engasgado -- e foi aí que o cliente viu erro.
-        for (let tentativa = 1; tentativa <= 3; tentativa++) {
-          try {
-            return await query(args);
-          } catch (erro) {
-            if (!LEITURAS.has(operation) || !ehErroDeConexao(erro)) throw erro;
-            ultimo = erro;
-            if (tentativa === 3) break;
-            console.warn(`[db] conexão caiu em ${operation}, tentativa ${tentativa} de 3`);
-            // A pausa cresce: a troca de cano não é instantânea, e numa
-            // noite apertada vale dar mais tempo na segunda espera.
-            await new Promise((r) => setTimeout(r, ESPERA_MS * tentativa));
-          }
-        }
-        throw ultimo;
+      async $allOperations({ model, operation, args, query }) {
+        const resultado = await tentar(operation, () => query(args));
+        // A fila de impressão guardada (loja fechada, banco dormindo) cai
+        // a cada gravação que mexe nela. Só depois de a gravação dar certo:
+        // gravação que falhou não mudou nada. Veja `src/lib/fila-mudou.ts`.
+        await avisarQueAFilaMudou(queMudou(model, operation, args));
+        return resultado;
       },
     },
   }) as unknown as PrismaClient;
+}
+
+async function tentar<T>(operation: string, rodar: () => Promise<T>): Promise<T> {
+  let ultimo: unknown;
+  // Três tentativas, não duas. A primeira paga o cano morto; a
+  // segunda já sai num novo. A terceira existe porque, na noite de
+  // pico, a segunda chegava enquanto o banco ainda estava
+  // engasgado -- e foi aí que o cliente viu erro.
+  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+    try {
+      return await rodar();
+    } catch (erro) {
+      if (!LEITURAS.has(operation) || !ehErroDeConexao(erro)) throw erro;
+      ultimo = erro;
+      if (tentativa === 3) break;
+      console.warn(`[db] conexão caiu em ${operation}, tentativa ${tentativa} de 3`);
+      // A pausa cresce: a troca de cano não é instantânea, e numa
+      // noite apertada vale dar mais tempo na segunda espera.
+      await new Promise((r) => setTimeout(r, ESPERA_MS * tentativa));
+    }
+  }
+  throw ultimo;
 }
 
 export const db = globalForPrisma.prisma ?? createClient();
