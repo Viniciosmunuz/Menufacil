@@ -28,6 +28,7 @@ import { EXCLUDE_UNPAID, FINAL_ORDER_STATUSES, confirmacaoDoPasso, esperaAceite,
 import { appUrl } from "@/lib/site";
 import { abreSecao, contarSecao, ordenarPorSecao } from "@/lib/secoes-da-lista";
 import { isOpenNow, minutosAteAbrir } from "@/lib/opening-hours";
+import { podeDormir } from "@/lib/sono";
 import { requireRestaurantAccess } from "@/server/auth/dal";
 import { lojaAbertaAgora } from "@/server/restaurants/loja-aberta";
 import { naoLidasPorPedido } from "@/server/chat/chat";
@@ -185,6 +186,9 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
   const mensalidade = cobranca ? situacaoDaCobranca(cobranca, cobranca.payments[0] ?? null) : null;
   const aberto = expediente ? isOpenNow(expediente.openMode, expediente.openingHours) : true;
   const faltaParaAbrir = expediente ? minutosAteAbrir(expediente.openMode, expediente.openingHours) : null;
+  // loja dormindo (fechada, longe de abrir): a tela não se renova sozinha.
+  // O <OrdersLive> recarrega a página quando a loja abre.
+  const dormindo = expediente ? podeDormir(expediente.openMode, expediente.openingHours) !== null : false;
 
   // uma consulta só para a página inteira, em vez de uma por linha
   const naoLidas = restaurant.fullDeliveryEnabled ? await naoLidasPorPedido(restaurant.id, orders.map((o) => o.id)) : new Map();
@@ -247,8 +251,10 @@ export default async function RestaurantOrdersPage({ params, searchParams }: Pag
     <div className="flex flex-col gap-6">
       <OrdersLive restaurantId={restaurant.id} aberto={aberto} minutosAteAbrir={faltaParaAbrir} />
 
-      {/* rede de segurança: se o canal ao vivo cair, a tela ainda se atualiza */}
-      <AutoRefresh seconds={45} background />
+      {/* rede de segurança: se o canal ao vivo cair, a tela ainda se atualiza.
+          Com a loja dormindo ela fica parada: renovar a cada 45 s de
+          madrugada mantinha o banco da Neon acordado sem pedido nenhum. */}
+      {!dormindo && <AutoRefresh seconds={45} background />}
       {/* o título "Pedidos" saiu da tela a pedido dele (15/11/2026): o menu já
           diz onde se está, e a lista sobe para perto da faixa do alto */}
       <h1 className="sr-only">Pedidos</h1>

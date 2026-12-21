@@ -29,9 +29,11 @@ import { pendingOrders } from "./queue";
 // - **Toda gravação que mexe na fila derruba a cópia** (no cliente do
 //   banco, `src/lib/db.ts`). Pedido do salão fora do horário, Pix que caiu
 //   tarde, via pedida de novo: a próxima pergunta já vai ao banco.
-// - **A cópia vence em meia hora** mesmo sem gravação nenhuma. É a rede de
-//   segurança: se alguma gravação escapar, a via sai em até meia hora, e o
-//   banco acorda uma vez a cada meia hora em vez de a cada cinco segundos.
+// - **A cópia não vence sozinha.** Com a loja fechada não entra pedido, e
+//   então não há o que perguntar ao banco: até 21/12/2026 ela vencia em
+//   meia hora, e cada vencimento acordava o banco por cinco minutos para
+//   descobrir que a fila seguia vazia. Agora só uma gravação derruba a
+//   cópia -- e gravação já é banco acordado.
 // - **O "estou vivo" não é gravado** enquanto a loja dorme. O painel mostra
 //   "visto há tanto tempo" de madrugada, e volta a "conectado agora" na
 //   primeira pergunta depois que a loja acorda.
@@ -44,10 +46,6 @@ export const ETIQUETA_DA_FILA = "fila-impressao";
 /** etiqueta do aparelho guardado (aparelho, restaurante e horário) */
 export const ETIQUETA_DOS_APARELHOS = "impressao-aparelhos";
 
-/** teto da cópia da fila: a rede de segurança, em segundos */
-const VALIDADE_DA_FILA_S = 30 * 60;
-/** o aparelho muda quase nunca, e toda mudança derruba a cópia */
-const VALIDADE_DO_APARELHO_S = 6 * 60 * 60;
 
 const aparelhoGuardado = (tokenHash: string) =>
   unstable_cache(
@@ -80,7 +78,8 @@ const aparelhoGuardado = (tokenHash: string) =>
       };
     },
     ["impressao-aparelho", tokenHash],
-    { revalidate: VALIDADE_DO_APARELHO_S, tags: [ETIQUETA_DOS_APARELHOS] },
+    // o aparelho muda quase nunca, e toda mudança derruba a cópia
+    { revalidate: false, tags: [ETIQUETA_DOS_APARELHOS] },
   )();
 
 const filaGuardada = (restaurantId: string, role: Parameters<typeof pendingOrders>[1], deviceId: string, soSalao: boolean) =>
@@ -88,7 +87,7 @@ const filaGuardada = (restaurantId: string, role: Parameters<typeof pendingOrder
     // só os ids: a cópia serve para saber se está vazia, nada mais
     async () => (await pendingOrders(restaurantId, role, deviceId, soSalao)).map((p) => p.id),
     ["impressao-fila", restaurantId, String(role), deviceId, soSalao ? "salao" : "tudo"],
-    { revalidate: VALIDADE_DA_FILA_S, tags: [ETIQUETA_DA_FILA] },
+    { revalidate: false, tags: [ETIQUETA_DA_FILA] },
   )();
 
 /**

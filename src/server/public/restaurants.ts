@@ -9,6 +9,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { isOpenNow } from "@/lib/opening-hours";
 import { getRestaurantAccess } from "@/server/auth/dal";
+import { ETIQUETA_DOS_HORARIOS, ETIQUETA_DOS_PEDIDOS, estaDormindo } from "@/server/sono";
 
 // Consultas da área pública. Só restaurante ACTIVE aparece para o cliente.
 // "Aberto agora" depende do relógio, então tudo aqui roda a cada acesso
@@ -138,9 +139,7 @@ export const etiquetaDoCardapio = (slug: string) => `cardapio:${slug}`;
  * "Aberto" entrasse no cache, a loja continuaria aberta depois de
  * fechar.
  */
-const cardapioDoBanco = (slug: string) =>
-  unstable_cache(
-    async () =>
+const consultaDoCardapio = (slug: string) =>
       db.restaurant.findUnique({
         where: { slug },
     include: {
@@ -207,10 +206,29 @@ const cardapioDoBanco = (slug: string) =>
         },
       },
     },
-      }),
-    ["cardapio-publico", slug],
-    { tags: [etiquetaDoCardapio(slug)], revalidate: 60 },
-  )();
+      });
+
+const cardapioDoBanco = (slug: string) =>
+  unstable_cache(async () => consultaDoCardapio(slug), ["cardapio-publico", slug], {
+    tags: [etiquetaDoCardapio(slug)],
+    revalidate: 60,
+  })();
+
+/**
+ * O mesmo cardápio, para a loja dormindo.
+ *
+ * Com a loja fechada ninguém pede, e o minuto de validade de cima fazia
+ * cada visita de madrugada acordar a Neon por cinco minutos para buscar um
+ * cardápio que não mudou. Esta cópia não vence sozinha: cai quando o dono
+ * mexe no cardápio pelo painel (`derrubarCardapio`, a mesma etiqueta) ou
+ * quando um restaurante ou horário é gravado. Com a loja aberta ela não é
+ * usada -- vale o minuto de sempre.
+ */
+const cardapioNoSono = (slug: string) =>
+  unstable_cache(async () => consultaDoCardapio(slug), ["cardapio-publico-dormindo", slug], {
+    tags: [etiquetaDoCardapio(slug), ETIQUETA_DOS_HORARIOS],
+    revalidate: false,
+  })();
 
 /**
  * As datas que voltam do cache como texto.
@@ -236,7 +254,7 @@ function comAsDatasDeVolta<T extends { pickupOnlyUntil: Date | null; createdAt: 
 
 export const getPublicRestaurant = cache(async (slug: string, preview: boolean) => {
   await connection();
-  const guardado = await cardapioDoBanco(slug);
+  const guardado = (await estaDormindo({ slug })) ? await cardapioNoSono(slug) : await cardapioDoBanco(slug);
   if (!guardado) return null;
   const restaurant = comAsDatasDeVolta(guardado);
 
@@ -265,6 +283,12 @@ export const getPublicRestaurant = cache(async (slug: string, preview: boolean) 
  * mesma coisa na mesma página: uma consulta só por acesso.
  */
 export const vendasDoMes = cache(async (restaurantId: string) => {
+  // loja dormindo: a conta vem guardada (veja `vendasNoSono`)
+  if (await estaDormindo({ id: restaurantId })) return vendasNoSono(restaurantId);
+  return vendasNoBanco(restaurantId);
+});
+
+async function vendasNoBanco(restaurantId: string) {
   const desde = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
   const linhas = await db.orderItem.groupBy({
     by: ["productId"],
@@ -277,7 +301,19 @@ export const vendasDoMes = cache(async (restaurantId: string) => {
     take: 16,
   });
   return linhas.flatMap((l) => (l.productId ? [{ productId: l.productId, quantidade: l._sum.quantity ?? 0 }] : []));
-});
+}
+
+/**
+ * As vendas do mês com a loja fechada. Era uma consulta ao banco a cada
+ * visita ao cardápio, de dia e de madrugada. Fechada, a loja não vende,
+ * e a conta só muda quando entra pedido (a gravação derruba a cópia) ou
+ * quando o dia vira e a janela de 30 dias anda -- por isso o dia na chave.
+ */
+const vendasNoSono = (restaurantId: string) =>
+  unstable_cache(async () => vendasNoBanco(restaurantId), ["vendas-do-mes-dormindo", restaurantId, new Date().toISOString().slice(0, 10)], {
+    tags: [ETIQUETA_DOS_PEDIDOS],
+    revalidate: false,
+  })();
 
 /**
  * Os pratos que mais saíram nos últimos 30 dias, para o selo "Mais pedido"

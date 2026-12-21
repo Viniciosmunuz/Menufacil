@@ -30,15 +30,14 @@ import { filaEOUltimo } from "@/server/stats";
 
 export const dynamic = "force-dynamic";
 
-/**
- * O teto da espera com a loja fechada. O painel aberto no balcão
- * perguntava a cada meio minuto também de madrugada, e meio minuto é menos
- * que os cinco minutos de silêncio que a Neon pede para o banco dormir.
- * Com a loja dormindo (regra em `src/lib/sono.ts`) a próxima pergunta fica
- * para daqui a até meia hora -- e qualquer volta à tela pergunta na hora,
- * então quem olha o painel continua vendo o que há.
+/*
+ * A espera com a loja fechada. O painel aberto no balcão perguntava a cada
+ * meio minuto também de madrugada, e meio minuto é menos que os cinco
+ * minutos de silêncio que a Neon pede para o banco dormir. Com a loja
+ * dormindo (regra em `src/lib/sono.ts`) a próxima pergunta fica para
+ * quando ela acordar, meia hora antes de abrir: fechada, não entra pedido.
+ * Quem voltar à tela do painel ainda pergunta na hora -- é alguém olhando.
  */
-const DORMIR_NO_MAXIMO_MIN = 30;
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/painel/[restaurantId]/esperando">) {
   const { restaurantId } = await params;
@@ -64,7 +63,7 @@ export async function GET(_request: Request, { params }: RouteContext<"/api/pain
       chamados: chamados.map((c) => ({ chave: c.chave, contato: c.contato, quem: c.quem, motivo: c.motivo, desde: c.quando.toISOString() })),
       recados,
       // em milissegundos; `null` é o meio minuto de sempre
-      dormirMs: dorme === null ? null : Math.min(dorme, DORMIR_NO_MAXIMO_MIN) * 60_000,
+      dormirMs: dorme === null ? null : dorme * 60_000,
     },
     { headers: { "Cache-Control": "no-store" } },
   );

@@ -15,7 +15,9 @@ import type { QueMudou } from "@/lib/fila-mudou";
 //
 // Fora de uma requisição (script, teste, render de página) o Next recusa
 // a chamada. Aí a gravação segue normalmente e fica só o aviso no
-// registro: a cópia vence sozinha em meia hora.
+// registro. A cópia não vence sozinha: o que ficar velho assim só volta
+// ao certo na próxima gravação ou quando a loja acordar, meia hora antes
+// de abrir.
 
 /** as etiquetas moram em `src/server/print/sono-da-fila.ts`; repetidas aqui para não puxar o banco junto */
 const ETIQUETA_DA_FILA = "fila-impressao";

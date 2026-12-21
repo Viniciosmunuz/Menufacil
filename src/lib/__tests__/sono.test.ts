@@ -20,31 +20,32 @@ describe("podeDormir", () => {
   const noite = todoDia("18:00", "23:30");
 
   it("dorme de tarde, longe de abrir e longe de fechar", () => {
-    // 14:00, abre às 18:00: dorme até 17:00
-    expect(podeDormir("AUTO", noite, manaus("14:00"))).toBe(180);
+    // 14:00, abre às 18:00: dorme até 17:30
+    expect(podeDormir("AUTO", noite, manaus("14:00"))).toBe(210);
   });
 
-  it("acorda uma hora antes de abrir", () => {
-    expect(podeDormir("AUTO", noite, manaus("17:00"))).toBeNull();
+  it("acorda meia hora antes de abrir", () => {
+    expect(podeDormir("AUTO", noite, manaus("17:29"))).not.toBeNull();
     expect(podeDormir("AUTO", noite, manaus("17:30"))).toBeNull();
+    expect(podeDormir("AUTO", noite, manaus("17:45"))).toBeNull();
   });
 
   it("não dorme com a loja aberta", () => {
     expect(podeDormir("AUTO", noite, manaus("20:00"))).toBeNull();
   });
 
-  it("fica acordado hora e meia depois de fechar", () => {
+  it("fica acordado uma hora depois de fechar", () => {
     // fechou às 23:30
-    expect(podeDormir("AUTO", noite, manaus("00:30", 22))).toBeNull();
-    expect(podeDormir("AUTO", noite, manaus("00:59", 22))).toBeNull();
-    expect(podeDormir("AUTO", noite, manaus("01:00", 22))).not.toBeNull();
+    expect(podeDormir("AUTO", noite, manaus("00:00", 22))).toBeNull();
+    expect(podeDormir("AUTO", noite, manaus("00:29", 22))).toBeNull();
+    expect(podeDormir("AUTO", noite, manaus("00:30", 22))).not.toBeNull();
   });
 
   it("entende turno que passa da meia-noite", () => {
     const madrugada = todoDia("18:00", "02:00");
     expect(podeDormir("AUTO", madrugada, manaus("01:00", 22))).toBeNull(); // aberto
-    expect(podeDormir("AUTO", madrugada, manaus("03:00", 22))).toBeNull(); // fechou há 1 h
-    expect(podeDormir("AUTO", madrugada, manaus("04:00", 22))).toBe(13 * 60); // até 17:00
+    expect(podeDormir("AUTO", madrugada, manaus("02:30", 22))).toBeNull(); // fechou há meia hora
+    expect(podeDormir("AUTO", madrugada, manaus("04:00", 22))).toBe(13 * 60 + 30); // até 17:30
   });
 
   it("aberto ou fechado na mão nunca dorme", () => {
@@ -62,7 +63,7 @@ describe("podeDormir", () => {
   it("dia de folga conta o fechamento do último dia aberto", () => {
     // fecha segunda (1): na segunda às 20:00 fechou no domingo às 23:30
     const semSegunda = noite.map((h) => (h.weekday === 1 ? { ...h, closed: true } : h));
-    expect(podeDormir("AUTO", semSegunda, manaus("20:00"))).toBe(21 * 60);
+    expect(podeDormir("AUTO", semSegunda, manaus("20:00"))).toBe(21 * 60 + 30);
   });
 });
 

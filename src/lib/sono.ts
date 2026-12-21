@@ -12,15 +12,24 @@ import { isOpenNow, localClock, minutosAteAbrir, type OpeningHourData } from "./
 // 92,9 das 100 horas grátis do mês do menufacil-db.
 //
 // A regra é de propósito conservadora: só dorme quem segue o horário
-// (`AUTO`), está fora dele, fechou há mais de hora e meia e só abre daqui
-// a mais de uma hora. Aberto na mão, fechado na mão (que pode ser uma
+// (`AUTO`), está fora dele, fechou há mais de uma hora e só abre daqui a
+// mais de meia hora. Aberto na mão, fechado na mão (que pode ser uma
 // pausa no meio do movimento) e restaurante sem horário cadastrado nunca
 // dormem -- nesses casos tudo segue como sempre foi.
 
-/** antes de abrir, o banco já fica acordado: a cozinha liga tudo antes da hora */
-export const MARGEM_ANTES_DE_ABRIR_MIN = 60;
-/** depois de fechar, o último pedido ainda sai, a via é pedida de novo, o Pix cai */
-export const MARGEM_DEPOIS_DE_FECHAR_MIN = 90;
+/**
+ * Antes de abrir, o banco já fica acordado: a cozinha liga tudo antes da
+ * hora. Era uma hora até 21/12/2026; meia hora basta, e cada minuto aqui
+ * é banco acordado todo dia.
+ */
+export const MARGEM_ANTES_DE_ABRIR_MIN = 30;
+/**
+ * Depois de fechar, o último pedido ainda sai, a via é pedida de novo, o
+ * Pix cai. Era hora e meia até 21/12/2026. Uma hora cobre o fim do
+ * expediente, e o que acontecer depois disso grava no banco e acorda a
+ * impressora do mesmo jeito (veja `src/lib/fila-mudou.ts`).
+ */
+export const MARGEM_DEPOIS_DE_FECHAR_MIN = 60;
 
 const toMinutes = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
