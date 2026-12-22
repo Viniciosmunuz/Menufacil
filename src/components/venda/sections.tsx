@@ -189,7 +189,7 @@ export function Topo() {
             {TOPO.etiqueta}
           </p>
 
-          <h1 className="mt-5 text-[2.35rem] leading-[1.05] font-extrabold tracking-tight text-balance min-[390px]:text-[2.6rem] min-[430px]:text-[2.8rem] sm:text-[3.2rem] lg:mt-6 lg:text-[3.5rem] lg:leading-[1.06]">
+          <h1 className="mt-5 text-[2.25rem] leading-[1.05] font-extrabold tracking-tight text-balance min-[390px]:text-[2.45rem] min-[430px]:text-[2.65rem] sm:text-[3.2rem] lg:mt-6 lg:text-[3.5rem] lg:leading-[1.06]">
             {TOPO.titulo} <span className="block text-brand">{TOPO.tituloDestaque}</span>
           </h1>
 

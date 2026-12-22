@@ -93,13 +93,13 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
               <ul className="flex flex-wrap justify-center gap-x-1 text-sm font-bold text-white/70 lg:gap-x-6 lg:gap-y-2 lg:text-white/60">
                 {LINKS.map(({ href, label }) => (
                   <li key={href}>
-                    <a href={href} className="flex min-h-11 items-center px-2.5 hover:text-white lg:min-h-0 lg:px-0">
+                    <a href={href} className="flex min-h-11 items-center px-1.5 hover:text-white lg:min-h-0 lg:px-0">
                       {label}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <Link href="/entrar" className="flex min-h-11 items-center px-2.5 hover:text-white lg:min-h-0 lg:px-0">
+                  <Link href="/entrar" className="flex min-h-11 items-center px-1.5 hover:text-white lg:min-h-0 lg:px-0">
                     Entrar
                   </Link>
                 </li>
