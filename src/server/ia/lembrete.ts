@@ -2,7 +2,7 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { isOpenNow } from "@/lib/opening-hours";
-import { todosDormindo } from "@/server/sono";
+import { algumaLojaAberta } from "@/server/sono";
 
 import { canalDo, enviarTexto } from "./canal";
 import { RESUMO_SEM_RESPOSTA_MIN } from "./confirmacao";
@@ -22,16 +22,17 @@ import { deveLembrar, jaLembrado, LEMBRETES, LEMBRETE_DEPOIS_MIN, textoDoLembret
 // Vercel (ver `vercel.json`) chama `/api/ia/lembretes` a cada minuto, e o
 // lembrete sai uns 3 minutos depois do resumo, chegue mensagem ou não.
 //
-// **Sem acordar o banco à toa.** Com todas as lojas dormindo (ver
-// `src/server/sono.ts`), a resposta sai da cópia dos horários guardada
-// pela Vercel, sem consulta nenhuma. Com alguma loja acordada é uma
-// consulta por minuto, e nessa hora o banco já está acordado pela
-// impressora. O texto é pronto: lembrete não gasta IA.
+// **Sem acordar o banco à toa.** Lembrete só sai com loja aberta. Com
+// todas fechadas -- pelo horário ou no botão --, a resposta sai da cópia
+// dos horários guardada pela Vercel (ver `src/server/sono.ts`), sem
+// consulta nenhuma. Com alguma loja aberta é uma consulta por minuto, e
+// nessa hora o banco já está acordado pela impressora e pelos pedidos. O
+// texto é pronto: lembrete não gasta IA.
 
-export type ResultadoDosLembretes = { dormindo: boolean; mandados: number };
+export type ResultadoDosLembretes = { lojaAberta: boolean; mandados: number };
 
 export async function lembrarResumosParados(): Promise<ResultadoDosLembretes> {
-  if (await todosDormindo()) return { dormindo: true, mandados: 0 };
+  if (!(await algumaLojaAberta())) return { lojaAberta: false, mandados: 0 };
 
   const agora = Date.now();
   let mandados = 0;
@@ -49,7 +50,7 @@ export async function lembrarResumosParados(): Promise<ResultadoDosLembretes> {
       take: 50,
     });
     const pendentes = parados.filter((p) => !jaLembrado(p.dados));
-    if (pendentes.length === 0) return { dormindo: false, mandados };
+    if (pendentes.length === 0) return { lojaAberta: true, mandados };
 
     const porRestaurante = new Map<string, typeof pendentes>();
     for (const p of pendentes) porRestaurante.set(p.restaurantId, [...(porRestaurante.get(p.restaurantId) ?? []), p]);
@@ -61,7 +62,7 @@ export async function lembrarResumosParados(): Promise<ResultadoDosLembretes> {
     // lembrete que falha não pode atrapalhar o atendimento
     console.error("[ia/lembrete] falhou:", erro);
   }
-  return { dormindo: false, mandados };
+  return { lojaAberta: true, mandados };
 }
 
 type Parado = { id: string; contato: string; createdAt: Date; dados: unknown };

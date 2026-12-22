@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { db } from "@/lib/db";
+import { isOpenNow } from "@/lib/opening-hours";
 import { semCongelar } from "@/lib/sem-congelar";
 import { podeDormir } from "@/lib/sono";
 
@@ -59,5 +60,21 @@ export async function todosDormindo(): Promise<boolean> {
   } catch (erro) {
     console.warn("[sono] horário guardado falhou:", erro instanceof Error ? erro.message : erro);
     return false;
+  }
+}
+
+/**
+ * Alguma loja no ar está aberta agora, pelo horário ou no botão? Na dúvida, sim.
+ *
+ * Para o que só acontece com loja aberta (o lembrete de resumo da Lia, ver
+ * `src/server/ia/lembrete.ts`). É mais estreita que `todosDormindo`: loja
+ * fechada no botão nunca dorme, mas também não recebe mensagem nenhuma.
+ */
+export async function algumaLojaAberta(): Promise<boolean> {
+  try {
+    return (await horariosGuardados()).some((r) => r.status === "ACTIVE" && isOpenNow(r.openMode, r.openingHours));
+  } catch (erro) {
+    console.warn("[sono] horário guardado falhou:", erro instanceof Error ? erro.message : erro);
+    return true;
   }
 }
