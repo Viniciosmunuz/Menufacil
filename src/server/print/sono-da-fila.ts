@@ -61,6 +61,7 @@ const aparelhoGuardado = (tokenHash: string) =>
           restaurant: {
             select: {
               receiptWidth: true,
+              status: true,
               openMode: true,
               openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } },
             },
@@ -74,11 +75,13 @@ const aparelhoGuardado = (tokenHash: string) =>
         soSalao: aparelho.appKey !== null,
         restaurantId: aparelho.restaurantId,
         papel: aparelho.restaurant.receiptWidth,
+        ativo: aparelho.restaurant.status === "ACTIVE",
         openMode: aparelho.restaurant.openMode,
         horarios: aparelho.restaurant.openingHours,
       };
     }),
-    ["impressao-aparelho", tokenHash],
+    // v2: a cópia passou a levar se a loja está ativa (22/12/2026)
+    ["impressao-aparelho-v2", tokenHash],
     // o aparelho muda quase nunca, e toda mudança derruba a cópia
     { revalidate: false, tags: [ETIQUETA_DOS_APARELHOS] },
   )();
@@ -104,7 +107,12 @@ export async function filaDormindo(request: Request): Promise<Response | null> {
   try {
     const aparelho = await aparelhoGuardado(hashToken(token));
     if (!aparelho) return null;
-    if (podeDormir(aparelho.openMode, aparelho.horarios) === null) return null;
+    // Loja desativada dorme a qualquer hora. Pedido dele em 22/12/2026: o
+    // Gostoso Burguer foi desativado, mas o celular que imprimia para ele
+    // seguia perguntando a cada cinco segundos e segurava o banco acordado
+    // pelo horário dela. Loja desativada não recebe pedido; reativar grava
+    // no restaurante e derruba esta cópia na hora.
+    if (aparelho.ativo && podeDormir(aparelho.openMode, aparelho.horarios) === null) return null;
 
     const fila = await filaGuardada(aparelho.restaurantId, aparelho.role, aparelho.id, aparelho.soSalao);
     if (fila.length > 0) return null;
