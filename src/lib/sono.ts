@@ -11,11 +11,16 @@ import { isOpenNow, localClock, minutosAteAbrir, type OpeningHourData } from "./
 // fechada, ninguém deixava o banco dormir. Em 21/12/2026 isso tinha comido
 // 92,9 das 100 horas grátis do mês do menufacil-db.
 //
-// A regra é de propósito conservadora: só dorme quem segue o horário
-// (`AUTO`), está fora dele, fechou há mais de uma hora e só abre daqui a
-// mais de meia hora. Aberto na mão, fechado na mão (que pode ser uma
-// pausa no meio do movimento) e restaurante sem horário cadastrado nunca
-// dormem -- nesses casos tudo segue como sempre foi.
+// A regra é de propósito conservadora: dorme quem está fora do horário
+// cadastrado, fechou há mais de uma hora e só abre daqui a mais de meia
+// hora. Aberto na mão e restaurante sem horário cadastrado nunca dormem.
+//
+// **Fechado no botão também dorme, desde 22/12/2026.** O Papaléguas abre
+// e fecha todo dia no botão (OPEN às 18h, CLOSED às 23h), e com a regra
+// antiga, que só valia para `AUTO`, o banco não dormia nunca: na Neon não
+// houve uma suspensão por falta de uso de 19/12 a 22/12. O que conta para o
+// fechado no botão é o mesmo horário cadastrado: dentro dele o "fechado"
+// pode ser uma pausa no meio do movimento, e o banco segue acordado.
 
 /**
  * Antes de abrir, o banco já fica acordado: a cozinha liga tudo antes da
@@ -65,11 +70,12 @@ export function minutosDesdeQueFechou(hours: OpeningHourData[], now = new Date()
  * pode esperar esse tempo sem perder nada.
  */
 export function podeDormir(openMode: OpenMode, hours: OpeningHourData[], now = new Date()): number | null {
-  if (openMode !== "AUTO") return null;
+  if (openMode === "OPEN") return null;
   if (!hours.some((h) => !h.closed)) return null;
-  if (isOpenNow(openMode, hours, now)) return null;
+  // fechado no botão ou não, o que manda é o horário cadastrado (ver acima)
+  if (isOpenNow("AUTO", hours, now)) return null;
 
-  const ateAbrir = minutosAteAbrir(openMode, hours, now);
+  const ateAbrir = minutosAteAbrir("AUTO", hours, now);
   if (ateAbrir === null || ateAbrir <= MARGEM_ANTES_DE_ABRIR_MIN) return null;
 
   const desdeQueFechou = minutosDesdeQueFechou(hours, now);
