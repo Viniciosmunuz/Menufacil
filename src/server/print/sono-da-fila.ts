@@ -4,6 +4,7 @@ import { unstable_cache } from "next/cache";
 
 import { DEFAULT_PAPER } from "@/lib/ticket";
 import { db } from "@/lib/db";
+import { semCongelar } from "@/lib/sem-congelar";
 import { podeDormir } from "@/lib/sono";
 
 import { hashToken } from "./devices";
@@ -49,7 +50,7 @@ export const ETIQUETA_DOS_APARELHOS = "impressao-aparelhos";
 
 const aparelhoGuardado = (tokenHash: string) =>
   unstable_cache(
-    async () => {
+    semCongelar(async () => {
       const aparelho = await db.printDevice.findUnique({
         where: { tokenHash },
         select: {
@@ -76,7 +77,7 @@ const aparelhoGuardado = (tokenHash: string) =>
         openMode: aparelho.restaurant.openMode,
         horarios: aparelho.restaurant.openingHours,
       };
-    },
+    }),
     ["impressao-aparelho", tokenHash],
     // o aparelho muda quase nunca, e toda mudança derruba a cópia
     { revalidate: false, tags: [ETIQUETA_DOS_APARELHOS] },
@@ -85,7 +86,7 @@ const aparelhoGuardado = (tokenHash: string) =>
 const filaGuardada = (restaurantId: string, role: Parameters<typeof pendingOrders>[1], deviceId: string, soSalao: boolean) =>
   unstable_cache(
     // só os ids: a cópia serve para saber se está vazia, nada mais
-    async () => (await pendingOrders(restaurantId, role, deviceId, soSalao)).map((p) => p.id),
+    semCongelar(async () => (await pendingOrders(restaurantId, role, deviceId, soSalao)).map((p) => p.id)),
     ["impressao-fila", restaurantId, String(role), deviceId, soSalao ? "salao" : "tudo"],
     { revalidate: false, tags: [ETIQUETA_DA_FILA] },
   )();

@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { startOfToday } from "@/lib/format";
 import { isOpenNow } from "@/lib/opening-hours";
 import { EXCLUDE_UNPAID } from "@/lib/order-flow";
+import { semCongelar } from "@/lib/sem-congelar";
 
 import { ETIQUETA_DOS_HORARIOS, ETIQUETA_DOS_PEDIDOS, todosDormindo } from "@/server/sono";
 
@@ -53,7 +54,7 @@ async function contarNoBanco() {
   return { novos, preparando, saiu, hoje, abertas, casas: casas.length };
 }
 
-const contar = unstable_cache(contarNoBanco, ["widget-pedidos"], { revalidate: 30, tags: ["widget-pedidos"] });
+const contar = unstable_cache(semCongelar(contarNoBanco), ["widget-pedidos"], { revalidate: 30, tags: ["widget-pedidos"] });
 
 /**
  * Com todas as lojas dormindo, a conta não muda: não entra pedido. O
@@ -63,7 +64,7 @@ const contar = unstable_cache(contarNoBanco, ["widget-pedidos"], { revalidate: 3
  * -- e com a virada do dia, que zera o "hoje".
  */
 const contarDormindo = (dia: string) =>
-  unstable_cache(contarNoBanco, ["widget-pedidos-dormindo", dia], {
+  unstable_cache(semCongelar(contarNoBanco), ["widget-pedidos-dormindo", dia], {
     revalidate: false,
     tags: [ETIQUETA_DOS_PEDIDOS, ETIQUETA_DOS_HORARIOS],
   })();

@@ -3,6 +3,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 
 import { db } from "@/lib/db";
+import { semCongelar } from "@/lib/sem-congelar";
 import { podeDormir } from "@/lib/sono";
 
 // Quem está dormindo agora, sem perguntar ao banco.
@@ -23,7 +24,7 @@ export const ETIQUETA_DOS_HORARIOS = "impressao-aparelhos";
 export const ETIQUETA_DOS_PEDIDOS = "fila-impressao";
 
 const horariosGuardados = unstable_cache(
-  async () =>
+  semCongelar(async () =>
     db.restaurant.findMany({
       select: {
         id: true,
@@ -33,6 +34,7 @@ const horariosGuardados = unstable_cache(
         openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } },
       },
     }),
+  ),
   ["horarios-dos-restaurantes"],
   { revalidate: false, tags: [ETIQUETA_DOS_HORARIOS] },
 );

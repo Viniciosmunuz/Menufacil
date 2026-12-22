@@ -8,6 +8,7 @@ import type { RestaurantCardData } from "@/components/public/restaurant-card";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { isOpenNow } from "@/lib/opening-hours";
+import { semCongelar } from "@/lib/sem-congelar";
 import { getRestaurantAccess } from "@/server/auth/dal";
 import { ETIQUETA_DOS_HORARIOS, ETIQUETA_DOS_PEDIDOS, estaDormindo } from "@/server/sono";
 
@@ -209,7 +210,7 @@ const consultaDoCardapio = (slug: string) =>
       });
 
 const cardapioDoBanco = (slug: string) =>
-  unstable_cache(async () => consultaDoCardapio(slug), ["cardapio-publico", slug], {
+  unstable_cache(semCongelar(async () => consultaDoCardapio(slug)), ["cardapio-publico", slug], {
     tags: [etiquetaDoCardapio(slug)],
     revalidate: 60,
   })();
@@ -225,7 +226,7 @@ const cardapioDoBanco = (slug: string) =>
  * usada -- vale o minuto de sempre.
  */
 const cardapioNoSono = (slug: string) =>
-  unstable_cache(async () => consultaDoCardapio(slug), ["cardapio-publico-dormindo", slug], {
+  unstable_cache(semCongelar(async () => consultaDoCardapio(slug)), ["cardapio-publico-dormindo", slug], {
     tags: [etiquetaDoCardapio(slug), ETIQUETA_DOS_HORARIOS],
     revalidate: false,
   })();
@@ -310,7 +311,7 @@ async function vendasNoBanco(restaurantId: string) {
  * quando o dia vira e a janela de 30 dias anda -- por isso o dia na chave.
  */
 const vendasNoSono = (restaurantId: string) =>
-  unstable_cache(async () => vendasNoBanco(restaurantId), ["vendas-do-mes-dormindo", restaurantId, new Date().toISOString().slice(0, 10)], {
+  unstable_cache(semCongelar(async () => vendasNoBanco(restaurantId)), ["vendas-do-mes-dormindo", restaurantId, new Date().toISOString().slice(0, 10)], {
     tags: [ETIQUETA_DOS_PEDIDOS],
     revalidate: false,
   })();
