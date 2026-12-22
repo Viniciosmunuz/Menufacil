@@ -48,10 +48,31 @@ describe("podeDormir", () => {
     expect(podeDormir("AUTO", madrugada, manaus("04:00", 22))).toBe(13 * 60 + 30); // até 17:30
   });
 
-  it("aberto ou fechado na mão nunca dorme", () => {
+  it("aberto no botão nunca dorme", () => {
     expect(podeDormir("OPEN", noite, manaus("14:00"))).toBeNull();
-    // fechado na mão pode ser uma pausa no meio do movimento
-    expect(podeDormir("CLOSED", noite, manaus("14:00"))).toBeNull();
+    expect(podeDormir("OPEN", noite, manaus("03:00", 22))).toBeNull();
+  });
+
+  it("fechado no botão dorme fora do horário, com as mesmas margens", () => {
+    expect(podeDormir("CLOSED", noite, manaus("14:00"))).toBe(210);
+    expect(podeDormir("CLOSED", noite, manaus("17:30"))).toBeNull();
+    expect(podeDormir("CLOSED", noite, manaus("00:29", 22))).toBeNull();
+    expect(podeDormir("CLOSED", noite, manaus("00:30", 22))).not.toBeNull();
+  });
+
+  it("fechado no botão dentro do horário é pausa: não dorme", () => {
+    expect(podeDormir("CLOSED", noite, manaus("20:00"))).toBeNull();
+  });
+
+  it("o Papaléguas: fecha no botão às 23h e dorme da meia-noite às 17h30", () => {
+    const papaleguas = todoDia("18:00", "23:00");
+    expect(podeDormir("CLOSED", papaleguas, manaus("23:15"))).toBeNull();
+    expect(podeDormir("CLOSED", papaleguas, manaus("00:00", 22))).toBe(17 * 60 + 30);
+    expect(podeDormir("CLOSED", papaleguas, manaus("02:00", 22))).toBe(15 * 60 + 30);
+  });
+
+  it("fechado no botão sem horário cadastrado não dorme", () => {
+    expect(podeDormir("CLOSED", [], manaus("14:00"))).toBeNull();
   });
 
   it("sem horário cadastrado nunca dorme", () => {
