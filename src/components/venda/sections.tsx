@@ -14,7 +14,6 @@ import {
   BENEFICIOS_TEXTO,
   COMO_FUNCIONA,
   COMO_FUNCIONA_TEXTO,
-  DEMO_URL,
   DEPOIMENTOS,
   DUVIDAS,
   FINAL,
@@ -22,11 +21,12 @@ import {
   PLANOS,
   PLANOS_TEXTO,
   SECOES,
+  SELOS_DO_TOPO,
   SOLUCOES_TEXTO,
   TOPO,
   type Plano,
 } from "./conteudo";
-import { Celular, Notebook, TELAS } from "./mockups";
+import { Celular, TELAS } from "./mockups";
 import { Solucoes as AbasDeSolucoes } from "./solucoes";
 
 // A página do MenuFácil: é a home e é a página de venda, porque são a mesma
@@ -119,90 +119,120 @@ function ListaDeCheck({ itens, className }: { itens: string[]; className?: strin
 // ─── 1. topo e vídeo ──────────────────────────────────────────────────
 
 /**
- * Os dois celulares do topo, no celular: o painel do restaurante na frente
- * e o cardápio do cliente atrás. São as capturas reais de mockups.tsx -- as
- * mesmas das Soluções --, e não uma tela desenhada.
+ * A onda vermelha que corta o fundo do topo, como na referência: uma faixa
+ * larga atrás dos celulares e um filete fino lá em cima, à direita.
+ */
+function OndaDoTopo() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox="0 0 400 900"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <linearGradient id="onda-topo" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor="#b43e2c" stopOpacity="0.15" />
+          <stop offset="0.55" stopColor="#b43e2c" stopOpacity="0.9" />
+          <stop offset="1" stopColor="#d4553f" stopOpacity="0.95" />
+        </linearGradient>
+      </defs>
+      <path d="M-20 760 C 90 700, 220 640, 420 560 L 420 690 C 260 730, 120 790, -20 840 Z" fill="url(#onda-topo)" />
+      <path d="M250 0 C 300 70, 330 130, 420 175" fill="none" stroke="#b43e2c" strokeOpacity="0.75" strokeWidth="2.5" />
+    </svg>
+  );
+}
+
+/**
+ * Os dois celulares inclinados: o cardápio do cliente à esquerda e o painel
+ * do restaurante à direita, um passando por cima do outro. São capturas
+ * reais do sistema com a marca nova (mockups.tsx), não telas desenhadas.
+ * No celular eles ficam cortados embaixo pela faixa dos selos.
  */
 function CelularesDoTopo() {
   return (
-    <div className="relative mx-auto h-[23rem] w-full max-w-[22rem] min-[400px]:h-[25rem] lg:hidden" aria-hidden="true">
-      <div className="absolute inset-x-[8%] top-[14%] bottom-[6%] rounded-full bg-brand/30 blur-3xl" />
-      <div className="absolute top-[10%] left-[4%] w-[42%] -rotate-6 opacity-95">
-        <Celular tela={TELAS.cardapio} sizes="10rem" />
+    <div
+      aria-hidden="true"
+      className="relative mx-auto h-[21rem] w-full max-w-[24rem] overflow-hidden min-[400px]:h-[23rem] sm:h-[26rem] sm:max-w-[28rem] lg:h-[34rem] lg:max-w-none lg:overflow-visible"
+    >
+      <div className="absolute top-[11%] left-[2%] w-[47%] -rotate-[7deg]">
+        <Celular tela={TELAS.cardapio} sizes="(min-width: 1024px) 15rem, 12rem" />
       </div>
-      <div className="absolute top-0 right-[8%] w-[50%] rotate-3">
-        <Celular tela={TELAS.painel} sizes="12rem" priority />
+      <div className="absolute top-0 right-[2%] w-[47%] -rotate-[4deg]">
+        <Celular tela={TELAS.painel} sizes="(min-width: 1024px) 15rem, 12rem" priority />
       </div>
     </div>
   );
 }
 
-/**
- * No computador: o painel aberto no notebook e o cardápio do cliente no
- * celular, na frente dele. As duas são capturas reais do sistema.
- */
-function AparelhosDoTopo() {
+/** a faixa com os três selos, no pé do topo */
+function SelosDoTopo() {
   return (
-    <div className="relative hidden pt-4 pb-10 lg:block" aria-hidden="true">
-      <div className="absolute inset-x-[10%] top-[18%] bottom-[8%] rounded-full bg-brand/25 blur-3xl" />
-      <div className="relative w-[88%]">
-        <Notebook tela={TELAS.computador} sizes="(min-width: 1280px) 36rem, 44vw" priority />
-      </div>
-      <div className="absolute right-0 bottom-0 w-[30%] max-w-[12.5rem] rotate-2">
-        <Celular tela={TELAS.cardapio} sizes="12.5rem" />
-      </div>
-    </div>
+    <ul className="relative z-10 -mt-6 grid grid-cols-3 rounded-2xl border border-white/12 bg-[#241815]/95 py-3.5 shadow-[0_24px_50px_-24px_rgb(0_0_0/0.8)] backdrop-blur sm:py-4 lg:mt-0">
+      {SELOS_DO_TOPO.map(({ titulo, icon: Icon }) => (
+        <li
+          key={titulo}
+          className="flex min-w-0 flex-col items-center gap-1.5 border-l border-white/12 px-2 text-center first:border-l-0 sm:flex-row sm:justify-center sm:gap-3 sm:text-left"
+        >
+          <Icon className="size-6 shrink-0 text-amarelo sm:size-7" strokeWidth={2} aria-hidden="true" />
+          <span className="text-[0.78rem] leading-tight font-semibold text-white/85 min-[400px]:text-[0.84rem] sm:text-[0.95rem]">
+            {titulo}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 /**
- * O topo: título, uma frase, os dois botões e os aparelhos com o sistema.
+ * O topo: selo, título em duas cores, uma frase, os dois botões, os dois
+ * celulares inclinados e a faixa com três selos.
  *
- * 22/12/2026, versão nova pedida por ele: faixa grafite com a laranja da
- * marca, o título grande e as telas reais do sistema. No celular os botões
- * ficam empilhados na largura inteira -- fáceis de acertar com o dedão -- e
- * os celulares descem para baixo deles; no computador o notebook e o
- * celular ficam ao lado. A Lia em pé, que morava aqui, foi para a seção
- * dela, em destaque.
+ * 22/12/2026, no desenho da referência que ele mandou, com menos texto e
+ * nas cores da marca nova: tudo alinhado à esquerda, a onda vermelha no
+ * fundo marrom, os celulares embaixo dos botões no celular e ao lado do
+ * texto no computador.
  */
 export function Topo() {
   return (
-    <section id={SECOES.topo} className="palco-topo scroll-mt-20 text-white">
-      <Miolo className="grid items-center gap-10 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:grid-cols-[1.12fr_0.88fr] lg:gap-10 lg:pt-20 lg:pb-24">
-        <div className="min-w-0 text-center lg:text-left">
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[0.8rem] font-semibold text-white/80">
-            <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
-            {TOPO.etiqueta}
-          </p>
+    <section id={SECOES.topo} className="palco-topo relative scroll-mt-20 overflow-hidden text-white">
+      <OndaDoTopo />
+      <Miolo className="relative pt-8 pb-8 sm:pt-12 lg:pt-16 lg:pb-14">
+        <div className="grid items-center lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-2.5 rounded-full border border-brand/70 px-4 py-1.5 text-[0.74rem] font-bold tracking-[0.12em] text-white/90 uppercase">
+              <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
+              {TOPO.etiqueta}
+            </p>
 
-          <h1 className="mt-5 text-[2.25rem] leading-[1.05] font-extrabold tracking-tight text-balance min-[390px]:text-[2.45rem] min-[430px]:text-[2.65rem] sm:text-[3.2rem] lg:mt-6 lg:text-[3.5rem] xl:text-[3.9rem]">
-            {TOPO.titulo} <span className="block text-brand">{TOPO.tituloDestaque}</span>
-          </h1>
+            <h1 className="mt-5 text-[2.5rem] leading-[1.02] font-extrabold tracking-tight min-[400px]:text-[2.75rem] sm:text-[3.4rem] lg:mt-6 lg:text-[3.6rem] xl:text-[4rem]">
+              {TOPO.titulo} <span className="block text-brand">{TOPO.tituloDestaque}</span>
+            </h1>
 
-          <p className="mx-auto mt-5 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mx-0 lg:mt-6">
-            {TOPO.texto}
-          </p>
+            <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mt-6">{TOPO.texto}</p>
 
-          <div className="mx-auto mt-8 flex max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:flex-wrap sm:items-center sm:justify-center lg:justify-start">
-            <BotaoDoForm className="w-full sm:w-auto lg:px-5">
-              {TOPO.botao}
-              <ArrowRight className="size-5" aria-hidden="true" />
-            </BotaoDoForm>
-            {/* o segundo caminho: um botão de contorno, do mesmo tamanho do principal */}
-            <Link
-              href={DEMO_URL}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex h-13 items-center justify-center gap-2 rounded-control border border-white/30 px-6 text-base font-bold whitespace-nowrap text-white transition-colors hover:border-white/60 hover:bg-white/5 lg:px-4 lg:text-[0.95rem]"
-            >
-              <CirclePlay className="size-5 text-brand" aria-hidden="true" />
-              {TOPO.secundario}
-            </Link>
+            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:mt-8">
+              <BotaoDoForm className="shadow-[0_14px_30px_-12px_rgb(180_62_44/0.8)]">
+                {TOPO.botao}
+                <ArrowRight className="size-5" aria-hidden="true" />
+              </BotaoDoForm>
+              {/* o segundo caminho: um botão de contorno que desce para o vídeo */}
+              <a
+                href={`#${SECOES.filme}`}
+                className="inline-flex h-13 items-center justify-center gap-2.5 rounded-control border border-brand/70 px-6 text-base font-bold whitespace-nowrap text-white transition-colors hover:border-brand hover:bg-white/5"
+              >
+                <CirclePlay className="size-5 text-brand" aria-hidden="true" />
+                {TOPO.secundario}
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-8 lg:mt-0">
+            <CelularesDoTopo />
           </div>
         </div>
 
-        <CelularesDoTopo />
-        <AparelhosDoTopo />
+        <SelosDoTopo />
       </Miolo>
     </section>
   );
@@ -309,17 +339,18 @@ function TituloComTraco({
  * Benefícios: o que o restaurante ganha, de uma olhada.
  *
  * No celular, dois cartões por linha. No computador, uma faixa só com os
- * seis, encostada no pé do topo escuro, como na imagem de referência dele.
+ * seis. Até 22/12/2026 ela encostava no pé do topo escuro; com o topo novo,
+ * que tem a faixa de selos dele, ela desceu e ganhou respiro.
  * Os textos estão em conteudo.ts.
  */
 export function Beneficios() {
   return (
-    <section className="py-14 sm:py-20 lg:pt-0 lg:pb-16">
+    <section className="py-14 sm:py-20 lg:pt-16 lg:pb-16">
       <Miolo>
         <TituloComTraco etiqueta={BENEFICIOS_TEXTO.etiqueta} className="lg:sr-only">
           {BENEFICIOS_TEXTO.titulo}
         </TituloComTraco>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:relative lg:z-10 lg:-mt-10 lg:grid-cols-6 lg:gap-0 lg:rounded-[1.25rem] lg:border lg:border-line lg:bg-bg lg:py-2 lg:shadow-[0_30px_60px_-40px_rgb(54_37_32/0.45)]">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6 lg:gap-0 lg:rounded-[1.25rem] lg:border lg:border-line lg:bg-bg lg:py-2 lg:shadow-[0_30px_60px_-40px_rgb(54_37_32/0.45)]">
           {BENEFICIOS.map(({ titulo, texto, icon: Icon }) => (
             <li
               key={titulo}

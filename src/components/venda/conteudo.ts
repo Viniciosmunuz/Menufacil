@@ -5,11 +5,14 @@ import {
   Bot,
   Bike,
   HandPlatter,
+  Headset,
   LayoutDashboard,
   Link2,
   Printer,
+  ShieldCheck,
   Smartphone,
   Sparkles,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -74,16 +77,25 @@ export const SECOES = {
 // pessoalmente. A página não promete mais do que a conversa: a frase da
 // taxa está escrita ao lado do preço (PLANOS_TEXTO.nota).
 export const TOPO = {
-  etiqueta: "Delivery, salão e balcão no mesmo sistema",
-  titulo: "Pedidos chegando prontos.",
-  tituloDestaque: "Sem você digitar nada.",
-  texto: "O cliente pede pelo seu link, a Lia atende o WhatsApp e a comanda sai impressa na cozinha.",
+  // 22/12/2026: o topo no desenho da referência que ele mandou, com menos
+  // texto -- uma frase curta embaixo do título e três selos no pé.
+  etiqueta: "Tecnologia para restaurantes",
+  titulo: "Seu restaurante mais organizado.",
+  tituloDestaque: "Seus pedidos mais fáceis.",
+  texto: "Cardápio digital, delivery e atendimento com IA num só sistema.",
   /** o botão principal: leva ao cadastro, no fim da página */
   botao: "Quero conhecer o sistema",
-  /** o segundo caminho, um link discreto, para quem quer ver antes de falar */
-  secundario: "Ver um cardápio funcionando",
+  /** o segundo caminho: desce para o vídeo do sistema funcionando */
+  secundario: "Ver demonstração",
   // O teste de 7 dias saiu da página em 17/12/2026, a pedido dele.
 };
+
+/** os três selos do pé do topo, como na referência */
+export const SELOS_DO_TOPO: { titulo: string; icon: LucideIcon }[] = [
+  { titulo: "Rápido e intuitivo", icon: Zap },
+  { titulo: "Seguro e confiável", icon: ShieldCheck },
+  { titulo: "Suporte especializado", icon: Headset },
+];
 
 /**
  * A cor de fundo das faixas escuras da página: a barra do topo, o topo, o
