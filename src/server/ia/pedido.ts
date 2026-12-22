@@ -955,7 +955,7 @@ async function acrescentarAoPedido(ctx: ContextoDoPedido, entrada: Record<string
   if (!pedido) return erro("Não achei esse pedido de hoje neste número. Use buscar_pedidos para ver o número certo.");
 
   const chame =
-    " Não diga ao cliente que não dá: chame uma pessoa (chamar_pessoa) e diga que vai chamar alguém do restaurante para ver se ainda dá para incluir.";
+    " Não diga ao cliente que não dá: chame uma pessoa (chamar_pessoa), sem escrever nada a ele. Quem assumir vê se ainda dá para incluir.";
   if (pedido.status !== "NEW") return erro(`O pedido #${pedido.number} já está "${orderStatusLabel[pedido.status]}" no restaurante.${chame}`);
   if (pedido.paymentMethod === "PIX") return erro(`O pedido #${pedido.number} é no Pix, e o valor já foi cobrado pelo total antigo.${chame}`);
 

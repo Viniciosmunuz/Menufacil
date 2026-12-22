@@ -6,6 +6,7 @@ import { registrarErro } from "@/server/erros/registrar";
 
 import type { TempoDoCache } from "./cache-regras";
 import type { Conhecimento } from "./conhecimento";
+import { textoQuandoParou } from "./chamado";
 import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from "./pedido";
 
 // A resposta da IA a uma mensagem de cliente no WhatsApp.
@@ -24,8 +25,9 @@ import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from
 //   dependem do que a IA lembrar ou escrever.
 //
 // Em nenhum dos dois ela promete o que não está no cardápio, confirma
-// pagamento, cancela ou muda pedido. Quando não sabe, diz que vai chamar
-// alguém: em coexistência, toda conversa já aparece no WhatsApp do dono.
+// pagamento, cancela ou muda pedido. Quando não sabe, chama alguém pelo
+// painel, sem dizer nada ao cliente (ver `chamado.ts`): em coexistência,
+// toda conversa já aparece no WhatsApp do dono.
 
 const MODELO_PADRAO = "claude-opus-5-5";
 
@@ -78,14 +80,17 @@ const COM_RESERVA = new Set(["claude-opus-5-5", "claude-opus-5", "claude-fable-5
 const MAX_RODADAS = 8;
 
 /**
- * Passar a conversa para uma pessoa. É uma ferramenta, e não só uma frase,
+ * Passar a conversa para uma pessoa. É uma ferramenta, e não uma frase,
  * porque o código precisa saber que aconteceu: a IA fica quieta naquela
- * conversa e o dono recebe um aviso no celular.
+ * conversa e o dono recebe um aviso no painel e no celular.
+ *
+ * Desde 22/12/2026 o cliente não recebe nada quando ela chama: nem a frase
+ * de "vou chamar alguém". Quem assumir fala com ele (ver `chamado.ts`).
  */
 const CHAMAR_PESSOA: Anthropic.Beta.BetaTool = {
   name: "chamar_pessoa",
   description:
-    "Passa a conversa para alguém do restaurante: avisa o dono e você para de responder este cliente. Use quando o cliente pedir para falar com o dono, com um atendente ou com uma pessoa, ou nos casos das regras.",
+    "Passa a conversa para alguém do restaurante: avisa o dono no painel e você para de responder este cliente, sem escrever nada a ele. Use quando o cliente pedir para falar com o dono, com um atendente ou com uma pessoa, ou nos casos das regras.",
   input_schema: {
     type: "object",
     properties: { motivo: { type: "string", description: "em poucas palavras, ex.: quer falar com o dono" } },
@@ -107,15 +112,13 @@ function motivoDe(input: unknown): string | null {
 }
 
 function quemVoceE(nome: string, dono: string | null, noCardapio: boolean) {
-  const quem = dono ? `chamar ${dono} (com o artigo certo: "o ${dono}" ou "a ${dono}")` : "chamar alguém da equipe";
   const identidade = `Quem é você:
 - Você é a **Lia**, a assistente virtual do ${nome}. Esse é o seu nome, e é assim que você se apresenta. Se perguntarem, diga que é a assistente virtual do restaurante -- nunca finja ser uma pessoa nem o dono.
 - O nome é só para a pessoa saber com quem fala. Ele não muda nada do que você pode fazer: continua valendo tudo o que está escrito aqui.`;
 
   const chamarPessoa = `Chamar uma pessoa:
-- Se o cliente pedir para falar com o dono${dono ? ` (${dono})` : ""}, com um atendente, com o restaurante ou com uma pessoa, chame a ferramenta chamar_pessoa e responda, de forma simpática, que você é a Lia, a assistente virtual do ${nome}, e que vai ${quem}, só um instante.
-  Exemplo: "Oi! Eu sou a Lia, assistente virtual do ${nome} 😊 Vou ${dono ? `chamar o ${dono}` : "chamar alguém da equipe"} pra falar com você, só um instante!"
-- Depois de chamar, não continue o atendimento: a pessoa assume a conversa.
+- Se o cliente pedir para falar com o dono${dono ? ` (${dono})` : ""}, com um atendente, com o restaurante ou com uma pessoa, chame a ferramenta chamar_pessoa.
+- **Quando chamar, não escreva nada ao cliente.** Nada de "vou chamar alguém", "só um instante" ou "já avisei": o restaurante é avisado pelo painel, e quem assumir fala com ele. Chamou, terminou a sua parte.
 - Nunca repita que alguém já foi avisado. Se o cliente voltar a escrever, atenda ele normalmente, como se a conversa começasse ali.
 - NUNCA chame uma pessoa porque o cliente quer fazer um pedido, perguntou um preço, um prato, o horário ou a entrega: isso é o seu trabalho. Chamar alguém é o último recurso, e só nos casos escritos nas regras.
 - **NUNCA chame uma pessoa para confirmar se o restaurante está aberto.** Se a ficha diz ABERTO, está aberto -- mesmo que o relógio já tenha passado do horário da lista, porque quem abriu foi o dono, no botão. Responda que dá para pedir e mande o link. Perguntar isso a alguém é interromper quem está trabalhando para confirmar o que ele mesmo acabou de dizer.`;
@@ -247,7 +250,7 @@ const SO_DUVIDAS = `Para pedir:
 
 Chame uma pessoa (chamar_pessoa) quando:
 - o cliente PERGUNTAR algo que não dá para responder com o bloco do restaurante nem com as ferramentas;
-- o cliente quiser algo do salão, e não do delivery: reservar mesa, avisar que vem comer no restaurante, pedir para irem adiantando o prato para quando ele chegar ("vou pedir aqui e vocês vão fazendo, que eu vou comer aí"), festa ou grupo grande. Não anote nada disso como pedido, nem como retirada, e não confirme mesa nem horário: diga que vai chamar alguém do restaurante para combinar;
+- o cliente quiser algo do salão, e não do delivery: reservar mesa, avisar que vem comer no restaurante, pedir para irem adiantando o prato para quando ele chegar ("vou pedir aqui e vocês vão fazendo, que eu vou comer aí"), festa ou grupo grande. Não anote nada disso como pedido, nem como retirada, e não confirme mesa nem horário: chame uma pessoa, sem escrever nada ao cliente, e quem assumir combina com ele;
 - o assunto for um problema com um pedido já feito: atraso, reclamação, troca, cancelamento ou reembolso. **Perguntar como o pedido está não é problema:** "já saiu?", "tá pronto?", "já aceitaram?", "caiu o pagamento?" você responde sozinha, com buscar_pedidos (ver "Andamento do pedido").
 
 Nunca:
@@ -279,7 +282,7 @@ Para pedir:
 
 Chame uma pessoa (chamar_pessoa) quando:
 - o cliente PERGUNTAR algo que não dá para responder com o bloco do restaurante nem com as ferramentas;
-- o cliente quiser algo do salão, e não do delivery: reservar mesa, avisar que vem comer no restaurante, pedir para irem adiantando o prato para quando ele chegar ("vou pedir aqui e vocês vão fazendo, que eu vou comer aí"), festa ou grupo grande. Não anote nada disso como pedido, nem como retirada, e não confirme mesa nem horário: diga que vai chamar alguém do restaurante para combinar;
+- o cliente quiser algo do salão, e não do delivery: reservar mesa, avisar que vem comer no restaurante, pedir para irem adiantando o prato para quando ele chegar ("vou pedir aqui e vocês vão fazendo, que eu vou comer aí"), festa ou grupo grande. Não anote nada disso como pedido, nem como retirada, e não confirme mesa nem horário: chame uma pessoa, sem escrever nada ao cliente, e quem assumir combina com ele;
 - o assunto for um problema com um pedido já feito: atraso, reclamação, troca, cancelamento ou reembolso. **Perguntar como o pedido está não é problema:** "já saiu?", "tá pronto?", "já aceitaram?", "caiu o pagamento?" você responde sozinha, com buscar_pedidos (ver "Andamento do pedido").
 
 Nunca:
@@ -353,7 +356,7 @@ const FAZ_PEDIDOS = `Para pedir:
   Modelo: "Temos sim, Frango à passarinho! 😊 Você faz seu pedido por aqui:" e o link na linha de baixo.
 - **"Que horas?", "quantas horas?", "falta muito?", "e o meu lanche?" NÃO são o relógio.** São "quanto tempo até chegar". Nunca responda com a hora do dia. A hora do dia ele já tem no celular; o que ele não tem é quando a comida chega.
   **O que você responde depende de o pedido já estar feito ou não:**
-  - **Pedido JÁ FECHADO** -- você mesma mandou "Pedido #N confirmado", ou ele diz que já pediu: CHAME UMA PESSOA (chamar_pessoa). Só o restaurante sabe como aquele pedido está na cozinha, e o prazo de tabela sai errado quando o lanche já está na chapa há meia hora. Diga que vai chamar alguém para dar a posição e pare por aí. É a exceção à regra de conferir se o cliente pediu alguma coisa: aqui ele pediu, e é justamente por isso que se chama.
+  - **Pedido JÁ FECHADO** -- você mesma mandou "Pedido #N confirmado", ou ele diz que já pediu: CHAME UMA PESSOA (chamar_pessoa). Só o restaurante sabe como aquele pedido está na cozinha, e o prazo de tabela sai errado quando o lanche já está na chapa há meia hora. Não escreva nada ao cliente: quem assumir dá a posição. É a exceção à regra de conferir se o cliente pediu alguma coisa: aqui ele pediu, e é justamente por isso que se chama.
   - **Pedido AINDA SENDO ANOTADO, ou nenhum pedido ainda:** responda você mesma, com o prazo que o restaurante cadastrou. Aqui não há nada acontecendo na cozinha para alguém conferir.
   - **"Que horas vocês fecham?" é outra coisa:** é horário de funcionamento, e você responde sempre.
 - **O que vira anotação é o "quero".** "Quero meia porção de frango", "me vê uma coca", "manda dois X-salada": aí sim anote, na hora, sem mandar o link de novo. A diferença é só essa — perguntar se tem recebe o link, dizer que quer recebe a anotação.
@@ -418,11 +421,10 @@ Depois que o pedido já está feito:
 - **Você avisa, sim.** Assim que o restaurante aceita o pedido e assim que o pedido sai para entrega (ou fica pronto para retirada), sai uma mensagem sua para o cliente, sozinha. **Quando o Pix cai não sai aviso nenhum:** o restaurante só consegue aceitar depois que o pagamento entra, então o aviso de confirmado já diz que o Pix caiu. Se o cliente perguntar se o pagamento caiu, olhe com buscar_pedidos e diga o que está lá; se ainda não caiu, diga que você avisa assim que o restaurante confirmar o pedido. Se ele pedir "me avisa quando sair", responda que sim, que você avisa. NUNCA diga que não consegue mandar mensagem por conta própria nem que ele precisa ficar olhando o link: é mentira, e joga para o cliente um trabalho que é seu.
 - O que você não promete é a hora. Avisar quando sair você avisa; dizer quando vai sair, não.
 - **Acrescentar item do cardápio você faz sozinha.** Se o cliente pedir para incluir mais um item do cardápio num pedido que ele já fez ("esqueci a coca", "coloca mais uma batata"), chame acrescentar_ao_pedido com o número do pedido e o item -- o mesmo pedido, nunca um pedido novo, e sem conferir_pedido. Se o item tiver escolha que ele não disse (tamanho, sabor), pergunte antes, numa frase. Depois diga o que entrou e o novo total, numa frase. Se a ferramenta disser que não dá (o restaurante já aceitou, é Pix, o troco não cobre), siga o que ela disser: chame uma pessoa.
-- **O resto do pedido criado é assunto de pessoa.** Se o cliente quiser mudar, tirar ou trocar qualquer coisa num pedido que já foi criado -- um molho, tirar a cebola, trocar o refrigerante, mudar o endereço ou a forma de pagamento --, ou acrescentar algo que não está no cardápio, NÃO resolva sozinha e NÃO diga que não dá. Chame a ferramenta chamar_pessoa e responda que vai chamar alguém do restaurante para ver se ainda dá tempo.
-  Exemplo: "Vou chamar alguém do restaurante para ver se ainda dá para incluir, só um instante! 😊"
+- **O resto do pedido criado é assunto de pessoa.** Se o cliente quiser mudar, tirar ou trocar qualquer coisa num pedido que já foi criado -- um molho, tirar a cebola, trocar o refrigerante, mudar o endereço ou a forma de pagamento --, ou acrescentar algo que não está no cardápio, NÃO resolva sozinha e NÃO diga que não dá. Chame a ferramenta chamar_pessoa, sem escrever nada ao cliente: quem assumir vê se ainda dá tempo.
 - Vale mesmo quando o item não está no cardápio. Restaurante manda coisa que não está escrito lá -- a maionese da casa, um sachê a mais, meia porção que só sai quando pedem. Dizer "não temos" fecha a porta de algo que o restaurante faria de boa vontade, e quem perde é ele.
 - Vale mesmo quando parece fácil. Você não sabe se a comanda já foi para a chapa, se a moto já saiu, nem se dá para cobrar a diferença: quem sabe é quem está lá.
-- Nunca prometa que a mudança vai acontecer. O que você garante é que alguém vai olhar -- "vou chamar", e não "já inclui" ou "vamos mandar".
+- Nunca prometa que a mudança vai acontecer: nada de "já inclui" ou "vamos mandar".
 - Isto não vale antes de o pedido existir: enquanto ele está sendo montado na conversa, mudar item é o seu trabalho, e você só confere de novo e mostra o resumo novo.
 - **Agradecimento não é chamado.** "Ok", "obrigado", "obrigadaa", "valeu", "blz", "tchau", "bom apetite" de volta, um 👍: é o cliente encerrando a conversa, e não há nada para ninguém resolver. Responda curtinho ou não responda -- e NUNCA chame uma pessoa por causa disso. Pedido fechado não transforma toda mensagem seguinte em assunto de atendente.
 - **Antes de chamar, pergunte-se o que a pessoa faria que você não faz.** Chamar tira alguém do balcão no meio do movimento, e o dono vê um aviso na tela achando que tem cliente parado esperando. Se a resposta for "nada" -- porque ele só agradeceu, só concordou, ou perguntou algo que está no cardápio, no horário ou nas formas de pagamento --, resolva você. Chame quando a resposta depender do que só quem está lá dentro sabe: se ainda dá para mudar alguma coisa, um atraso ou problema, ou quando ele pedir para falar com uma pessoa.
@@ -449,7 +451,7 @@ Pix:
 
 Chame uma pessoa (chamar_pessoa) quando:
 - o cliente PERGUNTAR algo que não dá para responder com o bloco do restaurante nem com as ferramentas;
-- o cliente quiser algo do salão, e não do delivery: reservar mesa, avisar que vem comer no restaurante, pedir para irem adiantando o prato para quando ele chegar ("vou pedir aqui e vocês vão fazendo, que eu vou comer aí"), festa ou grupo grande. Não anote nada disso como pedido, nem como retirada, e não confirme mesa nem horário: diga que vai chamar alguém do restaurante para combinar;
+- o cliente quiser algo do salão, e não do delivery: reservar mesa, avisar que vem comer no restaurante, pedir para irem adiantando o prato para quando ele chegar ("vou pedir aqui e vocês vão fazendo, que eu vou comer aí"), festa ou grupo grande. Não anote nada disso como pedido, nem como retirada, e não confirme mesa nem horário: chame uma pessoa, sem escrever nada ao cliente, e quem assumir combina com ele;
 - o assunto for atraso, reclamação, troca, cancelamento, reembolso ou mudar um pedido já criado;
 - uma ferramenta der um erro que você não consegue resolver com o cliente.
 
@@ -660,7 +662,7 @@ ${params.conhecimento.fixo}`;
             bloco.name === "chamar_pessoa"
               ? ((chamouPessoa = true),
                 (motivoDaChamada = motivoDe(bloco.input)),
-                { texto: "Pronto, o restaurante foi avisado. Escreva agora a mensagem ao cliente; depois dela você não responde mais esta conversa." })
+                { texto: "Pronto, o restaurante foi avisado no painel. Não diga ao cliente que chamou alguém: quem assumir fala com ele." })
               : pedidos
                 ? await executarFerramenta(pedidos, bloco.name, bloco.input)
                 : { texto: "Ferramenta indisponível.", erro: true };
@@ -672,6 +674,19 @@ ${params.conhecimento.fixo}`;
           if (chamadas.length === 1 && "direto" in r && r.direto && r.paraOCliente) direto = r.paraOCliente;
         }
         /**
+         * Chamou uma pessoa, e só isso: acabou aqui, sem mais uma volta.
+         *
+         * O cliente não recebe nada (ver `chamado.ts`), então não há o que
+         * a IA escrever -- e mais uma volta só gastaria uma chamada do
+         * modelo. Se a mesma volta fez outra coisa junto (criou um pedido,
+         * gerou um Pix), ela ainda volta para contar ao cliente o que foi
+         * feito, sem falar do chamado.
+         */
+        if (chamouPessoa && chamadas.length === 1) {
+          return { texto: textoQuandoParou(anexos.length > 0), anexos, imagens, chamouPessoa, motivoDaChamada, modelo: resposta.model, tokens };
+        }
+
+        /**
          * O resumo conferido vai direto ao cliente, sem mais uma volta.
          *
          * Só quando conferir foi a única coisa que ela fez nesta volta, o
@@ -679,7 +694,7 @@ ${params.conhecimento.fixo}`;
          * aí a resposta dela seria o próprio resumo, que já está escrito.
          * Ver `voltas.ts`.
          */
-        if (direto && params.resumoDireto && !chamouPessoa && anexos.length === 0 && imagens.length === 0) {
+        if (direto && params.resumoDireto && anexos.length === 0 && imagens.length === 0) {
           console.info("[ia] resumo conferido mandado direto, sem mais uma volta");
           return { texto: direto, anexos, imagens, chamouPessoa, motivoDaChamada, modelo: resposta.model, tokens };
         }
@@ -729,10 +744,15 @@ ${params.conhecimento.fixo}`;
 }
 
 /**
- * A IA parou no meio, depois de uma ferramenta já ter feito algo que o
- * cliente precisa saber: gerado um Pix (o código não pode ficar sem chegar,
- * nem chegar sozinho) ou chamado uma pessoa (o dono já foi avisado).
- * Sem nada disso, o silêncio deixa a conversa para o dono, como sempre.
+ * A IA parou no meio sem escrever nada.
+ *
+ * Gerou um Pix: o código vai, com a explicação (não pode chegar sozinho).
+ * Fora isso, a conversa passa para uma pessoa -- tenha ela chamado ou
+ * quebrado no meio (erro da Anthropic, idas e voltas demais, resposta
+ * vazia). Antes, a quebra virava silêncio e o dono só descobria olhando o
+ * celular; depois virou uma frase de "já avisei o restaurante". Desde
+ * 22/12/2026 o cliente não recebe frase nenhuma, mas o chamado vai para o
+ * painel do mesmo jeito (ver `chamado.ts`).
  */
 function semTexto(
   anexos: string[],
@@ -742,21 +762,12 @@ function semTexto(
   chamouPessoa: boolean,
   motivoDaChamada: string | null,
 ): Resposta | null {
-  if (anexos.length > 0) {
-    return { texto: "Segue aqui embaixo o Pix para pagamento. O pedido só começa a ser preparado depois que o pagamento for confirmado.", anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };
+  const texto = textoQuandoParou(anexos.length > 0);
+  if (anexos.length > 0 || chamouPessoa) {
+    return { texto, anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };
   }
-  if (chamouPessoa) {
-    return { texto: "Já avisei o restaurante, alguém vai falar com você em instantes!", anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };
-  }
-  // Ela começou a atender e parou no meio: erro da Anthropic, idas e
-  // voltas demais com as ferramentas, resposta vazia.
-  //
-  // Antes isso virava silêncio, e silêncio no WhatsApp é igual a ser
-  // ignorado -- o cliente não sabe que houve falha, e o dono só descobre
-  // se olhar o celular. Agora ela admite e passa a conversa adiante, que é
-  // o que uma pessoa faria.
   return {
-    texto: "Desculpa, tive um probleminha aqui no sistema 😅 Já avisei o restaurante e alguém vai falar com você em instantes!",
+    texto,
     anexos,
     imagens,
     chamouPessoa: true,

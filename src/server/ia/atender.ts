@@ -18,6 +18,7 @@ import {
   MARCA_CHAMOU,
   silencioDaEquipe,
 } from "./equipe";
+import { mensagensAoCliente, type Saida } from "./chamado";
 import { LEMBRETES } from "./lembrete-regras";
 import { esperaAntesDeResponder } from "./espera";
 import { registrarGasto, tetoEstourado } from "./gasto";
@@ -149,8 +150,6 @@ const PAUSA_NOVA_CONVERSA_H = 4;
 /** o que fica no histórico no lugar de uma imagem: o endereço dela não diz nada à IA */
 const MARCA_IMAGEM = "[a IA mandou o QR Code do Pix]";
 
-/** o que sai para o cliente: um texto, ou uma imagem por endereço */
-type Saida = string | { imagem: string };
 const TEXTO_MAX = 1500;
 
 /**
@@ -729,9 +728,10 @@ export async function atender(evento: MensagemKapso) {
   //
   // Existe contra conversa em laço e conta alta, e continua existindo. O
   // que mudou é o que acontece ao bater nele: antes a IA simplesmente
-  // emudecia, e nem o cliente nem o dono ficavam sabendo. Agora ela avisa
-  // que vai chamar alguém, e chama -- que é o que uma pessoa cansada
-  // faria, em vez de desligar o telefone na cara.
+  // emudecia, e nem o cliente nem o dono ficavam sabendo. Agora ela chama
+  // alguém pelo painel -- que é o que uma pessoa cansada faria, em vez de
+  // desligar o telefone na cara. Desde 22/12/2026 sem avisar o cliente:
+  // quem assumir fala com ele (ver `chamado.ts`).
   //
   // **Mas só por mensagem que pede resposta.** Chamar alguém é tirar
   // gente da chapa, e isso nunca se faz por uma mensagem que, com teto
@@ -792,10 +792,9 @@ export async function atender(evento: MensagemKapso) {
     } else {
       console.warn(`[ia] teto de ${teto} respostas por hora atingido no restaurante ${restaurantId}`);
       try {
-        await enviar("Vou chamar alguém do restaurante para continuar com você, só um instante! 😊", true);
         await passarParaUmaPessoa("muitas mensagens seguidas: a IA passou a conversa");
       } catch (erro) {
-        console.error("[ia] falha ao avisar que passou para uma pessoa:", erro);
+        console.error("[ia] falha ao passar para uma pessoa:", erro);
       }
       return;
     }
@@ -1242,11 +1241,11 @@ export async function atender(evento: MensagemKapso) {
   // A ordem importa: a explicação, depois o QR, depois o código. Quem lê
   // de cima para baixo encontra o quadradinho já sabendo o que é, e o
   // código fica por último, que é o que se copia com um toque longo.
-  const mandou = await mandar([
-    resposta.texto,
-    ...resposta.imagens.map((imagem) => ({ imagem })),
-    ...resposta.anexos,
-  ]);
+  //
+  // Quando ela só chamou uma pessoa, a lista vem vazia: o cliente não
+  // recebe nada, e o `mandar` ainda confere se alguém da equipe já
+  // respondeu ou se o cliente escreveu de novo enquanto ela pensava.
+  const mandou = await mandar(mensagensAoCliente(resposta));
 
   // o registro de "humano" é o que faz a IA ficar quieta daqui em diante
   if (mandou && resposta.chamouPessoa) await passarParaUmaPessoa(resposta.motivoDaChamada);
