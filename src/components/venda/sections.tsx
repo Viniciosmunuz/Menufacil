@@ -123,23 +123,38 @@ function ListaDeCheck({ itens, className }: { itens: string[]; className?: strin
  * larga atrás dos celulares e um filete fino lá em cima, à direita.
  */
 function OndaDoTopo() {
+  // dois desenhos: o celular é alto e estreito, o computador largo e baixo,
+  // e uma onda só esticada nos dois ficava torta num deles
   return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 h-full w-full"
-      viewBox="0 0 400 900"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <linearGradient id="onda-topo" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#b43e2c" stopOpacity="0.15" />
-          <stop offset="0.55" stopColor="#b43e2c" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#d4553f" stopOpacity="0.95" />
-        </linearGradient>
-      </defs>
-      <path d="M-20 760 C 90 700, 220 640, 420 560 L 420 690 C 260 730, 120 790, -20 840 Z" fill="url(#onda-topo)" />
-      <path d="M250 0 C 300 70, 330 130, 420 175" fill="none" stroke="#b43e2c" strokeOpacity="0.75" strokeWidth="2.5" />
-    </svg>
+    <>
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full lg:hidden"
+        viewBox="0 0 400 1000"
+        preserveAspectRatio="none"
+      >
+        <path d="M-20 860 C 100 790, 230 720, 420 610 L 420 760 C 270 800, 120 870, -20 930 Z" fill="url(#onda-topo)" />
+        <path d="M335 0 C 360 45, 380 80, 420 110" fill="none" stroke="#b43e2c" strokeOpacity="0.8" strokeWidth="2" />
+      </svg>
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
+        viewBox="0 0 1440 800"
+        preserveAspectRatio="xMidYMid slice"
+      >
+        <path d="M-40 700 C 300 640, 700 560, 1000 470 C 1180 415, 1330 340, 1480 250 L 1480 470 C 1250 560, 1000 640, 700 700 C 400 755, 150 780, -40 800 Z" fill="url(#onda-topo)" />
+        <path d="M1130 0 C 1230 70, 1330 120, 1480 150" fill="none" stroke="#b43e2c" strokeOpacity="0.8" strokeWidth="2.5" />
+      </svg>
+      <svg aria-hidden="true" className="absolute size-0">
+        <defs>
+          <linearGradient id="onda-topo" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#b43e2c" stopOpacity="0.15" />
+            <stop offset="0.55" stopColor="#b43e2c" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#d4553f" stopOpacity="0.95" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </>
   );
 }
 
@@ -206,7 +221,7 @@ export function Topo() {
             </p>
 
             <h1 className="mt-5 text-[2.5rem] leading-[1.02] font-extrabold tracking-tight min-[400px]:text-[2.75rem] sm:text-[3.4rem] lg:mt-6 lg:text-[3.6rem] xl:text-[4rem]">
-              {TOPO.titulo} <span className="block text-brand">{TOPO.tituloDestaque}</span>
+              <span className="block text-balance">{TOPO.titulo}</span> <span className="block text-balance text-brand">{TOPO.tituloDestaque}</span>
             </h1>
 
             <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mt-6">{TOPO.texto}</p>
