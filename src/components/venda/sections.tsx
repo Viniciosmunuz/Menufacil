@@ -10,6 +10,10 @@ import { linkWhatsappMenuFacil } from "@/lib/contato";
 
 import { CadastroRapido } from "./contato-rapido";
 import {
+  BENEFICIOS,
+  BENEFICIOS_TEXTO,
+  COMO_FUNCIONA,
+  COMO_FUNCIONA_TEXTO,
   DEMO_URL,
   DEPOIMENTOS,
   DUVIDAS,
@@ -22,7 +26,7 @@ import {
   TOPO,
   type Plano,
 } from "./conteudo";
-import { Celular, TabletDoSalao } from "./mockups";
+import { Celular, TabletDoSalao, TELAS } from "./mockups";
 import { Solucoes as AbasDeSolucoes } from "./solucoes";
 
 // A página do MenuFácil: é a home e é a página de venda, porque são a mesma
@@ -66,7 +70,7 @@ function Secao({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={cn("scroll-mt-20 py-20 sm:py-28", tom === "creme" && "bg-surface/60")}>
+    <section id={id} className={cn("scroll-mt-20 py-16 sm:py-28", tom === "creme" && "bg-surface/60")}>
       <Miolo>{children}</Miolo>
     </section>
   );
@@ -83,7 +87,7 @@ function BotaoDoForm({ children, className }: { children: ReactNode; className?:
 /** o cabeçalho de toda seção: o mesmo tamanho de título e de apoio em todas */
 function Titulo({ children, destaque, sub }: { children: ReactNode; destaque?: string; sub?: string }) {
   return (
-    <div className="surge mx-auto mb-12 max-w-2xl text-center sm:mb-14">
+    <div className="surge mx-auto mb-10 max-w-2xl text-center sm:mb-14">
       <h2 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
         {children}
         {destaque && (
@@ -142,31 +146,58 @@ function LiaComTablet() {
 }
 
 /**
- * O topo: título, uma frase, o botão, e a Lia com o tablet ao lado. No
- * celular a arte desce para baixo do botão.
+ * Os dois celulares do topo, só no celular: o painel do restaurante na
+ * frente e o cardápio do cliente atrás. São as capturas reais de
+ * mockups.tsx -- as mesmas das Soluções --, e não uma tela desenhada.
  *
- * O cardápio de demonstração é um link discreto ao lado do botão: é um
- * caminho a mais, e dois botões do mesmo tamanho dividiam a atenção.
+ * No celular a Lia com o tablet não cabe ao lado do título e, embaixo
+ * dele, empurrava os botões para longe da primeira tela. A Lia continua
+ * na página: no celular ela aparece em destaque na seção dela.
+ */
+function CelularesDoTopo() {
+  return (
+    <div className="relative mx-auto h-[23rem] w-full max-w-[22rem] min-[400px]:h-[25rem] lg:hidden" aria-hidden="true">
+      <div className="absolute inset-x-[8%] top-[14%] bottom-[6%] rounded-full bg-brand/30 blur-3xl" />
+      <div className="absolute top-[10%] left-[4%] w-[42%] -rotate-6 opacity-95">
+        <Celular tela={TELAS.cardapio} sizes="10rem" />
+      </div>
+      <div className="absolute top-0 right-[8%] w-[50%] rotate-3">
+        <Celular tela={TELAS.painel} sizes="12rem" priority />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * O topo: título, uma frase, os botões, e a arte ao lado.
+ *
+ * No computador: fundo claro, a Lia com o tablet ao lado e o cardápio de
+ * demonstração como um link discreto ao lado do botão.
+ *
+ * No celular (22/12/2026, versão mobile pedida por ele): faixa grafite com
+ * a laranja da marca, o título grande, os dois botões empilhados na largura
+ * inteira -- fácil de acertar com o dedão -- e os celulares com o sistema
+ * logo abaixo. Os textos são os mesmos nos dois.
  */
 export function Topo() {
   return (
-    <section id={SECOES.topo} className="palco-claro scroll-mt-20">
-      <Miolo className="grid items-center gap-12 pt-12 pb-16 sm:pt-16 sm:pb-20 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pt-20 lg:pb-24">
+    <section id={SECOES.topo} className="palco-topo scroll-mt-20 max-lg:text-white">
+      <Miolo className="grid items-center gap-10 pt-10 pb-12 sm:pt-14 sm:pb-16 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:pt-20 lg:pb-24">
         <div className="min-w-0 text-center lg:text-left">
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-bg/70 px-3.5 py-1.5 text-[0.8rem] font-semibold text-muted">
+          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-1.5 text-[0.8rem] font-semibold text-white/80 lg:border-line lg:bg-bg/70 lg:text-muted">
             <span className="size-1.5 rounded-full bg-brand" aria-hidden="true" />
             {TOPO.etiqueta}
           </p>
 
-          <h1 className="mt-6 text-[2.4rem] leading-[1.06] font-extrabold tracking-tight text-balance sm:text-[3.2rem] lg:text-[3.5rem]">
+          <h1 className="mt-5 text-[2.35rem] leading-[1.05] font-extrabold tracking-tight text-balance min-[390px]:text-[2.6rem] min-[430px]:text-[2.8rem] sm:text-[3.2rem] lg:mt-6 lg:text-[3.5rem] lg:leading-[1.06]">
             {TOPO.titulo} <span className="block text-brand">{TOPO.tituloDestaque}</span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-muted sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-5 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mx-0 lg:mt-6 lg:text-muted">
             {TOPO.texto}
           </p>
 
-          <div className="mt-8 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-6 lg:justify-start">
+          <div className="mx-auto mt-8 flex max-w-sm flex-col items-stretch gap-3 sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-6 lg:justify-start">
             <BotaoDoForm className="w-full sm:w-auto">
               {TOPO.botao}
               <ArrowRight className="size-5" aria-hidden="true" />
@@ -175,14 +206,24 @@ export function Topo() {
               href={DEMO_URL}
               target="_blank"
               rel="noopener"
-              className="text-[0.95rem] font-semibold text-ink underline decoration-line-strong underline-offset-4 hover:decoration-brand"
+              className={cn(
+                // celular: botão de contorno, do mesmo tamanho do principal
+                "inline-flex h-13 items-center justify-center gap-2 rounded-control border border-white/30 px-6 text-base font-bold text-white transition-colors hover:border-white/60 hover:bg-white/5",
+                // a partir do tablet: o link discreto de sempre
+                "sm:h-auto sm:border-0 sm:px-0 sm:text-[0.95rem] sm:font-semibold sm:underline sm:decoration-white/40 sm:underline-offset-4 sm:hover:bg-transparent",
+                "lg:text-ink lg:decoration-line-strong lg:hover:decoration-brand",
+              )}
             >
+              <CirclePlay className="size-5 text-brand sm:hidden" aria-hidden="true" />
               {TOPO.secundario}
             </Link>
           </div>
         </div>
 
-        <LiaComTablet />
+        <CelularesDoTopo />
+        <div className="hidden lg:block">
+          <LiaComTablet />
+        </div>
       </Miolo>
     </section>
   );
@@ -200,7 +241,7 @@ export function Topo() {
  */
 export function Filme() {
   return (
-    <section id={SECOES.filme} className="palco-noite scroll-mt-20 py-20 text-white sm:py-24">
+    <section id={SECOES.filme} className="palco-noite scroll-mt-20 py-16 text-white sm:py-24">
       <Miolo>
         <div className="surge mx-auto mb-10 max-w-2xl text-center sm:mb-12">
           <h2 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
@@ -254,6 +295,99 @@ export function QuemJaUsa({ restaurantes }: { restaurantes: NaVitrine[] }) {
             <span className="text-[0.95rem] font-extrabold">{r.name}</span>
           </Link>
         ))}
+      </Miolo>
+    </section>
+  );
+}
+
+// ─── benefícios e como funciona (só no celular) ───────────────────────
+
+/** o cabeçalho das seções do celular: alinhado à esquerda, com o traço laranja */
+function TituloDoCelular({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
+  return (
+    <div className="surge mb-7">
+      <p className="flex items-center gap-2.5 text-[0.82rem] font-bold text-brand-deep">
+        <span className="h-[3px] w-6 rounded-full bg-brand" aria-hidden="true" />
+        {etiqueta}
+      </p>
+      <h2 className="mt-3 text-[1.85rem] leading-[1.1] font-extrabold tracking-tight text-balance min-[430px]:text-[2rem]">
+        {children}
+      </h2>
+    </div>
+  );
+}
+
+/**
+ * Benefícios, em dois por linha: o que o restaurante ganha, de uma olhada.
+ *
+ * Só no celular (22/12/2026). No computador as abas de Soluções mostram
+ * o mesmo, com as telas ao lado. Os textos estão em conteudo.ts.
+ */
+export function Beneficios() {
+  return (
+    <section className="py-14 sm:py-20 lg:hidden">
+      <Miolo>
+        <TituloDoCelular etiqueta={BENEFICIOS_TEXTO.etiqueta}>{BENEFICIOS_TEXTO.titulo}</TituloDoCelular>
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+          {BENEFICIOS.map(({ titulo, texto, icon: Icon }) => (
+            <li
+              key={titulo}
+              className="surge flex flex-col rounded-2xl border border-line bg-bg p-4 shadow-[0_12px_30px_-24px_rgb(29_32_38/0.5)]"
+            >
+              <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand">
+                <Icon className="size-5" aria-hidden="true" />
+              </span>
+              <h3 className="mt-3.5 text-[0.98rem] leading-tight font-bold">{titulo}</h3>
+              <p className="mt-1.5 text-[0.86rem] leading-snug text-muted">{texto}</p>
+            </li>
+          ))}
+        </ul>
+      </Miolo>
+    </section>
+  );
+}
+
+/**
+ * Como funciona, em etapas de cima para baixo, ligadas por uma linha: o
+ * caminho do pedido do link do cliente até a comanda no balcão.
+ *
+ * Só no celular (22/12/2026). O botão leva ao vídeo, que mostra o mesmo
+ * caminho acontecendo de verdade.
+ */
+export function ComoFunciona() {
+  return (
+    <section className="bg-surface/60 py-14 sm:py-20 lg:hidden">
+      <Miolo>
+        <TituloDoCelular etiqueta={COMO_FUNCIONA_TEXTO.etiqueta}>{COMO_FUNCIONA_TEXTO.titulo}</TituloDoCelular>
+        <ol className="flex flex-col">
+          {COMO_FUNCIONA.map(({ titulo, texto, icon: Icon }, i) => {
+            const ultimo = i === COMO_FUNCIONA.length - 1;
+            return (
+              <li key={titulo} className="surge relative flex gap-4 pb-7 last:pb-0">
+                {!ultimo && (
+                  <span className="absolute top-12 bottom-0 left-6 w-0.5 -translate-x-1/2 bg-brand/25" aria-hidden="true" />
+                )}
+                <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-brand text-brand-ink shadow-[0_10px_24px_-10px_rgb(249_104_11/0.7)]">
+                  <Icon className="size-[1.35rem]" aria-hidden="true" />
+                  <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#1d2026] text-[0.7rem] font-extrabold text-white">
+                    {i + 1}
+                  </span>
+                </span>
+                <div className="min-w-0 pt-1">
+                  <h3 className="text-[1.05rem] leading-tight font-bold">{titulo}</h3>
+                  <p className="mt-1.5 text-[0.95rem] leading-snug text-muted">{texto}</p>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+        <a
+          href={`#${SECOES.filme}`}
+          className="surge mt-9 inline-flex h-13 w-full items-center justify-center gap-2 rounded-control bg-[#1d2026] px-6 text-base font-bold text-white transition-colors hover:bg-black sm:w-auto"
+        >
+          <CirclePlay className="size-5 text-brand" aria-hidden="true" />
+          Veja funcionando no vídeo
+        </a>
       </Miolo>
     </section>
   );
@@ -389,36 +523,58 @@ const ONDA = [34, 70, 46, 92, 58, 78, 38, 100, 64, 44, 86, 54, 76, 34, 90, 60, 4
  * A Lia, numa seção só dela: o que ela faz em quatro linhas, e a conversa
  * acontecendo dentro do celular -- quem vende pelo WhatsApp reconhece a
  * cena. A foto do rosto dela saiu em 17/12/2026, a pedido dele: a arte de
- * corpo inteiro, no topo, é a única que fica.
+ * corpo inteiro é a única que fica.
+ *
+ * No celular (22/12/2026) a seção vira um cartão grafite com a Lia em
+ * destaque no alto -- a mesma arte de corpo inteiro, que no computador
+ * fica no topo da página e no celular saiu de lá para caber os botões.
+ * Continua sendo uma arte dela só, em cada tamanho de tela.
  */
 export function Lia() {
   return (
     <Secao id={SECOES.lia} tom="creme">
-      <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+      <div className="mx-auto grid max-w-5xl items-center gap-10 overflow-hidden rounded-[1.5rem] bg-[#1d2026] px-5 pb-9 text-white shadow-[0_40px_80px_-40px_rgb(29_32_38/0.8)] max-lg:-mx-1 sm:px-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16 lg:overflow-visible lg:rounded-none lg:bg-transparent lg:px-0 lg:pb-0 lg:text-ink lg:shadow-none">
         <div className="surge min-w-0 text-center lg:text-left">
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand/25 bg-brand-soft px-3.5 py-1.5 text-[0.8rem] font-semibold text-brand-deep">
+          {/* só no celular: a Lia em destaque, cortada na cintura */}
+          <div className="relative mx-auto -mb-2 h-[15.5rem] w-full max-w-[19rem] overflow-hidden lg:hidden" aria-hidden="true">
+            <div className="absolute inset-x-[12%] top-[18%] bottom-0 rounded-t-full bg-brand/40 blur-2xl" />
+            <Image
+              src="/venda/lia-recorte.webp"
+              alt=""
+              width={533}
+              height={1071}
+              sizes="12rem"
+              className="absolute top-4 left-1/2 h-auto w-[12rem] -translate-x-1/2"
+            />
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1d2026] to-transparent" />
+          </div>
+
+          <p className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/15 px-3.5 py-1.5 text-[0.8rem] font-semibold text-[#ffb27f] lg:border-brand/25 lg:bg-brand-soft lg:text-brand-deep">
             <Bot className="size-4 text-brand" aria-hidden="true" />
             {LIA.nome}, {LIA.papel}
           </p>
 
-          <h2 className="mt-6 text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
+          <h2 className="mt-5 text-[1.95rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem] lg:mt-6">
             {LIA.titulo} <span className="text-brand">{LIA.tituloDestaque}</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-muted sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-4 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mx-0 lg:text-muted">
             {LIA.texto}
           </p>
 
           <ListaDeCheck itens={LIA.pontos} className="mx-auto mt-7 w-fit text-left font-bold lg:mx-0" />
 
-          <p className="mt-7 text-sm font-bold text-muted">
+          <p className="mt-7 text-sm font-bold text-white/70 lg:text-muted">
             {LIA.nota}{" "}
-            <a href={`#${SECOES.planos}`} className="text-brand underline underline-offset-4">
+            <a
+              href={`#${SECOES.planos}`}
+              className="text-brand underline underline-offset-4 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
+            >
               Ver os planos
             </a>
           </p>
         </div>
 
-        <div className="surge mx-auto w-full max-w-[17.5rem]" aria-hidden="true">
+        <div className="surge mx-auto w-full max-w-[15.5rem] sm:max-w-[17.5rem]" aria-hidden="true">
           <Celular>
             <ConversaDaLia />
           </Celular>
@@ -489,7 +645,7 @@ function CartaoDoPlano({ plano }: { plano: Plano }) {
   return (
     <div
       className={cn(
-        "surge flex h-full flex-col rounded-[1.25rem] border p-7 sm:p-9",
+        "surge flex h-full flex-col rounded-[1.25rem] border p-6 sm:p-9",
         escuro
           ? "border-ink bg-ink text-white shadow-[0_40px_80px_-40px_rgb(29_32_38/0.8)]"
           : "border-line bg-bg shadow-[0_30px_60px_-45px_rgb(29_32_38/0.45)]",
@@ -509,7 +665,11 @@ function CartaoDoPlano({ plano }: { plano: Plano }) {
         </span>
       </p>
 
-      <BotaoComercial mensagem={plano.mensagem} className="mt-7 w-full">
+      {/* no celular o nome do plano pode não caber numa linha: o botão cresce em vez de vazar */}
+      <BotaoComercial
+        mensagem={plano.mensagem}
+        className="mt-7 w-full max-sm:h-auto max-sm:min-h-14 max-sm:py-3 max-sm:text-center max-sm:whitespace-normal"
+      >
         {plano.botao}
         <ArrowRight className="size-4" aria-hidden="true" />
       </BotaoComercial>
@@ -591,14 +751,14 @@ export function Duvidas() {
       <div className="mx-auto flex max-w-3xl flex-col gap-3">
         {perguntas.map(({ q, a }) => (
           <details key={q} className="drawer group rounded-[1.25rem] border border-line bg-bg">
-            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-6 text-[1.02rem] font-extrabold [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 px-5 sm:px-6 text-[1.02rem] font-extrabold [&::-webkit-details-marker]:hidden">
               {q}
               <ChevronDown
                 className="size-5 shrink-0 text-faint transition-transform group-open:rotate-180"
                 aria-hidden="true"
               />
             </summary>
-            <p className="px-6 pb-6 text-[0.98rem] leading-relaxed text-muted">{a}</p>
+            <p className="px-5 pb-6 text-[0.98rem] leading-relaxed text-muted sm:px-6">{a}</p>
           </details>
         ))}
       </div>

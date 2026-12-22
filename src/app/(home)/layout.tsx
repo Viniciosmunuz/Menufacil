@@ -51,17 +51,20 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
   const ano = new Date().getFullYear();
 
   return (
-    <div className={`venda ${inter.variable} flex min-h-dvh flex-col`}>
-      <header className="sticky top-0 z-40 border-b border-line bg-bg/92 backdrop-blur">
-        <div className="mx-auto flex h-12 max-w-6xl items-center gap-2 px-4 sm:px-6 lg:h-14">
+    <div className={`venda ${inter.variable} flex min-h-dvh flex-col overflow-x-clip`}>
+      {/* No celular a barra é grafite, emendando no topo escuro, e leva o
+          botão do WhatsApp à vista ao lado do menu (pedido de 22/12/2026).
+          No computador ela continua clara, como estava. */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#1d2026]/95 text-white backdrop-blur lg:border-line lg:bg-bg/92 lg:text-ink">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
             <LogoIcon className="h-6 shrink-0 lg:h-7" />
-            <span className="text-base font-extrabold tracking-tight lg:text-lg">
+            <span className="text-[1.05rem] font-extrabold tracking-tight lg:text-lg">
               Menu<span className="text-brand">Fácil</span>
             </span>
           </Link>
 
-          <MenuDoTopo links={LINKS} />
+          <MenuDoTopo links={LINKS} whatsapp={whatsapp} />
         </div>
       </header>
 
@@ -76,8 +79,8 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
           quem vende para o vizinho precisa dizer que é do lado. Não há CNPJ
           para pôr ao lado dela, e inventar um é pior do que não ter. */}
       <footer className="bg-[#0f0b08] text-white">
-        <div className="mx-auto max-w-6xl px-5 py-9 sm:px-6">
-          <div className="flex flex-col items-center gap-6 lg:flex-row lg:justify-between">
+        <div className="mx-auto max-w-6xl px-5 pt-8 pb-7 sm:px-6 lg:py-9">
+          <div className="flex flex-col items-center gap-5 lg:flex-row lg:justify-between lg:gap-6">
             <Link href="/" className="flex w-fit items-center gap-2">
               <LogoIcon className="h-7 shrink-0" />
               <span className="text-lg font-extrabold tracking-tight">
@@ -86,30 +89,31 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
             </Link>
 
             <nav aria-label="Rodapé">
-              <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm font-bold text-white/60">
+              {/* no celular cada link tem altura de dedo (44 px) */}
+              <ul className="flex flex-wrap justify-center gap-x-1 text-sm font-bold text-white/70 lg:gap-x-6 lg:gap-y-2 lg:text-white/60">
                 {LINKS.map(({ href, label }) => (
                   <li key={href}>
-                    <a href={href} className="hover:text-white">
+                    <a href={href} className="flex min-h-11 items-center px-2.5 hover:text-white lg:min-h-0 lg:px-0">
                       {label}
                     </a>
                   </li>
                 ))}
                 <li>
-                  <Link href="/entrar" className="hover:text-white">
+                  <Link href="/entrar" className="flex min-h-11 items-center px-2.5 hover:text-white lg:min-h-0 lg:px-0">
                     Entrar
                   </Link>
                 </li>
               </ul>
             </nav>
 
-            <ul className="flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-white/60">
+            <ul className="flex w-full flex-col items-stretch gap-2 text-sm text-white/75 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-5 lg:text-white/60">
               {whatsapp && (
                 <li>
                   <a
                     href={whatsapp}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-2 hover:text-white"
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 hover:text-white sm:border-0 sm:px-0 lg:min-h-0"
                   >
                     <MessageCircle className="size-4 shrink-0" aria-hidden="true" />
                     {formatPhone(WHATSAPP_MENUFACIL)}
@@ -117,7 +121,10 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
                 </li>
               )}
               <li>
-                <a href={`mailto:${EMAIL}`} className="flex items-center gap-2 hover:text-white">
+                <a
+                  href={`mailto:${EMAIL}`}
+                  className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 px-4 break-all hover:text-white sm:break-normal sm:border-0 sm:px-0 lg:min-h-0"
+                >
                   <Mail className="size-4 shrink-0" aria-hidden="true" />
                   {EMAIL}
                 </a>
@@ -125,7 +132,7 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
             </ul>
           </div>
 
-          <p className="mt-7 border-t border-white/10 pt-5 text-center text-xs text-white/40 lg:text-left">
+          <p className="mt-6 border-t border-white/10 pt-5 text-center text-xs text-white/50 max-lg:leading-relaxed lg:mt-7 lg:text-left lg:text-white/40">
             © {ano} MenuFácil · Presidente Figueiredo - AM. Todos os direitos reservados.
           </p>
         </div>

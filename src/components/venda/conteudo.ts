@@ -1,11 +1,15 @@
 import { WHATSAPP_MENUFACIL, linkWhatsappMenuFacil } from "@/lib/contato";
 
 import {
+  BellRing,
   Bot,
   Bike,
   HandPlatter,
   LayoutDashboard,
+  Link2,
   Printer,
+  Smartphone,
+  Sparkles,
   type LucideIcon,
 } from "lucide-react";
 
@@ -80,6 +84,63 @@ export const TOPO = {
   secundario: "Ver um cardápio funcionando",
   // O teste de 7 dias saiu da página em 17/12/2026, a pedido dele.
 };
+
+// ─── benefícios e como funciona (só no celular) ───────────────────────
+//
+// Duas seções curtas que só aparecem no celular, pedidas em 22/12/2026 na
+// versão mobile do site. No computador as abas de Soluções já mostram tudo
+// isso lado a lado; no celular, quem rola o dedo quer ver de uma olhada o
+// que ganha e como o pedido anda.
+//
+// Nenhuma frase é nova: cada uma resume o que a página já diz nas
+// Soluções, nos planos ou nas dúvidas. Recurso novo só entra aqui depois de
+// estar no ar.
+
+export type Beneficio = { titulo: string; texto: string; icon: LucideIcon };
+
+export const BENEFICIOS_TEXTO = {
+  etiqueta: "Benefícios",
+  titulo: "Tudo o que o seu restaurante precisa",
+};
+
+export const BENEFICIOS: Beneficio[] = [
+  { titulo: "Cardápio digital", texto: "Link próprio, com sua logo e suas fotos.", icon: Smartphone },
+  { titulo: "Pedidos organizados", texto: "Pedido novo apita no painel.", icon: BellRing },
+  { titulo: "Gestão do delivery", texto: "Abra, feche ou pause a entrega do celular.", icon: Bike },
+  { titulo: "Comandas impressas", texto: "Saem sozinhas na impressora do balcão.", icon: Printer },
+  { titulo: "Salão e mesas", texto: "Mapa das mesas e garçom no celular.", icon: HandPlatter },
+  { titulo: "Fácil de usar", texto: "A gente monta o cardápio com você.", icon: Sparkles },
+];
+
+export type Passo = { titulo: string; texto: string; icon: LucideIcon };
+
+export const COMO_FUNCIONA_TEXTO = {
+  etiqueta: "Como funciona",
+  titulo: "Do link do cliente ao papel no balcão",
+};
+
+export const COMO_FUNCIONA: Passo[] = [
+  {
+    titulo: "Seu cardápio ganha um link",
+    texto: "Coloque no Instagram e no WhatsApp do restaurante.",
+    icon: Link2,
+  },
+  {
+    titulo: "O cliente pede pelo link",
+    texto: "Escolhe sabor e adicionais, confere tudo e paga no Pix.",
+    icon: Smartphone,
+  },
+  {
+    titulo: "O pedido chega no painel",
+    texto: "Com aviso sonoro, no celular ou no computador.",
+    icon: LayoutDashboard,
+  },
+  {
+    titulo: "A comanda sai impressa",
+    texto: "Na impressora do balcão, assim que o pedido chega.",
+    icon: Printer,
+  },
+];
 
 // ─── soluções ─────────────────────────────────────────────────────────
 //
@@ -183,10 +244,14 @@ export type Plano = {
 // Modo Salão dentro do plano Delivery, pelo mesmo preço. Os itens foram
 // encurtados para caber de uma olhada: nenhum recurso novo entrou, e o que
 // saiu da lista continua no sistema.
+//
+// Em 22/12/2026 os preços voltaram a R$ 120 e R$ 199,90, a pedido dele:
+// são os preços comerciais, os mesmos da mensalidade em
+// src/lib/cobranca.ts. Os R$ 149,90 e R$ 349,90 de 11/12 saíram.
 export const PLANOS: Plano[] = [
   {
     nome: 'Menu Fácil Delivery',
-    preco: 'R$ 149,90',
+    preco: 'R$ 120',
     periodo: '/mês',
     icone: Bike,
     resumo: 'Delivery e salão no mesmo sistema.',
@@ -200,12 +265,12 @@ export const PLANOS: Plano[] = [
       'Suporte e atualizações',
     ],
     botao: 'Quero o Menu Fácil Delivery',
-    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 149,90/mês) para o meu restaurante.',
+    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 120/mês) para o meu restaurante.',
     destaque: true,
   },
   {
     nome: 'Menu Fácil IA',
-    preco: 'R$ 349,90',
+    preco: 'R$ 199,90',
     periodo: '/mês',
     icone: Bot,
     resumo: 'Tudo do Delivery, com a Lia atendendo o WhatsApp.',
@@ -218,7 +283,7 @@ export const PLANOS: Plano[] = [
       'Chama você quando o cliente pede uma pessoa',
     ],
     botao: 'Quero a Lia no meu WhatsApp',
-    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 349,90/mês), com a Lia, para o meu restaurante.',
+    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 199,90/mês), com a Lia, para o meu restaurante.',
   },
 ];
 

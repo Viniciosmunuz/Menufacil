@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, Menu, X } from "lucide-react";
+import { LogIn, Menu, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -14,10 +14,14 @@ import { SECOES } from "./conteudo";
 // ("MenuFá...") e o "Entrar" encostava no botão laranja. Então ali eles
 // moram atrás do hambúrguer. O botão "Quero conhecer" também foi para lá,
 // a pedido dele: a barra do celular ficou fina, só com a marca e o menu.
+//
+// Em 22/12/2026, na versão mobile do site, o contato voltou à barra do
+// celular: um botão do WhatsApp pequeno, ao lado do hambúrguer, porque é
+// por lá que quase todo dono de restaurante prefere falar.
 
 export type LinkDoMenu = { href: string; label: string };
 
-export function MenuDoTopo({ links }: { links: LinkDoMenu[] }) {
+export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?: string | null }) {
   const [aberto, setAberto] = useState(false);
 
   // com o menu aberto a página atrás não rola
@@ -65,12 +69,25 @@ export function MenuDoTopo({ links }: { links: LinkDoMenu[] }) {
           Quero conhecer
         </a>
 
+        {/* celular: o contato à vista, sem abrir o menu */}
+        {whatsapp && (
+          <a
+            href={whatsapp}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3.5 text-[0.85rem] font-bold text-brand-ink transition-colors hover:bg-brand-hover lg:hidden"
+          >
+            <MessageCircle className="size-4" aria-hidden="true" />
+            Fale conosco
+          </a>
+        )}
+
         <button
           type="button"
           onClick={() => setAberto(true)}
           aria-label="Abrir o menu"
           aria-expanded={aberto}
-          className="-mr-2 grid size-10 shrink-0 place-items-center rounded-control text-ink transition-colors hover:bg-surface lg:hidden"
+          className="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-control text-white transition-colors hover:bg-white/10 lg:hidden"
         >
           <Menu className="size-6" aria-hidden="true" />
         </button>
@@ -86,7 +103,7 @@ export function MenuDoTopo({ links }: { links: LinkDoMenu[] }) {
             className="absolute inset-0 bg-ink/50"
           />
           <div className="absolute inset-x-0 top-0 flex max-h-dvh flex-col overflow-y-auto rounded-b-card bg-bg pb-5 shadow-[0_20px_40px_-12px_rgb(0_0_0/0.35)]">
-            <div className="flex h-12 items-center justify-between px-4">
+            <div className="flex h-14 items-center justify-between px-4">
               <span className="text-base font-extrabold tracking-tight">
                 Menu<span className="text-brand">Fácil</span>
               </span>
@@ -121,6 +138,18 @@ export function MenuDoTopo({ links }: { links: LinkDoMenu[] }) {
               >
                 Quero conhecer
               </a>
+              {whatsapp && (
+                <a
+                  href={whatsapp}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setAberto(false)}
+                  className={buttonClasses("secondary", "lg", "w-full")}
+                >
+                  <MessageCircle className="size-5" aria-hidden="true" />
+                  Falar no WhatsApp
+                </a>
+              )}
               <Link
                 href="/entrar"
                 onClick={() => setAberto(false)}

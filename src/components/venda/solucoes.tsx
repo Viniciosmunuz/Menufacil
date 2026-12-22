@@ -81,7 +81,7 @@ export function Solucoes() {
               aria-controls="solucao-painel"
               onClick={() => setAba(i)}
               className={cn(
-                "flex h-9 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-1 text-[0.78rem] font-semibold transition-colors sm:h-10 sm:flex-none sm:px-4 sm:text-[0.88rem]",
+                "flex h-10 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border px-1 text-[0.8rem] font-semibold transition-colors sm:h-10 sm:flex-none sm:px-4 sm:text-[0.88rem]",
                 ativa
                   ? "border-ink bg-ink text-white"
                   : "border-transparent bg-transparent text-muted hover:text-ink sm:border-line sm:bg-bg sm:hover:border-line-strong",

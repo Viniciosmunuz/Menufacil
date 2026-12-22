@@ -241,6 +241,26 @@ details.drawer[open]::details-content {
     radial-gradient(60% 46% at 4% 100%, rgb(230 219 202 / 0.7), transparent 72%);
 }
 
+/* O topo da página de venda (22/12/2026). No computador é o topo claro
+   de sempre (o mesmo de .palco-claro). No celular e no tablet vira uma
+   faixa grafite com a laranja da marca acesa atrás dos celulares, emendada
+   na barra do topo, que também é grafite ali. */
+.palco-topo {
+  background-color: #1d2026;
+  background-image:
+    radial-gradient(70% 38% at 50% 92%, rgb(249 104 11 / 0.34), transparent 72%),
+    radial-gradient(60% 30% at 100% 0%, rgb(249 104 11 / 0.16), transparent 70%),
+    linear-gradient(180deg, #1d2026, #16181d);
+}
+@media (width >= 64rem) {
+  .palco-topo {
+    background-color: var(--color-bg);
+    background-image:
+      radial-gradient(46% 60% at 84% 42%, rgb(249 104 11 / 0.13), transparent 70%),
+      radial-gradient(60% 46% at 4% 100%, rgb(230 219 202 / 0.7), transparent 72%);
+  }
+}
+
 /* a chamada final: a laranja cheia, mais clara no alto */
 .palco-laranja {
   background-color: var(--color-brand);
