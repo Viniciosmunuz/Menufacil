@@ -17,7 +17,7 @@
 
 /** as frases que podem ir ao cliente quando ela chama alguém */
 export const FRASES_AO_CHAMAR = [
-  "Só um instante, já vejo isso pra você 😊",
+  "Só um instante, vou verificar isso para você.",
   "Um momento, vou confirmar aqui",
   "Deixa eu verificar e já te falo",
   "Opa, só um minutinho!",
