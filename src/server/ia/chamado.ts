@@ -29,8 +29,9 @@ export const FRASES_AO_CHAMAR = [
  * "Deixa eu verificar e já te falo" para quem contou que o lanche chegou
  * frio não diz nada -- verificar o quê? Pedido dele em 22/12/2026: na
  * reclamação ela escolhe este valor no campo `frase`, e aí escreve ela
- * mesma uma resposta curta e acolhedora ao que o cliente contou. Custa a
- * volta a mais no modelo, só nesse caso.
+ * mesma, no jeito das mensagens antigas mas mais curta: lamenta o que o
+ * cliente contou, diz que é a Lia, a assistente virtual, e que vai chamar
+ * alguém da equipe. Custa a volta a mais no modelo, só nesse caso.
  */
 export const ESCREVER = "escrever";
 
@@ -43,7 +44,7 @@ export function vaiEscrever(input: unknown) {
 
 /** o que a ferramenta devolve quando ela vai escrever: as travas da resposta */
 export const ESCREVA_A_RESPOSTA =
-  "Pronto, o restaurante foi avisado no painel. Agora escreva ao cliente uma resposta curta, de uma ou duas frases, acolhedora e que faça sentido com o que ele contou. Não diga que chamou alguém nem que é uma IA, e não prometa troca, desconto, reembolso ou prazo.";
+  "Pronto, o restaurante foi avisado no painel. Agora escreva ao cliente uma resposta curta, de uma ou duas frases: lamente o que ele contou, diga que você é a Lia, a assistente virtual, e que vai chamar alguém da equipe para resolver. Não prometa troca, desconto, reembolso ou prazo.";
 
 /** uma das frases, ao acaso: para os casos em que a IA não escolheu */
 export function sortearFrase(sorteio: () => number = Math.random) {

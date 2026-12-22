@@ -74,10 +74,10 @@ describe("na reclamação ela escreve a resposta", () => {
     expect(FRASES_AO_CHAMAR as readonly string[]).not.toContain(ESCREVER);
   });
 
-  it("a instrução segura a resposta: curta, sem chamar, sem prometer", () => {
+  it("a instrução segura a resposta: curta, diz que é a Lia, sem prometer", () => {
     expect(ESCREVA_A_RESPOSTA).toMatch(/curta/);
-    expect(ESCREVA_A_RESPOSTA).toMatch(/Não diga que chamou alguém/);
-    expect(ESCREVA_A_RESPOSTA).toMatch(/não prometa troca, desconto, reembolso/);
+    expect(ESCREVA_A_RESPOSTA).toMatch(/assistente virtual/);
+    expect(ESCREVA_A_RESPOSTA).toMatch(/Não prometa troca, desconto, reembolso/);
   });
 });
 
@@ -87,7 +87,7 @@ describe("nenhuma regra manda a Lia avisar que vai chamar", () => {
   for (const arquivo of ["responder.ts", "pedido.ts", "atender.ts"]) {
     it(arquivo, () => {
       const texto = ler(arquivo);
-      expect(texto).not.toMatch(/diga que vai chamar|responda que vai chamar|"Vou chamar alguém|Já avisei o restaurante/);
+      expect(texto).not.toMatch(/"Vou chamar alguém do restaurante para continuar|Já avisei o restaurante/);
     });
   }
 });
