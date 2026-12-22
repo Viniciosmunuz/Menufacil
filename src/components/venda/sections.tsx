@@ -533,10 +533,10 @@ export function Lia() {
         <div className="relative hidden self-stretch lg:block" aria-hidden="true">
           <div className="absolute inset-x-0 top-[20%] bottom-[-3.5rem] rounded-t-full bg-brand/35 blur-3xl" />
           <Image
-            src="/venda/lia-recorte.webp"
+            src="/venda/lia-nova.webp"
             alt=""
-            width={533}
-            height={1071}
+            width={520}
+            height={979}
             sizes="16rem"
             className="absolute bottom-[-3.5rem] left-1/2 h-auto w-[16rem] max-w-none -translate-x-1/2 drop-shadow-[0_20px_30px_rgb(0_0_0/0.35)]"
           />
@@ -547,10 +547,10 @@ export function Lia() {
           <div className="relative mx-auto h-[15.5rem] w-full max-w-[19rem] overflow-hidden lg:hidden" aria-hidden="true">
             <div className="absolute inset-x-[12%] top-[18%] bottom-0 rounded-t-full bg-brand/40 blur-2xl" />
             <Image
-              src="/venda/lia-recorte.webp"
+              src="/venda/lia-nova.webp"
               alt=""
-              width={533}
-              height={1071}
+              width={520}
+              height={979}
               sizes="12rem"
               className="absolute top-4 left-1/2 h-auto w-[12rem] -translate-x-1/2"
             />
