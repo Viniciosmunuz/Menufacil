@@ -3,23 +3,49 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { FRASE_AO_CHAMAR, mensagensAoCliente, TEXTO_DO_PIX, textoQuandoParou } from "@/server/ia/chamado";
+import {
+  FRASES_AO_CHAMAR,
+  fraseEscolhida,
+  mensagensAoCliente,
+  sortearFrase,
+  TEXTO_DO_PIX,
+  textoQuandoParou,
+} from "@/server/ia/chamado";
 
 // Pedido dele em 22/12/2026: quando a Lia chama alguém do restaurante, o
-// cliente não recebe mais "vou chamar alguém, só um instante". O chamado
-// vai para o painel e quem assumir fala com ele.
+// cliente não recebe mais "vou chamar alguém". Vai só uma frase curta,
+// escolhida por ela dentro da própria chamada da ferramenta.
 
 describe("o que o cliente recebe quando a Lia chama alguém", () => {
-  it("só a frase curta, quando ela chamou ou quebrou no meio", () => {
-    expect(mensagensAoCliente({ texto: textoQuandoParou(false), imagens: [], anexos: [] })).toEqual([FRASE_AO_CHAMAR]);
+  it("a frase que ela escolheu, e só ela", () => {
+    const frase = fraseEscolhida({ motivo: "quer falar com o dono", frase: "Um momento, vou confirmar aqui" });
+    expect(mensagensAoCliente({ texto: textoQuandoParou(false, frase), imagens: [], anexos: [] })).toEqual([
+      "Um momento, vou confirmar aqui",
+    ]);
   });
 
-  it("a frase curta não promete atendente", () => {
-    expect(FRASE_AO_CHAMAR).not.toMatch(/chamar|atendente|avisei|restaurante/i);
+  it("frase fora da lista não vai: o código sorteia uma da lista", () => {
+    expect(fraseEscolhida({ frase: "Vou chamar o dono, só um instante!" })).toBeNull();
+    expect(fraseEscolhida({ motivo: "x" })).toBeNull();
+    expect(fraseEscolhida(null)).toBeNull();
+    expect(FRASES_AO_CHAMAR).toContain(textoQuandoParou(false, null));
+  });
+
+  it("o sorteio sempre cai numa frase da lista", () => {
+    expect(sortearFrase(() => 0)).toBe(FRASES_AO_CHAMAR[0]);
+    expect(sortearFrase(() => 0.999999)).toBe(FRASES_AO_CHAMAR.at(-1));
+    expect(sortearFrase(() => 1)).toBe(FRASES_AO_CHAMAR.at(-1));
+  });
+
+  it("nenhuma frase diz que chamou alguém ou que é IA", () => {
+    for (const frase of FRASES_AO_CHAMAR) {
+      expect(frase).not.toMatch(/chamar|chamei|atendente|avisei|restaurante|assistente|virtual/i);
+      expect(frase.length).toBeLessThanOrEqual(45);
+    }
   });
 
   it("o Pix ainda vai, com a explicação, se ela gerou um antes de chamar", () => {
-    const saida = mensagensAoCliente({ texto: textoQuandoParou(true), imagens: ["https://qr"], anexos: ["000201..."] });
+    const saida = mensagensAoCliente({ texto: textoQuandoParou(true, null), imagens: ["https://qr"], anexos: ["000201..."] });
     expect(saida).toEqual([TEXTO_DO_PIX, { imagem: "https://qr" }, "000201..."]);
   });
 

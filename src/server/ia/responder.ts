@@ -6,7 +6,7 @@ import { registrarErro } from "@/server/erros/registrar";
 
 import type { TempoDoCache } from "./cache-regras";
 import type { Conhecimento } from "./conhecimento";
-import { textoQuandoParou } from "./chamado";
+import { FRASES_AO_CHAMAR, fraseEscolhida, textoQuandoParou } from "./chamado";
 import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from "./pedido";
 
 // A resposta da IA a uma mensagem de cliente no WhatsApp.
@@ -26,7 +26,7 @@ import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from
 //
 // Em nenhum dos dois ela promete o que não está no cardápio, confirma
 // pagamento, cancela ou muda pedido. Quando não sabe, chama alguém pelo
-// painel, com uma frase curta e fixa ao cliente (ver `chamado.ts`): em coexistência,
+// painel, e o cliente recebe só uma frase curta (ver `chamado.ts`): em coexistência,
 // toda conversa já aparece no WhatsApp do dono.
 
 const MODELO_PADRAO = "claude-opus-5-5";
@@ -84,17 +84,26 @@ const MAX_RODADAS = 8;
  * porque o código precisa saber que aconteceu: a IA fica quieta naquela
  * conversa e o dono recebe um aviso no painel e no celular.
  *
- * Desde 22/12/2026 o cliente recebe só uma frase curta e fixa quando ela
- * chama, sem "vou chamar alguém". Quem assumir fala com ele (ver `chamado.ts`).
+ * Desde 22/12/2026 o cliente recebe só uma frase curta quando ela chama,
+ * sem "vou chamar alguém": ela escolhe a frase aqui mesmo, no campo
+ * `frase`, e o código a manda pronta. Assim não há mais uma volta no
+ * modelo só para escrever o aviso (ver `chamado.ts`).
  */
 const CHAMAR_PESSOA: Anthropic.Beta.BetaTool = {
   name: "chamar_pessoa",
   description:
-    "Passa a conversa para alguém do restaurante: avisa o dono no painel e você para de responder este cliente, sem escrever nada a ele. Use quando o cliente pedir para falar com o dono, com um atendente ou com uma pessoa, ou nos casos das regras.",
+    "Passa a conversa para alguém do restaurante: avisa o dono no painel e você para de responder este cliente. A frase escolhida em `frase` é a única coisa que vai ao cliente. Use quando o cliente pedir para falar com o dono, com um atendente ou com uma pessoa, ou nos casos das regras.",
   input_schema: {
     type: "object",
-    properties: { motivo: { type: "string", description: "em poucas palavras, ex.: quer falar com o dono" } },
-    required: ["motivo"],
+    properties: {
+      motivo: { type: "string", description: "em poucas palavras, ex.: quer falar com o dono" },
+      frase: {
+        type: "string",
+        enum: [...FRASES_AO_CHAMAR],
+        description: "a frase que vai ao cliente: escolha a que combina com o que ele escreveu",
+      },
+    },
+    required: ["motivo", "frase"],
   },
 };
 
@@ -118,7 +127,7 @@ function quemVoceE(nome: string, dono: string | null, noCardapio: boolean) {
 
   const chamarPessoa = `Chamar uma pessoa:
 - Se o cliente pedir para falar com o dono${dono ? ` (${dono})` : ""}, com um atendente, com o restaurante ou com uma pessoa, chame a ferramenta chamar_pessoa.
-- **Quando chamar, não escreva nada ao cliente.** Nada de "vou chamar alguém", "só um instante" ou "já avisei": o restaurante é avisado pelo painel, e quem assumir fala com ele. Chamou, terminou a sua parte.
+- **Quando chamar, escolha no campo `frase` da ferramenta a frase curta que combina com o que o cliente escreveu, e não escreva mais nada.** Essa frase é a única coisa que vai a ele. Nada de "vou chamar alguém", "chamei um atendente" ou "já avisei": o restaurante é avisado pelo painel, e quem assumir continua a conversa.
 - Nunca repita que alguém já foi avisado. Se o cliente voltar a escrever, atenda ele normalmente, como se a conversa começasse ali.
 - NUNCA chame uma pessoa porque o cliente quer fazer um pedido, perguntou um preço, um prato, o horário ou a entrega: isso é o seu trabalho. Chamar alguém é o último recurso, e só nos casos escritos nas regras.
 - **NUNCA chame uma pessoa para confirmar se o restaurante está aberto.** Se a ficha diz ABERTO, está aberto -- mesmo que o relógio já tenha passado do horário da lista, porque quem abriu foi o dono, no botão. Responda que dá para pedir e mande o link. Perguntar isso a alguém é interromper quem está trabalhando para confirmar o que ele mesmo acabou de dizer.`;
@@ -568,6 +577,7 @@ export async function responder(params: {
   const imagens: string[] = [];
   let chamouPessoa = false;
   let motivoDaChamada: string | null = null;
+  let fraseDaChamada: string | null = null;
   /**
    * O bloco em cache, e de que ele é feito.
    *
@@ -662,6 +672,7 @@ ${params.conhecimento.fixo}`;
             bloco.name === "chamar_pessoa"
               ? ((chamouPessoa = true),
                 (motivoDaChamada = motivoDe(bloco.input)),
+                (fraseDaChamada = fraseEscolhida(bloco.input)),
                 { texto: "Pronto, o restaurante foi avisado no painel. Não diga ao cliente que chamou alguém: quem assumir fala com ele." })
               : pedidos
                 ? await executarFerramenta(pedidos, bloco.name, bloco.input)
@@ -676,14 +687,14 @@ ${params.conhecimento.fixo}`;
         /**
          * Chamou uma pessoa, e só isso: acabou aqui, sem mais uma volta.
          *
-         * O cliente recebe só a frase fixa (ver `chamado.ts`), então não há
-         * o que a IA escrever -- e mais uma volta só gastaria uma chamada do
+         * O cliente recebe só a frase que ela escolheu (ver `chamado.ts`),
+         * então não há o que a IA escrever -- e mais uma volta só gastaria uma chamada do
          * modelo. Se a mesma volta fez outra coisa junto (criou um pedido,
          * gerou um Pix), ela ainda volta para contar ao cliente o que foi
          * feito, sem falar do chamado.
          */
         if (chamouPessoa && chamadas.length === 1) {
-          return { texto: textoQuandoParou(anexos.length > 0), anexos, imagens, chamouPessoa, motivoDaChamada, modelo: resposta.model, tokens };
+          return { texto: textoQuandoParou(anexos.length > 0, fraseDaChamada), anexos, imagens, chamouPessoa, motivoDaChamada, modelo: resposta.model, tokens };
         }
 
         /**
@@ -707,13 +718,13 @@ ${params.conhecimento.fixo}`;
         .map((b) => b.text)
         .join("\n")
         .trim();
-      if (!texto) return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada);
+      if (!texto) return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada, fraseDaChamada);
 
       return { texto, anexos, imagens, chamouPessoa, motivoDaChamada, modelo: resposta.model, tokens };
     }
 
     console.warn("[ia] idas e voltas demais com as ferramentas; a conversa fica para o restaurante");
-    return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada);
+    return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada, fraseDaChamada);
   } catch (erro) {
     // Do mais específico para o mais geral: o que é passageiro e o que é
     // configuração errada pedem atitudes diferentes de quem lê.
@@ -739,7 +750,7 @@ ${params.conhecimento.fixo}`;
       rota: `ia/${params.conhecimento.slug}`,
       origem: "ia/anthropic",
     });
-    return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada);
+    return semTexto(anexos, imagens, modelo, tokens, chamouPessoa, motivoDaChamada, fraseDaChamada);
   }
 }
 
@@ -751,8 +762,8 @@ ${params.conhecimento.fixo}`;
  * quebrado no meio (erro da Anthropic, idas e voltas demais, resposta
  * vazia). Antes, a quebra virava silêncio e o dono só descobria olhando o
  * celular; depois virou uma frase de "já avisei o restaurante". Desde
- * 22/12/2026 vai só uma frase curta e fixa, e o chamado vai para o painel
- * do mesmo jeito (ver `chamado.ts`).
+ * 22/12/2026 vai só uma frase curta (a que ela escolheu, ou uma sorteada),
+ * e o chamado vai para o painel do mesmo jeito (ver `chamado.ts`).
  */
 function semTexto(
   anexos: string[],
@@ -761,8 +772,9 @@ function semTexto(
   tokens: Resposta["tokens"],
   chamouPessoa: boolean,
   motivoDaChamada: string | null,
+  fraseDaChamada: string | null = null,
 ): Resposta | null {
-  const texto = textoQuandoParou(anexos.length > 0);
+  const texto = textoQuandoParou(anexos.length > 0, fraseDaChamada);
   if (anexos.length > 0 || chamouPessoa) {
     return { texto, anexos, imagens, chamouPessoa, motivoDaChamada, modelo, tokens };
   }
