@@ -244,14 +244,10 @@ export type Plano = {
 // Modo Salão dentro do plano Delivery, pelo mesmo preço. Os itens foram
 // encurtados para caber de uma olhada: nenhum recurso novo entrou, e o que
 // saiu da lista continua no sistema.
-//
-// Em 22/12/2026 os preços voltaram a R$ 120 e R$ 199,90, a pedido dele:
-// são os preços comerciais, os mesmos da mensalidade em
-// src/lib/cobranca.ts. Os R$ 149,90 e R$ 349,90 de 11/12 saíram.
 export const PLANOS: Plano[] = [
   {
     nome: 'Menu Fácil Delivery',
-    preco: 'R$ 120',
+    preco: 'R$ 149,90',
     periodo: '/mês',
     icone: Bike,
     resumo: 'Delivery e salão no mesmo sistema.',
@@ -265,12 +261,12 @@ export const PLANOS: Plano[] = [
       'Suporte e atualizações',
     ],
     botao: 'Quero o Menu Fácil Delivery',
-    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 120/mês) para o meu restaurante.',
+    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 149,90/mês) para o meu restaurante.',
     destaque: true,
   },
   {
     nome: 'Menu Fácil IA',
-    preco: 'R$ 199,90',
+    preco: 'R$ 349,90',
     periodo: '/mês',
     icone: Bot,
     resumo: 'Tudo do Delivery, com a Lia atendendo o WhatsApp.',
@@ -283,7 +279,7 @@ export const PLANOS: Plano[] = [
       'Chama você quando o cliente pede uma pessoa',
     ],
     botao: 'Quero a Lia no meu WhatsApp',
-    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 199,90/mês), com a Lia, para o meu restaurante.',
+    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 349,90/mês), com a Lia, para o meu restaurante.',
   },
 ];
 
