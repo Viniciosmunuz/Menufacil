@@ -241,23 +241,31 @@ details.drawer[open]::details-content {
     radial-gradient(60% 46% at 4% 100%, rgb(230 219 202 / 0.7), transparent 72%);
 }
 
-/* O topo da página de venda (22/12/2026). No computador é o topo claro
-   de sempre (o mesmo de .palco-claro). No celular e no tablet vira uma
-   faixa grafite com a laranja da marca acesa atrás dos celulares, emendada
-   na barra do topo, que também é grafite ali. */
+/* As faixas escuras da página de venda (22/12/2026): a barra do topo, o
+   topo, o vídeo e o rodapé. A cor vem de FUNDO_ESCURO em conteudo.ts, que o
+   layout põe em data-fundo: "escuro" (quase preto) ou "azul" (marinho). A
+   laranja aparece só de leve, atrás dos aparelhos. O .palco-claro de antes
+   ficou para quem quiser voltar. */
+.venda {
+  --fundo-topo: #0e0f12;
+  --fundo-topo-2: #16181d;
+}
+.venda[data-fundo="azul"] {
+  --fundo-topo: #0a1428;
+  --fundo-topo-2: #0f1d38;
+}
+
 .palco-topo {
-  background-color: #1d2026;
+  background-color: var(--fundo-topo);
   background-image:
-    radial-gradient(70% 38% at 50% 92%, rgb(249 104 11 / 0.34), transparent 72%),
-    radial-gradient(60% 30% at 100% 0%, rgb(249 104 11 / 0.16), transparent 70%),
-    linear-gradient(180deg, #1d2026, #16181d);
+    radial-gradient(70% 34% at 50% 96%, rgb(249 104 11 / 0.2), transparent 72%),
+    linear-gradient(180deg, var(--fundo-topo), var(--fundo-topo-2));
 }
 @media (width >= 64rem) {
   .palco-topo {
-    background-color: var(--color-bg);
     background-image:
-      radial-gradient(46% 60% at 84% 42%, rgb(249 104 11 / 0.13), transparent 70%),
-      radial-gradient(60% 46% at 4% 100%, rgb(230 219 202 / 0.7), transparent 72%);
+      radial-gradient(38% 55% at 76% 58%, rgb(249 104 11 / 0.16), transparent 72%),
+      linear-gradient(180deg, var(--fundo-topo), var(--fundo-topo-2));
   }
 }
 
@@ -281,12 +289,12 @@ details.drawer[open]::details-content {
 }
 
 /* o fundo escuro da página de venda: o topo, a chamada final e o rodapé */
+/* o fundo escuro do vídeo: a mesma cor do topo desde 22/12/2026 */
 .palco-noite {
-  background-color: #120d0a;
+  background-color: var(--fundo-topo, #0e0f12);
   background-image:
-    radial-gradient(55% 45% at 92% 88%, rgb(249 104 11 / 0.32), transparent 70%),
-    radial-gradient(45% 35% at 0% 0%, rgb(249 104 11 / 0.1), transparent 70%),
-    linear-gradient(168deg, #20160f, #0f0b08);
+    radial-gradient(55% 45% at 92% 88%, rgb(249 104 11 / 0.14), transparent 70%),
+    linear-gradient(168deg, var(--fundo-topo-2, #16181d), var(--fundo-topo, #0e0f12));
 }
 
 /* o quadriculado leve das etiquetas de seção */
@@ -337,9 +345,13 @@ details.drawer[open]::details-content {
 /* A página de venda não entrou na mudança de 15/11/2026: ele disse que lá
    já está bom. Estes são os valores que o tema tinha até aquele dia. */
 .venda {
-  --color-surface: #f6f1ea;
-  --color-surface-2: #efe7db;
-  --color-surface-3: #e6dbca;
+  /* 22/12/2026: o creme saiu da página de venda. A identidade pedida por ele
+     é laranja, branco e grafite, com um cinza claro nos fundos de apoio. */
+  --color-surface: #f4f5f7;
+  --color-surface-2: #eceef1;
+  --color-surface-3: #e2e5e9;
+  --color-line: #e3e6ea;
+  --color-line-strong: #cdd2d8;
 }
 
 /* O aplicativo do entregador, no escuro.

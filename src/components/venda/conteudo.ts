@@ -85,12 +85,23 @@ export const TOPO = {
   // O teste de 7 dias saiu da página em 17/12/2026, a pedido dele.
 };
 
-// ─── benefícios e como funciona (só no celular) ───────────────────────
+/**
+ * A cor de fundo das faixas escuras da página: a barra do topo, o topo, o
+ * vídeo e o rodapé. Em 22/12/2026 ele achou o grafite com laranja do topo
+ * "não legal" e pediu "um escuro ou um azul escuro":
+ *
+ *  - "escuro": quase preto, com a laranja só de leve;
+ *  - "azul": azul-marinho escuro, com a laranja só de leve.
+ *
+ * Trocar aqui troca a página inteira (ver .venda[data-fundo] em globals.css).
+ */
+export const FUNDO_ESCURO: "escuro" | "azul" = "escuro";
+
+// ─── benefícios e como funciona ───────────────────────────────────────
 //
-// Duas seções curtas que só aparecem no celular, pedidas em 22/12/2026 na
-// versão mobile do site. No computador as abas de Soluções já mostram tudo
-// isso lado a lado; no celular, quem rola o dedo quer ver de uma olhada o
-// que ganha e como o pedido anda.
+// Duas seções curtas pedidas em 22/12/2026: primeiro no celular, depois
+// também no computador. Mostram de uma olhada o que o restaurante ganha e
+// como o pedido anda; as Soluções, mais abaixo, dão o detalhe.
 //
 // Nenhuma frase é nova: cada uma resume o que a página já diz nas
 // Soluções, nos planos ou nas dúvidas. Recurso novo só entra aqui depois de

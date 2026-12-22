@@ -3,7 +3,7 @@ import { Inter } from "next/font/google";
 import Link from "next/link";
 
 import { LogoIcon } from "@/components/brand/logo";
-import { EMAIL, linkDoWhatsapp, SECOES } from "@/components/venda/conteudo";
+import { EMAIL, FUNDO_ESCURO, linkDoWhatsapp, SECOES } from "@/components/venda/conteudo";
 import { MenuDoTopo, type LinkDoMenu } from "@/components/venda/menu-topo";
 import { formatPhone } from "@/lib/format";
 import { WHATSAPP_MENUFACIL } from "@/lib/contato";
@@ -51,11 +51,9 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
   const ano = new Date().getFullYear();
 
   return (
-    <div className={`venda ${inter.variable} flex min-h-dvh flex-col overflow-x-clip`}>
-      {/* No celular a barra é grafite, emendando no topo escuro, e leva o
-          botão do WhatsApp à vista ao lado do menu (pedido de 22/12/2026).
-          No computador ela continua clara, como estava. */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#1d2026]/95 text-white backdrop-blur lg:border-line lg:bg-bg/92 lg:text-ink">
+    <div data-fundo={FUNDO_ESCURO} className={`venda ${inter.variable} flex min-h-dvh flex-col overflow-x-clip`}>
+      {/* A barra tem a cor do topo escuro, emendando nele (22/12/2026). */}
+      <header className="sticky top-0 z-40 border-b border-white/10 bg-(--fundo-topo)/95 text-white backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
             <LogoIcon className="h-6 shrink-0 lg:h-7" />
@@ -78,7 +76,7 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
           A cidade voltou em 11/12/2026, na linha de baixo em vez de solta:
           quem vende para o vizinho precisa dizer que é do lado. Não há CNPJ
           para pôr ao lado dela, e inventar um é pior do que não ter. */}
-      <footer className="bg-[#0f0b08] text-white">
+      <footer className="bg-(--fundo-topo) text-white">
         <div className="mx-auto max-w-6xl px-5 pt-8 pb-7 sm:px-6 lg:py-9">
           <div className="flex flex-col items-center gap-5 lg:flex-row lg:justify-between lg:gap-6">
             <Link href="/" className="flex w-fit items-center gap-2">

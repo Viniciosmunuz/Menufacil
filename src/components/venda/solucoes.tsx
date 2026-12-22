@@ -119,7 +119,7 @@ export function Solucoes() {
 
         <div
           aria-hidden="true"
-          className="relative h-[22rem] border-t border-line bg-[radial-gradient(90%_70%_at_80%_100%,rgb(249_104_11/0.16),transparent_65%),linear-gradient(160deg,#f7f1e9,#efe5d8)] sm:h-[26rem] md:h-auto md:min-h-[27rem] md:border-t-0 md:border-l"
+          className="relative h-[22rem] border-t border-line bg-[radial-gradient(90%_70%_at_80%_100%,rgb(249_104_11/0.16),transparent_65%),linear-gradient(160deg,#f6f7f9,#e9ecf0)] sm:h-[26rem] md:h-auto md:min-h-[27rem] md:border-t-0 md:border-l"
         >
           <Palco id={atual.id} />
         </div>

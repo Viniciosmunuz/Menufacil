@@ -15,9 +15,9 @@ import { SECOES } from "./conteudo";
 // moram atrás do hambúrguer. O botão "Quero conhecer" também foi para lá,
 // a pedido dele: a barra do celular ficou fina, só com a marca e o menu.
 //
-// Em 22/12/2026, na versão mobile do site, o contato voltou à barra do
-// celular: um botão do WhatsApp pequeno, ao lado do hambúrguer, porque é
-// por lá que quase todo dono de restaurante prefere falar.
+// Em 22/12/2026 a barra ficou grafite. O botão "Fale conosco" que entrou
+// ao lado do hambúrguer saiu no mesmo dia, a pedido dele: o WhatsApp fica
+// dentro do menu.
 
 export type LinkDoMenu = { href: string; label: string };
 
@@ -52,7 +52,7 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
           <a
             key={href}
             href={href}
-            className="rounded-control px-3 py-2 text-sm font-bold text-muted transition-colors hover:bg-surface hover:text-ink"
+            className="rounded-control px-3 py-2 text-sm font-bold text-white/70 transition-colors hover:bg-white/10 hover:text-white"
           >
             {label}
           </a>
@@ -60,7 +60,7 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
       </nav>
 
       <div className="ml-auto flex items-center gap-2">
-        <Link href="/entrar" className="hidden items-center gap-1.5 px-2 text-sm font-bold text-muted hover:text-ink lg:flex">
+        <Link href="/entrar" className="hidden items-center gap-1.5 px-2 text-sm font-bold text-white/70 hover:text-white lg:flex">
           <LogIn className="size-4" aria-hidden="true" />
           Entrar
         </Link>
@@ -68,19 +68,6 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
         <a href={`#${SECOES.cadastro}`} className={buttonClasses("primary", "sm", "shrink-0 max-lg:hidden")}>
           Quero conhecer
         </a>
-
-        {/* celular: o contato à vista, sem abrir o menu */}
-        {whatsapp && (
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand px-3.5 text-[0.85rem] font-bold text-brand-ink transition-colors hover:bg-brand-hover lg:hidden"
-          >
-            <MessageCircle className="size-4" aria-hidden="true" />
-            Fale conosco
-          </a>
-        )}
 
         <button
           type="button"

@@ -56,13 +56,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      {/* O topo já traz o vídeo. Depois: o que o sistema faz, a Lia, o
-          preço e as dúvidas -- cada coisa uma vez, nessa ordem. O antes e
-          depois e a faixa de Totem e Salão saíram em 17/12/2026. */}
+      {/* O topo, os benefícios, quem já usa e como funciona (estes dois
+          desde 22/12/2026), o vídeo, o que o sistema faz, a Lia, o preço e
+          as dúvidas. O antes e depois e a faixa de Totem e Salão saíram em
+          17/12/2026. */}
       <Topo />
-      <QuemJaUsa restaurantes={parceiros} />
-      {/* só no celular (22/12/2026): no computador as Soluções já dizem isso */}
       <Beneficios />
+      <QuemJaUsa restaurantes={parceiros} />
       <ComoFunciona />
       <Filme />
       <Solucoes />
