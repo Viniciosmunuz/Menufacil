@@ -17,6 +17,11 @@ import { cn } from "@/lib/cn";
 // nenhum dado de quem paga aparece aqui. A exceção é `cardapioReal`, o
 // cardápio público do Papaléguas: ele já está na vitrine da página, e é a
 // mesma tela que o botão "Ver um cardápio funcionando" abre.
+//
+// Refeitas em 22/12/2026, em alta resolução (o dobro dos pixels da tela),
+// com o sistema de verdade rodando e pedidos, mesas e caixa de exemplo na
+// Pizzaria Forno de Pedra: o painel no celular e no computador, o cardápio
+// do cliente, o salão e a comanda da mesa.
 
 // ─── as capturas ──────────────────────────────────────────────────────
 
@@ -49,14 +54,14 @@ export const TELAS = {
   },
   comanda: {
     src: "/venda/comanda-mesa.webp",
-    w: 390,
-    h: 844,
+    w: 780,
+    h: 1688,
     alt: "Comanda da mesa com os itens lançados e o total da conta",
   },
   computador: {
     src: "/venda/painel-computador.webp",
-    w: 800,
-    h: 560,
+    w: 1600,
+    h: 1120,
     alt: "Painel do MenuFácil no computador, com o gráfico de vendas e os pedidos do dia",
   },
 } satisfies Record<string, Captura>;

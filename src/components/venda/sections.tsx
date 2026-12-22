@@ -215,8 +215,9 @@ export function Topo() {
  *
  * O vídeo não começa sozinho: ele tem narração, e vídeo que fala sem
  * ninguém pedir faz a pessoa fechar a aba. `preload="none"` para não
- * baixar 8,4 MB de quem nunca vai apertar o play; a capa é a abertura do
- * próprio vídeo.
+ * baixar 8,4 MB de quem nunca vai apertar o play. A capa é um quadro do
+ * próprio vídeo (trocada em 22/12/2026): a comanda saindo na impressora e
+ * o pedido chegando no painel. Antes era a abertura, quase toda branca.
  */
 export function Filme() {
   return (
