@@ -18,7 +18,7 @@ import {
   MARCA_CHAMOU,
   silencioDaEquipe,
 } from "./equipe";
-import { mensagensAoCliente, type Saida } from "./chamado";
+import { FRASE_AO_CHAMAR, mensagensAoCliente, type Saida } from "./chamado";
 import { LEMBRETES } from "./lembrete-regras";
 import { esperaAntesDeResponder } from "./espera";
 import { registrarGasto, tetoEstourado } from "./gasto";
@@ -792,6 +792,7 @@ export async function atender(evento: MensagemKapso) {
     } else {
       console.warn(`[ia] teto de ${teto} respostas por hora atingido no restaurante ${restaurantId}`);
       try {
+        await enviar(FRASE_AO_CHAMAR, true);
         await passarParaUmaPessoa("muitas mensagens seguidas: a IA passou a conversa");
       } catch (erro) {
         console.error("[ia] falha ao passar para uma pessoa:", erro);
@@ -1242,8 +1243,8 @@ export async function atender(evento: MensagemKapso) {
   // de cima para baixo encontra o quadradinho já sabendo o que é, e o
   // código fica por último, que é o que se copia com um toque longo.
   //
-  // Quando ela só chamou uma pessoa, a lista vem vazia: o cliente não
-  // recebe nada, e o `mandar` ainda confere se alguém da equipe já
+  // Quando ela só chamou uma pessoa, vai só a frase curta de
+  // `chamado.ts`, e o `mandar` ainda confere se alguém da equipe já
   // respondeu ou se o cliente escreveu de novo enquanto ela pensava.
   const mandou = await mandar(mensagensAoCliente(resposta));
 

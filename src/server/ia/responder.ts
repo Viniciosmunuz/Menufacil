@@ -26,7 +26,7 @@ import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from
 //
 // Em nenhum dos dois ela promete o que não está no cardápio, confirma
 // pagamento, cancela ou muda pedido. Quando não sabe, chama alguém pelo
-// painel, sem dizer nada ao cliente (ver `chamado.ts`): em coexistência,
+// painel, com uma frase curta e fixa ao cliente (ver `chamado.ts`): em coexistência,
 // toda conversa já aparece no WhatsApp do dono.
 
 const MODELO_PADRAO = "claude-opus-5-5";
@@ -84,8 +84,8 @@ const MAX_RODADAS = 8;
  * porque o código precisa saber que aconteceu: a IA fica quieta naquela
  * conversa e o dono recebe um aviso no painel e no celular.
  *
- * Desde 22/12/2026 o cliente não recebe nada quando ela chama: nem a frase
- * de "vou chamar alguém". Quem assumir fala com ele (ver `chamado.ts`).
+ * Desde 22/12/2026 o cliente recebe só uma frase curta e fixa quando ela
+ * chama, sem "vou chamar alguém". Quem assumir fala com ele (ver `chamado.ts`).
  */
 const CHAMAR_PESSOA: Anthropic.Beta.BetaTool = {
   name: "chamar_pessoa",
@@ -676,8 +676,8 @@ ${params.conhecimento.fixo}`;
         /**
          * Chamou uma pessoa, e só isso: acabou aqui, sem mais uma volta.
          *
-         * O cliente não recebe nada (ver `chamado.ts`), então não há o que
-         * a IA escrever -- e mais uma volta só gastaria uma chamada do
+         * O cliente recebe só a frase fixa (ver `chamado.ts`), então não há
+         * o que a IA escrever -- e mais uma volta só gastaria uma chamada do
          * modelo. Se a mesma volta fez outra coisa junto (criou um pedido,
          * gerou um Pix), ela ainda volta para contar ao cliente o que foi
          * feito, sem falar do chamado.
@@ -751,8 +751,8 @@ ${params.conhecimento.fixo}`;
  * quebrado no meio (erro da Anthropic, idas e voltas demais, resposta
  * vazia). Antes, a quebra virava silêncio e o dono só descobria olhando o
  * celular; depois virou uma frase de "já avisei o restaurante". Desde
- * 22/12/2026 o cliente não recebe frase nenhuma, mas o chamado vai para o
- * painel do mesmo jeito (ver `chamado.ts`).
+ * 22/12/2026 vai só uma frase curta e fixa, e o chamado vai para o painel
+ * do mesmo jeito (ver `chamado.ts`).
  */
 function semTexto(
   anexos: string[],

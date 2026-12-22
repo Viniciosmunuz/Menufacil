@@ -3,19 +3,19 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { mensagensAoCliente, TEXTO_DO_PIX, textoQuandoParou } from "@/server/ia/chamado";
+import { FRASE_AO_CHAMAR, mensagensAoCliente, TEXTO_DO_PIX, textoQuandoParou } from "@/server/ia/chamado";
 
 // Pedido dele em 22/12/2026: quando a Lia chama alguém do restaurante, o
 // cliente não recebe mais "vou chamar alguém, só um instante". O chamado
 // vai para o painel e quem assumir fala com ele.
 
 describe("o que o cliente recebe quando a Lia chama alguém", () => {
-  it("nada, quando ela só chamou", () => {
-    expect(mensagensAoCliente({ texto: textoQuandoParou(false), imagens: [], anexos: [] })).toEqual([]);
+  it("só a frase curta, quando ela chamou ou quebrou no meio", () => {
+    expect(mensagensAoCliente({ texto: textoQuandoParou(false), imagens: [], anexos: [] })).toEqual([FRASE_AO_CHAMAR]);
   });
 
-  it("nada, quando ela quebrou no meio e passou a conversa", () => {
-    expect(textoQuandoParou(false)).toBe("");
+  it("a frase curta não promete atendente", () => {
+    expect(FRASE_AO_CHAMAR).not.toMatch(/chamar|atendente|avisei|restaurante/i);
   });
 
   it("o Pix ainda vai, com a explicação, se ela gerou um antes de chamar", () => {
