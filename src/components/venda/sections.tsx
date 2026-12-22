@@ -171,7 +171,7 @@ function CelularesDoTopo() {
       className="relative mx-auto h-[21rem] w-full max-w-[24rem] overflow-hidden min-[400px]:h-[23rem] sm:h-[26rem] sm:max-w-[28rem] lg:h-[34rem] lg:max-w-none lg:overflow-visible"
     >
       <div className="absolute top-[11%] left-[2%] w-[47%] -rotate-[7deg]">
-        <Celular tela={TELAS.cardapio} sizes="(min-width: 1024px) 15rem, 12rem" />
+        <Celular tela={TELAS.cardapio} sizes="(min-width: 1024px) 15rem, 12rem" priority />
       </div>
       <div className="absolute top-0 right-[2%] w-[47%] -rotate-[4deg]">
         <Celular tela={TELAS.painel} sizes="(min-width: 1024px) 15rem, 12rem" priority />
@@ -200,8 +200,9 @@ function SelosDoTopo() {
 }
 
 /**
- * O topo: selo, título em duas cores, uma frase, os dois botões, os dois
- * celulares inclinados e a faixa com três selos.
+ * O topo: título em duas cores, uma frase, o botão, os dois celulares
+ * inclinados e a faixa com três selos. O selo de cima e o botão "Ver
+ * demonstração" saíram no mesmo dia, a pedido dele.
  *
  * 22/12/2026, no desenho da referência que ele mandou, com menos texto e
  * nas cores da marca nova: tudo alinhado à esquerda, a onda vermelha no
@@ -212,33 +213,21 @@ export function Topo() {
   return (
     <section id={SECOES.topo} className="palco-topo relative scroll-mt-20 overflow-hidden text-white">
       <OndaDoTopo />
-      <Miolo className="relative pt-8 pb-8 sm:pt-12 lg:pt-16 lg:pb-14">
+      <Miolo className="relative pt-10 pb-8 sm:pt-14 lg:pt-20 lg:pb-14">
         <div className="grid items-center lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2.5 rounded-full border border-brand/70 px-4 py-1.5 text-[0.74rem] font-bold tracking-[0.12em] text-white/90 uppercase">
-              <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
-              {TOPO.etiqueta}
-            </p>
-
-            <h1 className="mt-5 text-[2.5rem] leading-[1.02] font-extrabold tracking-tight min-[400px]:text-[2.75rem] sm:text-[3.4rem] lg:mt-6 lg:text-[3.6rem] xl:text-[4rem]">
+            <h1 className="text-[2.5rem] leading-[1.02] font-extrabold tracking-tight min-[400px]:text-[2.75rem] sm:text-[3.4rem] lg:text-[3.6rem] xl:text-[4rem]">
               <span className="block text-balance">{TOPO.titulo}</span> <span className="block text-balance text-brand">{TOPO.tituloDestaque}</span>
             </h1>
 
             <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mt-6">{TOPO.texto}</p>
 
-            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:items-center lg:mt-8">
+            {/* um botão só, no meio no celular; no computador, alinhado ao texto */}
+            <div className="mt-7 flex justify-center lg:mt-8 lg:justify-start">
               <BotaoDoForm className="shadow-[0_14px_30px_-12px_rgb(180_62_44/0.8)]">
                 {TOPO.botao}
                 <ArrowRight className="size-5" aria-hidden="true" />
               </BotaoDoForm>
-              {/* o segundo caminho: um botão de contorno que desce para o vídeo */}
-              <a
-                href={`#${SECOES.filme}`}
-                className="inline-flex h-13 items-center justify-center gap-2.5 rounded-control border border-brand/70 px-6 text-base font-bold whitespace-nowrap text-white transition-colors hover:border-brand hover:bg-white/5"
-              >
-                <CirclePlay className="size-5 text-brand" aria-hidden="true" />
-                {TOPO.secundario}
-              </a>
             </div>
           </div>
 

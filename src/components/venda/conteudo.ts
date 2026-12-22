@@ -79,14 +79,11 @@ export const SECOES = {
 export const TOPO = {
   // 22/12/2026: o topo no desenho da referência que ele mandou, com menos
   // texto -- uma frase curta embaixo do título e três selos no pé.
-  etiqueta: "Tecnologia para restaurantes",
   titulo: "Seu restaurante mais organizado.",
   tituloDestaque: "Seus pedidos mais fáceis.",
   texto: "Cardápio digital, delivery e atendimento com IA num só sistema.",
   /** o botão principal: leva ao cadastro, no fim da página */
   botao: "Quero conhecer o sistema",
-  /** o segundo caminho: desce para o vídeo do sistema funcionando */
-  secundario: "Ver demonstração",
   // O teste de 7 dias saiu da página em 17/12/2026, a pedido dele.
 };
 
