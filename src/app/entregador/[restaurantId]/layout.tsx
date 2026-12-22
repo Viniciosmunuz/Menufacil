@@ -26,7 +26,7 @@ import type { Metadata, Viewport } from "next";
 // painel. O nome curto também é outro: appleWebApp.title.
 export const metadata: Metadata = {
   manifest: "/entregador/manifest",
-  title: { default: "MenuFácil Entregas", template: "%s · Entregas" },
+  title: { default: "Menu Fácil Entregas", template: "%s · Entregas" },
   appleWebApp: { capable: true, title: "Entregas", statusBarStyle: "black-translucent" },
 };
 

@@ -44,7 +44,7 @@ export const FEATURES: Feature[] = [
   {
     key: "fullDeliveryEnabled",
     label: "100% Delivery",
-    hint: "O pedido todo dentro do MenuFácil: Pix pela conta do próprio restaurante, acompanhamento e conversa com o cliente. Libera a seção Entrega no painel dele, onde ele escolhe entre continuar no WhatsApp ou passar para o 100% Delivery.",
+    hint: "O pedido todo dentro do Menu Fácil: Pix pela conta do próprio restaurante, acompanhamento e conversa com o cliente. Libera a seção Entrega no painel dele, onde ele escolhe entre continuar no WhatsApp ou passar para o 100% Delivery.",
   },
   {
     key: "salaoEnabled",

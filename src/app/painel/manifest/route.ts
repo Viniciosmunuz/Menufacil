@@ -2,7 +2,7 @@
 // os pedidos do restaurante, e não a página inicial do site.
 export function GET() {
   const manifest = {
-    name: "MenuFácil Painel",
+    name: "Menu Fácil Painel",
     short_name: "Painel",
     description: "Pedidos, cardápio e ajustes do seu restaurante.",
     lang: "pt-BR",

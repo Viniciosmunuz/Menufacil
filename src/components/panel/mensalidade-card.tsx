@@ -23,7 +23,7 @@ export function MensalidadeCard({ situacao, restaurante }: { situacao: SituacaoD
   // a conversa já abre dizendo quem é e de que mês se trata: do outro lado,
   // "oi" sem contexto vira uma pergunta a mais no meio do movimento
   const whatsapp = linkWhatsappMenuFacil(
-    `Olá! Sou do ${restaurante} e quero regularizar a mensalidade do MenuFácil de ${competenciaLabel(competencia)}.`,
+    `Olá! Sou do ${restaurante} e quero regularizar a mensalidade do Menu Fácil de ${competenciaLabel(competencia)}.`,
   );
 
   return (

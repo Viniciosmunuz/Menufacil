@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { LogoIcon } from "@/components/brand/logo";
+import { LogoIcon, LogoNome } from "@/components/brand/logo";
 import { OrdersLive } from "@/components/panel/orders-live";
 import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { requireRestaurantAccess } from "@/server/auth/dal";
@@ -60,9 +60,7 @@ export default async function PainelDeSenhasPage({ params }: PageProps<"/painel/
         <div className="flex min-w-0 items-center gap-[1.4vw]">
           <LogoIcon className="h-[6.5vw] max-h-24" />
           <div className="min-w-0 leading-none">
-            <p className="text-[3.4vw] font-extrabold tracking-tight">
-              Menu<span className="text-brand">Fácil</span>
-            </p>
+            <LogoNome className="h-[3vw] text-brand" />
             <p className="mt-[0.6vw] truncate text-[1.2vw] font-bold tracking-[0.35em] text-muted uppercase">
               {restaurant.name}
             </p>
@@ -107,7 +105,7 @@ function DaVez({ senha }: { senha: SenhaNaTela | null }) {
 
       {senha ? (
         <div className="my-auto flex flex-col items-center">
-          <span className={`${tamanho} leading-[0.82] font-extrabold tabular-nums drop-shadow-[0_0_2vw_rgb(249_104_11/0.35)]`}>
+          <span className={`${tamanho} leading-[0.82] font-extrabold tabular-nums drop-shadow-[0_0_2vw_rgb(180_62_44/0.35)]`}>
             {senha.number}
           </span>
           {/* o nome resolve quando duas senhas ficam prontas quase juntas */}

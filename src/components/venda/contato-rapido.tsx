@@ -84,7 +84,7 @@ export function CadastroRapido() {
           </div>
           {state.error && <p className="mt-2 text-sm font-bold text-danger">{state.error}</p>}
 
-          <Enviar className="mt-4 flex h-14 items-center justify-center gap-2 rounded-xl bg-brand text-[1.05rem] font-bold text-brand-ink shadow-[0_14px_30px_-12px_rgb(249_104_11/0.8)] transition-colors hover:bg-brand-hover">
+          <Enviar className="mt-4 flex h-14 items-center justify-center gap-2 rounded-xl bg-brand text-[1.05rem] font-bold text-brand-ink shadow-[0_14px_30px_-12px_rgb(180_62_44/0.8)] transition-colors hover:bg-brand-hover">
             Quero conhecer o sistema
             <ArrowRight className="size-5" aria-hidden="true" />
           </Enviar>

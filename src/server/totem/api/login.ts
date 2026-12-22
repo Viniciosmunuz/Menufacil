@@ -76,7 +76,7 @@ export async function login(request: Request) {
     .map((o) => o.restaurant)
     .filter((r) => r.totemEnabled && r.status === "ACTIVE");
   if (restaurantes.length === 0) {
-    return Response.json({ erro: "O totem ainda não está liberado para o seu restaurante. Fale com o MenuFácil." }, { status: 403 });
+    return Response.json({ erro: "O totem ainda não está liberado para o seu restaurante. Fale com o Menu Fácil." }, { status: 403 });
   }
 
   const restaurante = escolhido

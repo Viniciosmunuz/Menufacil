@@ -65,8 +65,8 @@ export default async function PanelIndexPage() {
             <h1 className="text-2xl font-extrabold">Acesso indisponível</h1>
             <p className="mt-2 text-muted">
               {ownerships.length > 0
-                ? "O seu restaurante está temporariamente bloqueado. Fale com a equipe MenuFácil para regularizar."
-                : "Sua conta ainda não está ligada a nenhum restaurante. Fale com a equipe MenuFácil."}
+                ? "O seu restaurante está temporariamente bloqueado. Fale com a equipe Menu Fácil para regularizar."
+                : "Sua conta ainda não está ligada a nenhum restaurante. Fale com a equipe Menu Fácil."}
             </p>
           </>
         )}

@@ -145,7 +145,7 @@ type RespostaToken = {
 
 async function pedirToken(corpo: Record<string, string>): Promise<{ ok: true; tokens: TokensMp } | { ok: false; erro: string }> {
   const app = aplicativo();
-  if (!app) return { ok: false, erro: "O MenuFácil ainda não tem um aplicativo cadastrado no Mercado Pago." };
+  if (!app) return { ok: false, erro: "O Menu Fácil ainda não tem um aplicativo cadastrado no Mercado Pago." };
 
   const controle = new AbortController();
   const relogio = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);

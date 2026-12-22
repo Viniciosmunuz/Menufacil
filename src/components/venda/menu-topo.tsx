@@ -4,6 +4,7 @@ import { LogIn, Menu, MessageCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { Logo } from "@/components/brand/logo";
 import { buttonClasses } from "@/components/ui/button";
 import { SECOES } from "./conteudo";
 
@@ -91,9 +92,7 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
           />
           <div className="absolute inset-x-0 top-0 flex max-h-dvh flex-col overflow-y-auto rounded-b-card bg-bg pb-5 text-ink shadow-[0_20px_40px_-12px_rgb(0_0_0/0.35)]">
             <div className="flex h-14 items-center justify-between px-4">
-              <span className="text-base font-extrabold tracking-tight">
-                Menu<span className="text-brand">Fácil</span>
-              </span>
+              <Logo iconClassName="h-7" />
               <button
                 type="button"
                 onClick={() => setAberto(false)}

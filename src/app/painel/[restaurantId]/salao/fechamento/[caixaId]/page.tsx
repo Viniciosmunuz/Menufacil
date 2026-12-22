@@ -100,7 +100,7 @@ export default async function FechamentoPage({ params }: PageProps<"/painel/[res
         </p>
       )}
 
-      <p className="mt-6 text-center text-xs">MenuFácil</p>
+      <p className="mt-6 text-center text-xs">Menu Fácil</p>
 
       {/* a volta ao salão, que não sai no papel: é a última tela da noite, e
           daqui o dono abre o caixa do dia seguinte */}

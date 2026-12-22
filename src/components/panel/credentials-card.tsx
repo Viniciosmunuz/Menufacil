@@ -21,7 +21,7 @@ export function CredentialsCard({ credentials, title }: { credentials: Credentia
   const loginUrl = `${origin}/entrar`;
 
   const message = [
-    `Olá, ${credentials.name}! Seu acesso ao painel do MenuFácil:`,
+    `Olá, ${credentials.name}! Seu acesso ao painel do Menu Fácil:`,
     "",
     `Endereço: ${loginUrl}`,
     `E-mail: ${credentials.email}`,

@@ -46,7 +46,7 @@ export async function pedirAjuda(_prev: SuporteFormState, formData: FormData): P
 
   // a conversa já abre dizendo de qual restaurante é e do que se trata:
   // do outro lado, descobrir isso custa duas perguntas e uma hora
-  const texto = `*Suporte MenuFácil*\n\nRestaurante: ${acesso.restaurant.name}\nQuem fala: ${acesso.user.name}\nAssunto: ${assunto}\n\n${mensagem}`;
+  const texto = `*Suporte Menu Fácil*\n\nRestaurante: ${acesso.restaurant.name}\nQuem fala: ${acesso.user.name}\nAssunto: ${assunto}\n\n${mensagem}`;
   const link = linkWhatsappMenuFacil(texto);
   redirect(link ?? `/painel/${restaurantId}/suporte`);
 }

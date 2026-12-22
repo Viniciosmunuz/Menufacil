@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/restaurante/[slug
     : { url: `${appUrl()}/apple-icon.png`, width: 180, height: 180 };
   return {
     title: r.name,
-    description: `Cardápio e pedidos de ${r.name} no MenuFácil.`,
+    description: `Cardápio e pedidos de ${r.name} no Menu Fácil.`,
     openGraph: { title: r.name, description: "Veja o cardápio e faça seu pedido.", images: [image] },
     twitter: { card: "summary" },
   };
@@ -159,7 +159,7 @@ export default async function RestaurantPage({ params, searchParams }: PageProps
                   style={enquadramentoDaCapa(r)}
                 />
               ) : (
-                <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_70%_30%,rgb(249_104_11/0.25),transparent_60%)]">
+                <div className="grid size-full place-items-center bg-[radial-gradient(circle_at_70%_30%,rgb(180_62_44/0.25),transparent_60%)]">
                   <LogoIcon className="h-16 opacity-50" />
                 </div>
               )}

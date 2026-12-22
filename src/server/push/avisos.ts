@@ -179,7 +179,7 @@ export async function avisarRecadoDoMenuFacil(params: { restaurantId: string; te
 /** o dono apertou "testar": mesmo caminho de um pedido de verdade */
 export async function avisarTeste(restaurantId: string) {
   return enviarParaORestaurante(restaurantId, {
-    titulo: "Teste do MenuFácil",
+    titulo: "Teste do Menu Fácil",
     corpo: "Se você está vendo isto, os avisos estão funcionando.",
     tag: `teste-${Date.now()}`,
   });

@@ -15,7 +15,7 @@ import { createLead, type LeadState } from "./actions";
 export function LeadForm({
   submitLabel = "Quero cadastrar meu restaurante",
   successTitle = "Recebemos seu contato!",
-  successText = "A equipe MenuFácil vai chamar você no WhatsApp para montar o seu cardápio.",
+  successText = "A equipe Menu Fácil vai chamar você no WhatsApp para montar o seu cardápio.",
   footer,
 }: {
   submitLabel?: string;

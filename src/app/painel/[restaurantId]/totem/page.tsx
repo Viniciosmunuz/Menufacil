@@ -48,7 +48,7 @@ const RECADOS: Record<string, { tom: "success" | "danger" | "warning"; texto: st
   ok: { tom: "success", texto: "Conta do Mercado Pago conectada. O totem já cobra por ela." },
   "sem-aplicativo": {
     tom: "warning",
-    texto: "Este servidor ainda não está cadastrado como aplicativo no Mercado Pago. Fale com o suporte do MenuFácil.",
+    texto: "Este servidor ainda não está cadastrado como aplicativo no Mercado Pago. Fale com o suporte do Menu Fácil.",
   },
   negado: { tom: "warning", texto: "A autorização foi cancelada no Mercado Pago. Nada mudou aqui." },
   erro: { tom: "danger", texto: "Não consegui concluir a conexão com o Mercado Pago. Tente de novo." },
@@ -384,7 +384,7 @@ export default async function TotemPage({ params, searchParams }: PageProps<"/pa
           }
         >
           <p className="text-sm text-muted">
-            O dinheiro cai direto na sua conta: o MenuFácil só manda a cobrança para a sua maquininha e não fica com nada
+            O dinheiro cai direto na sua conta: o Menu Fácil só manda a cobrança para a sua maquininha e não fica com nada
             no meio.
           </p>
 
@@ -422,7 +422,7 @@ export default async function TotemPage({ params, searchParams }: PageProps<"/pa
                   <strong className="text-ink">1.</strong> Toque em Conectar Mercado Pago. Você sai para o site deles.
                 </li>
                 <li>
-                  <strong className="text-ink">2.</strong> Entre com a conta do restaurante e autorize o MenuFácil.
+                  <strong className="text-ink">2.</strong> Entre com a conta do restaurante e autorize o Menu Fácil.
                 </li>
                 <li>
                   <strong className="text-ink">3.</strong> Você volta para esta tela, e o totem já cobra por ela.
@@ -435,7 +435,7 @@ export default async function TotemPage({ params, searchParams }: PageProps<"/pa
               ) : (
                 <Alert tone="warning">
                   Este servidor ainda não está preparado para conectar contas do Mercado Pago. Fale com o suporte do
-                  MenuFácil.
+                  Menu Fácil.
                 </Alert>
               )}
               <details className="group rounded-control border border-line">
@@ -504,7 +504,7 @@ function AvisoSemChave() {
   return (
     <Alert tone="warning">
       Este servidor ainda não está preparado para guardar o token do Mercado Pago com segurança. Fale com a equipe do
-      MenuFácil antes de colar.
+      Menu Fácil antes de colar.
     </Alert>
   );
 }

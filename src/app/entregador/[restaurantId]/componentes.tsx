@@ -47,7 +47,7 @@ export function Faixa({
         <span className="flex items-center gap-2">
           <LogoIcon className="h-7 text-white" />
           <span className="text-base leading-none font-extrabold">
-            MenuFácil
+            Menu Fácil
             <span className="mt-0.5 block text-[0.55rem] font-bold tracking-[0.25em] text-white/70 uppercase">Entregas</span>
           </span>
         </span>

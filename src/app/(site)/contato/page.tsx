@@ -29,7 +29,7 @@ export default function ContactPage() {
         </Card>
         {(email || whatsapp) && (
           <Card className="flex flex-col gap-3 text-sm">
-            <p className="font-extrabold">Equipe MenuFácil</p>
+            <p className="font-extrabold">Equipe Menu Fácil</p>
             {whatsapp && (
               <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 font-bold hover:text-brand">
                 <MessageCircle className="size-4 text-faint" aria-hidden="true" />

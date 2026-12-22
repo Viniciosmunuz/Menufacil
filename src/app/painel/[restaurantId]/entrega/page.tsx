@@ -44,7 +44,7 @@ const RECADOS: Record<string, { tom: "success" | "danger" | "warning"; texto: st
   ok: { tom: "success", texto: "Conta do Mercado Pago conectada. O Pix do seu delivery já cai nela." },
   "sem-aplicativo": {
     tom: "warning",
-    texto: "Este servidor ainda não está cadastrado como aplicativo no Mercado Pago. Fale com o suporte do MenuFácil.",
+    texto: "Este servidor ainda não está cadastrado como aplicativo no Mercado Pago. Fale com o suporte do Menu Fácil.",
   },
   negado: { tom: "warning", texto: "A autorização foi cancelada no Mercado Pago. Nada mudou aqui." },
   expirado: { tom: "warning", texto: "A volta do Mercado Pago demorou demais. Toque em Conectar e faça de novo." },
@@ -99,7 +99,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
       {!temChave && (
         <Alert tone="danger">
           Este servidor ainda não tem a chave que guarda o token do Mercado Pago. Enquanto isso não for resolvido, não dá para
-          conectar a conta. Fale com o suporte do MenuFácil.
+          conectar a conta. Fale com o suporte do Menu Fácil.
         </Alert>
       )}
 
@@ -193,7 +193,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
         {!conta.conectada && (
           <>
             <p className="text-sm text-muted">
-              O dinheiro do Pix cai na <strong className="text-ink">sua</strong> conta, direto. O MenuFácil não fica no meio do
+              O dinheiro do Pix cai na <strong className="text-ink">sua</strong> conta, direto. O Menu Fácil não fica no meio do
               caminho: ele só pede ao Mercado Pago para gerar o QR em seu nome e escuta a confirmação. Você autoriza na sua
               conta e pode cortar o acesso por lá quando quiser.
             </p>
@@ -202,7 +202,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
                 <strong className="text-ink">1.</strong> Toque em Conectar Mercado Pago. Você sai para o site deles.
               </li>
               <li>
-                <strong className="text-ink">2.</strong> Entre com a conta do seu restaurante e autorize o MenuFácil.
+                <strong className="text-ink">2.</strong> Entre com a conta do seu restaurante e autorize o Menu Fácil.
               </li>
               <li>
                 <strong className="text-ink">3.</strong> Você volta para esta tela com a conta ligada.
@@ -210,7 +210,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
             </ol>
             {!podeLigar && (
               <Alert tone="warning">
-                Este servidor ainda não está cadastrado como aplicativo no Mercado Pago. Fale com o suporte do MenuFácil.
+                Este servidor ainda não está cadastrado como aplicativo no Mercado Pago. Fale com o suporte do Menu Fácil.
               </Alert>
             )}
           </>
@@ -307,7 +307,7 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
           ) : comNumeros && resumo && resumo.pedidos.pagos > 0 ? (
             <p className="mt-1 text-sm text-warning">
               Nenhum aviso chegou até agora, e já houve pedido pago. Enquanto for assim, o pagamento só confirma com a tela do
-              cliente aberta. Vale avisar o suporte do MenuFácil.
+              cliente aberta. Vale avisar o suporte do Menu Fácil.
             </p>
           ) : (
             <p className="mt-1 text-sm text-muted">Nada ainda — o primeiro aparece aqui depois da primeira venda por Pix.</p>
@@ -315,9 +315,9 @@ export default async function EntregaPage({ params, searchParams }: PageProps<"/
         </div>
 
         <p className="text-sm text-muted">
-          Quando o cliente paga, o Mercado Pago avisa o MenuFácil na hora, e o pedido aparece aqui como pago mesmo que ele
+          Quando o cliente paga, o Mercado Pago avisa o Menu Fácil na hora, e o pedido aparece aqui como pago mesmo que ele
           tenha fechado o navegador ou pago pelo aplicativo do banco em outro aparelho. Enquanto a tela do Pix está aberta, o
-          MenuFácil ainda pergunta sozinho de poucos em poucos segundos — são duas redes para a mesma coisa, e o pedido não é
+          Menu Fácil ainda pergunta sozinho de poucos em poucos segundos — são duas redes para a mesma coisa, e o pedido não é
           marcado como pago duas vezes.
         </p>
 

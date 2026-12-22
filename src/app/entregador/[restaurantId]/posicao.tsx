@@ -82,7 +82,7 @@ export function MandaPosicao({ ativo }: { ativo: boolean }) {
 
   return (
     <p className="rounded-control border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-warning">
-      Este celular não está deixando o MenuFácil ver a localização, então o cliente não acompanha você no mapa. Para liberar, toque no
+      Este celular não está deixando o Menu Fácil ver a localização, então o cliente não acompanha você no mapa. Para liberar, toque no
       cadeado ao lado do endereço e permita a localização.
     </p>
   );

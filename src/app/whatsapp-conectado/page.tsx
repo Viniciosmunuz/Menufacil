@@ -29,8 +29,8 @@ export default async function WhatsappConectadoPage({ searchParams }: PageProps<
       </h1>
       <p className="text-muted">
         {deuCerto
-          ? "Pronto. Você continua usando o WhatsApp no celular normalmente. Já pode fechar esta página — a equipe do MenuFácil cuida do resto."
-          : "Pode tentar de novo pelo mesmo link. Se não der certo, fale com a equipe do MenuFácil."}
+          ? "Pronto. Você continua usando o WhatsApp no celular normalmente. Já pode fechar esta página — a equipe do Menu Fácil cuida do resto."
+          : "Pode tentar de novo pelo mesmo link. Se não der certo, fale com a equipe do Menu Fácil."}
       </p>
     </main>
   );

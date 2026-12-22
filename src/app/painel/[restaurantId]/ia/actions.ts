@@ -263,11 +263,11 @@ export async function ligarIaDoRestaurante(
   if (!atendente?.phoneNumberId && !atendente?.zapiChannelId && !atendente?.uazapiToken)
     return {
       error:
-        "O WhatsApp ainda não foi conectado. Fale com o suporte do MenuFácil.",
+        "O WhatsApp ainda não foi conectado. Fale com o suporte do Menu Fácil.",
     };
   if (ligar && !iaConfigurada())
     return {
-      error: "A IA ainda não está liberada. Fale com o suporte do MenuFácil.",
+      error: "A IA ainda não está liberada. Fale com o suporte do Menu Fácil.",
     };
 
   await db.atendenteIa.update({
@@ -432,7 +432,7 @@ export async function conectarWhatsapp(restaurantId: string): Promise<EstadoDaCo
   }
   if (!servidorDaConta()) {
     console.error("[ia] conectar pedido sem UAZAPI_SERVER/UAZAPI_ADMIN_TOKEN no ambiente");
-    return { ...vazio, error: "A conexão por aqui ainda não está disponível. Fale com o suporte do MenuFácil." };
+    return { ...vazio, error: "A conexão por aqui ainda não está disponível. Fale com o suporte do Menu Fácil." };
   }
 
   const atendente = await db.atendenteIa.findUnique({
@@ -456,7 +456,7 @@ export async function conectarWhatsapp(restaurantId: string): Promise<EstadoDaCo
       // o nome é o que aparece no painel da uazapi: sem o id, duas
       // hamburguerias com o mesmo nome viram um palpite
       nome: `${restaurant.name} (${restaurant.id.slice(-6)})`,
-      sistema: "MenuFácil",
+      sistema: "Menu Fácil",
     });
     if (!criada) {
       return { ...vazio, error: "Não consegui criar a conexão agora. Tente de novo em alguns minutos." };
@@ -506,8 +506,8 @@ export async function conectarWhatsapp(restaurantId: string): Promise<EstadoDaCo
     return {
       ...vazio,
       error:
-        "O pacote de números do MenuFácil está cheio, então não dá para conectar mais um agora." +
-        " Isso não se resolve tentando de novo: fale com o suporte do MenuFácil para liberar uma vaga.",
+        "O pacote de números do Menu Fácil está cheio, então não dá para conectar mais um agora." +
+        " Isso não se resolve tentando de novo: fale com o suporte do Menu Fácil para liberar uma vaga.",
     };
   }
   if (!pareamento) {

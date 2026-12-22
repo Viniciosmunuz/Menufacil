@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 // nome e o ícone do atalho — e faz ele abrir sem a barra do navegador.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MenuFácil",
-    short_name: "MenuFácil",
+    name: "Menu Fácil",
+    short_name: "Menu Fácil",
     description: "Cardápio digital e pedidos para restaurantes, lanchonetes e pizzarias.",
     lang: "pt-BR",
     start_url: "/",

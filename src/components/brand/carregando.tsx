@@ -2,7 +2,14 @@ import { cn } from "@/lib/cn";
 
 import { LogoMark } from "./logo";
 
-// A marca enquanto o sistema carrega: a cúpula com uma luz laranja
+// o quadro do símbolo da marca (ver SIMBOLO_VIEWBOX em logo.tsx)
+const X0 = 148.36;
+const Y0 = 213.68;
+const LARGURA = 314.78;
+const ALTURA = 321.38;
+const FAIXA = 170;
+
+// A marca enquanto o sistema carrega: o símbolo com uma luz da cor da marca
 // atravessando por dentro, da esquerda para a direita -- o sentido para
 // onde as linhas de velocidade já apontam.
 //
@@ -25,7 +32,7 @@ export function MarcaCarregando({ id = "marca-carregando", className }: { id?: s
   const recorte = `${id}-recorte`;
   const luz = `${id}-luz`;
   return (
-    <svg viewBox="0 0 956 616" className={cn("w-auto text-brand", className ?? "h-16 sm:h-20")} aria-hidden="true">
+    <svg viewBox={`${X0} ${Y0} ${LARGURA} ${ALTURA}`} className={cn("w-auto text-brand", className ?? "h-16 sm:h-20")} aria-hidden="true">
       <defs>
         {/* o recorte é a própria marca; `clipRule` é herdado daqui */}
         <clipPath id={recorte} clipRule="evenodd">
@@ -40,10 +47,10 @@ export function MarcaCarregando({ id = "marca-carregando", className }: { id?: s
       </defs>
       <g clipPath={`url(#${recorte})`}>
         {/* a marca parada, no laranja fraco de fundo */}
-        <rect x="0" y="0" width="956" height="616" fill="currentColor" opacity="0.22" />
+        <rect x={X0} y={Y0} width={LARGURA} height={ALTURA} fill="currentColor" opacity="0.22" />
         {/* e a luz atravessando */}
-        <rect y="0" width="520" height="616" fill={`url(#${luz})`}>
-          <animate attributeName="x" from="-520" to="956" dur={VOLTA} repeatCount="indefinite" />
+        <rect y={Y0} width={FAIXA} height={ALTURA} fill={`url(#${luz})`}>
+          <animate attributeName="x" from={X0 - FAIXA} to={X0 + LARGURA} dur={VOLTA} repeatCount="indefinite" />
         </rect>
       </g>
     </svg>

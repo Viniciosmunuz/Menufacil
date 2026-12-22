@@ -73,7 +73,7 @@ export function Cenario({
         </svg>
         <p className="absolute right-[6vw] bottom-[2.2vh] flex items-center gap-1.5 text-sm font-extrabold text-white">
           <LogoIcon className="size-4" />
-          MenuFácil
+          Menu Fácil
         </p>
       </div>
     </div>
@@ -84,7 +84,7 @@ export function Cenario({
 export function MarcaDoRestaurante({ nome, logoUrl, frase }: { nome: string; logoUrl: string | null; frase: string }) {
   return (
     <div className="flex flex-col items-center">
-      <div className="relative grid size-[min(26vw,15vh)] place-items-center overflow-hidden rounded-full border-4 border-white bg-white shadow-[0_8px_30px_rgb(249_104_11/0.25)]">
+      <div className="relative grid size-[min(26vw,15vh)] place-items-center overflow-hidden rounded-full border-4 border-white bg-white shadow-[0_8px_30px_rgb(180_62_44/0.25)]">
         {logoUrl ? (
           <Image src={logoUrl} alt="" fill priority sizes="(max-width: 768px) 26vw, 200px" className="object-cover" />
         ) : (

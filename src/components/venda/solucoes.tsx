@@ -98,7 +98,7 @@ export function Solucoes() {
       <div
         id="solucao-painel"
         role="tabpanel"
-        className="mx-auto mt-8 grid max-w-5xl overflow-hidden rounded-[1.25rem] border border-line bg-bg shadow-[0_30px_60px_-45px_rgb(29_32_38/0.45)] sm:mt-10 md:grid-cols-[0.95fr_1.05fr]"
+        className="mx-auto mt-8 grid max-w-5xl overflow-hidden rounded-[1.25rem] border border-line bg-bg shadow-[0_30px_60px_-45px_rgb(54_37_32/0.45)] sm:mt-10 md:grid-cols-[0.95fr_1.05fr]"
       >
         <div className="p-7 sm:p-9">
           <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -119,7 +119,7 @@ export function Solucoes() {
 
         <div
           aria-hidden="true"
-          className="relative h-[22rem] border-t border-line bg-[radial-gradient(90%_70%_at_80%_100%,rgb(249_104_11/0.16),transparent_65%),linear-gradient(160deg,#f6f7f9,#e9ecf0)] sm:h-[26rem] md:h-auto md:min-h-[27rem] md:border-t-0 md:border-l"
+          className="relative h-[22rem] border-t border-line bg-[radial-gradient(90%_70%_at_80%_100%,rgb(180_62_44/0.16),transparent_65%),linear-gradient(160deg,#fdf6f0,#f6e6d8)] sm:h-[26rem] md:h-auto md:min-h-[27rem] md:border-t-0 md:border-l"
         >
           <Palco id={atual.id} />
         </div>

@@ -16,7 +16,7 @@ export function SiteHeader() {
     <header className="z-30 border-b border-line bg-bg/90 backdrop-blur lg:sticky lg:top-0">
       <div className="mx-auto flex max-w-[90rem] items-center gap-2 px-4 py-3 sm:gap-3 lg:px-6">
         <MobileMenu />
-        <Link href="/" className="min-w-0 shrink" aria-label="MenuFácil: início">
+        <Link href="/" className="min-w-0 shrink" aria-label="Menu Fácil: início">
           <Logo />
         </Link>
         <CartIconLink className="ml-auto" />

@@ -122,7 +122,7 @@ export default async function PapelDoCaixaPage({ params }: PageProps<"/painel/[r
         </>
       )}
 
-      <p className="mt-6 text-center text-xs">MenuFácil</p>
+      <p className="mt-6 text-center text-xs">Menu Fácil</p>
 
       {/* a via sai sozinha ao abrir, como as outras do sistema */}
       <script dangerouslySetInnerHTML={{ __html: "window.onload = function(){ window.print(); }" }} />

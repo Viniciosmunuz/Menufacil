@@ -20,14 +20,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/entrar">) 
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <Link href="/" className="mb-8" aria-label="MenuFácil: voltar para o início">
+      <Link href="/" className="mb-8" aria-label="Menu Fácil: voltar para o início">
         <Logo empilhada />
       </Link>
 
       <Card className="w-full max-w-md">
         <h1 className="text-2xl font-extrabold">Entrar no painel</h1>
         <p className="mt-1 mb-6 text-muted">
-          Acesso para restaurantes parceiros e para a equipe MenuFácil.
+          Acesso para restaurantes parceiros e para a equipe Menu Fácil.
         </p>
         <LoginForm returnTo={returnTo} />
       </Card>
@@ -39,7 +39,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/entrar">) 
       <p className="mt-6 max-w-md text-center text-sm text-faint">
         Ainda não é parceiro?{" "}
         <Link href="/" className="font-bold text-brand hover:underline">
-          Conheça o MenuFácil
+          Conheça o Menu Fácil
         </Link>
       </p>
     </main>

@@ -88,7 +88,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
     return { error: "E-mail, CPF, telefone ou senha incorretos.", email: typedEmail };
   }
   if (user.status !== "ACTIVE") {
-    return { error: "Esta conta está desativada. Fale com o suporte do MenuFácil.", email: typedEmail };
+    return { error: "Esta conta está desativada. Fale com o suporte do Menu Fácil.", email: typedEmail };
   }
 
   await esquecerTentativas(email);

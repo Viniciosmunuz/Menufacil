@@ -69,7 +69,7 @@ export default async function SuportePage({ params }: PageProps<"/painel/[restau
     // botão terminava sozinho a um palmo do campo. Aqui dentro são duas
     // perguntas curtas, e duas perguntas curtas pedem uma coluna.
     <div className="flex max-w-3xl flex-col gap-5">
-      <PageHeader title="Suporte" description="Conte o que está acontecendo. A conversa abre no WhatsApp do MenuFácil com tudo escrito." />
+      <PageHeader title="Suporte" description="Conte o que está acontecendo. A conversa abre no WhatsApp do Menu Fácil com tudo escrito." />
 
       {doSuporte.map((c) => (
         <Card key={c.id} className="flex flex-col gap-3 border-brand/40">

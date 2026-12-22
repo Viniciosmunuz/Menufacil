@@ -90,7 +90,7 @@ export default async function AjustesDoGarcomPage({ params }: PageProps<"/garcom
           A primeira porta é o dono: quase tudo que trava o garçom -- a
           permissão, o caixa fechado, a mesa que sumiu -- se resolve ali
           mesmo, e no meio do movimento ele é quem está por perto. O
-          MenuFácil fica embaixo, para quando o problema for do sistema.
+          Menu Fácil fica embaixo, para quando o problema for do sistema.
           É também o que a loja de aplicativos da Stone exige: uma seção
           de contato visível dentro do aplicativo. */}
       <section className="flex flex-col gap-2">
@@ -104,14 +104,14 @@ export default async function AjustesDoGarcomPage({ params }: PageProps<"/garcom
             </span>
           </p>
           <a
-            href={linkWhatsappMenuFacil("Olá! Sou garçom e preciso de ajuda com o MenuFácil.") ?? "#"}
+            href={linkWhatsappMenuFacil("Olá! Sou garçom e preciso de ajuda com o Menu Fácil.") ?? "#"}
             target="_blank"
             rel="noopener"
             className="flex items-start gap-3 px-4 py-3 active:bg-surface-2"
           >
             <MessageCircle className="mt-0.5 size-5 shrink-0 text-brand" aria-hidden="true" />
             <span className="min-w-0">
-              <span className="block font-bold">Suporte do MenuFácil</span>
+              <span className="block font-bold">Suporte do Menu Fácil</span>
               <span className="block text-sm text-muted">WhatsApp {TELEFONE_MENUFACIL}</span>
             </span>
           </a>

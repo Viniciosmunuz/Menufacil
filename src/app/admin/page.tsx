@@ -124,7 +124,7 @@ export default async function AdminOverviewPage() {
     <div className="flex flex-col gap-5">
       {/* O cabeçalho saiu inteiro.
 
-          Trazia "MenuFácil · plataforma", "Visão geral", "Como a
+          Trazia "Menu Fácil · plataforma", "Visão geral", "Como a
           plataforma está hoje" e a data por extenso -- quatro linhas que
           ninguém lê duas vezes, empurrando o primeiro número para baixo. O
           botão de novo restaurante foi junto: ele já mora na aba
@@ -273,7 +273,7 @@ export default async function AdminOverviewPage() {
           Assinaturas so se abre quando ja lembrou. */}
       {contas.length > 0 && (
         <section>
-          <SectionTitle description="Contas da plataforma. Sem elas, o MenuFácil para para todos.">
+          <SectionTitle description="Contas da plataforma. Sem elas, o Menu Fácil para para todos.">
             Assinaturas vencendo
           </SectionTitle>
           <ul className="grid grid-cols-1 gap-2 md:grid-cols-2">

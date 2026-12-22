@@ -79,7 +79,7 @@ export function StatusCard({
     return (
       <div className="rounded-card border border-warning/30 bg-warning/10 px-5 py-4">
         <p className="font-bold text-warning">Pedido de publicação enviado.</p>
-        <p className="mt-1 text-sm text-muted">A equipe MenuFácil vai conferir e colocar seu restaurante no ar. Você pode continuar ajustando o cardápio.</p>
+        <p className="mt-1 text-sm text-muted">A equipe Menu Fácil vai conferir e colocar seu restaurante no ar. Você pode continuar ajustando o cardápio.</p>
       </div>
     );
   }
@@ -88,7 +88,7 @@ export function StatusCard({
     return (
       <div className="rounded-card border border-line bg-surface px-5 py-4">
         <p className="font-bold">Seu restaurante está desativado e não aparece no site.</p>
-        <p className="mt-1 text-sm text-muted">Fale com a equipe MenuFácil para voltar ao ar.</p>
+        <p className="mt-1 text-sm text-muted">Fale com a equipe Menu Fácil para voltar ao ar.</p>
       </div>
     );
   }

@@ -8,7 +8,13 @@
    sistema. (Até 25/10/2026 o sistema inteiro era preto.)
    ============================================================ */
 @theme {
-  /* A hierarquia, do jeito que ele definiu em 15/11/2026: branco manda,
+  /* Identidade de 22/12/2026 (material do designer): vermelho #B43E2C
+     para marca e destaques, amarelo #EDBA55 para apoio e chamadas, creme
+     #F9E6D5 para fundos e respiro, marrom escuro #362520 para textos e
+     contraste. O branco continua sendo o fundo do sistema, a pedido dele.
+     Vale no tema padrão de todo restaurante; o Brasa fica como estava.
+
+     A hierarquia, do jeito que ele definiu em 15/11/2026: branco manda,
      laranja vem em segundo, e o creme aparece pouco.
      Até aqui o creme era a cor do cartão -- e como quase tudo na tela é
      cartão, ele acabava cobrindo mais área do que o branco e do que o
@@ -16,27 +22,38 @@
      o creme ficou só no miúdo: campo, botão secundário, etiqueta, trilho. */
   --color-bg: #ffffff;
   --color-surface: #ffffff;
-  --color-surface-2: #f6f1ea;
-  --color-surface-3: #efe7db;
-  --color-line: #e2d8c8;
-  --color-line-strong: #cbbda8;
+  /* o creme da marca, clareado, no miúdo */
+  --color-surface-2: #fcf3eb;
+  --color-surface-3: #f9e6d5;
+  --color-line: #efdfd1;
+  --color-line-strong: #dcc3ae;
 
-  --color-ink: #1d2026;
-  --color-muted: #5b6168;
-  --color-faint: #8a8f96;
+  /* o marrom escuro da marca no lugar do grafite */
+  --color-ink: #362520;
+  --color-muted: #6f5a51;
+  --color-faint: #9b877d;
 
-  --color-brand: #f9680b;
-  /* no claro, o toque escurece o laranja em vez de clarear */
-  --color-brand-hover: #e85d05;
-  --color-brand-press: #c94f08;
-  --color-brand-ink: #1a0d03;
-  --color-brand-soft: rgb(249 104 11 / 0.12);
+  --color-brand: #b43e2c;
+  /* no claro, o toque escurece o vermelho em vez de clarear */
+  --color-brand-hover: #9e3424;
+  --color-brand-press: #872b1d;
+  /* em vermelho cheio só o branco tem leitura (no laranja era escuro) */
+  --color-brand-ink: #ffffff;
+  --color-brand-soft: rgb(180 62 44 / 0.12);
+
+  /* as outras três cores da identidade com nome próprio: a página de
+     venda usa direto; o sistema continua falando por fichas */
+  --color-amarelo: #edba55;
+  --color-creme: #f9e6d5;
+  --color-marrom: #362520;
 
   /* tons mais fechados que os do escuro: em fundo claro, o verde e o
      amarelo vivos somem como texto */
   --color-success: #16a34a;
-  --color-warning: #b7791f;
-  --color-danger: #dc2626;
+  --color-warning: #a8740f;
+  /* o erro puxa para o vinho-rosado: no vermelho da marca ele viraria o
+     botão (mesma saída do Brasa) */
+  --color-danger: #c2185b;
   --color-info: #2563eb;
 
   /* As três faces de cada cor de estado.
@@ -61,13 +78,14 @@
   --color-success-line: #72de9a;
   --color-success-ink: #107937;
 
-  --color-warning-soft: #f7ebd9;
-  --color-warning-line: #dbb276;
-  --color-warning-ink: #764e14;
+  /* o aviso é o amarelo da identidade */
+  --color-warning-soft: #fbefd3;
+  --color-warning-line: #edba55;
+  --color-warning-ink: #6b4a0c;
 
-  --color-danger-soft: #f7d9d9;
-  --color-danger-line: #dc7575;
-  --color-danger-ink: #771313;
+  --color-danger-soft: #fadbe6;
+  --color-danger-line: #e07aa0;
+  --color-danger-ink: #7a0e38;
 
   --color-info-soft: #d6e1fa;
   --color-info-line: #6d92e3;
@@ -92,9 +110,9 @@
 
   /* o laranja também ganha as três faces; `brand-soft` já existia como véu
      transparente e continua como está, então o fundo sólido é `brand-tint` */
-  --color-brand-tint: #fce4d4;
-  --color-brand-line: #ec9a65;
-  --color-brand-deep: #843706;
+  --color-brand-tint: #f6ddd7;
+  --color-brand-line: #d98b7e;
+  --color-brand-deep: #6e2418;
 
   /* O preto da marca, um só.
      Havia três pretos quase iguais rodando soltos -- #0c0e12 no entregador,
@@ -104,7 +122,9 @@
      meio de uma tela clara (o mapa do cliente, por exemplo). */
   --color-night: #0c0e12;
 
-  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  /* a Petrov Sans da identidade; a Nunito fica de reserva e é a fonte
+     do Brasa */
+  --font-sans: var(--font-petrov), var(--font-nunito), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-script: var(--font-caveat), "Segoe Script", cursive;
 
   --radius-card: 1rem;
@@ -237,8 +257,8 @@ details.drawer[open]::details-content {
 .palco-claro {
   background-color: var(--color-bg);
   background-image:
-    radial-gradient(46% 60% at 84% 42%, rgb(249 104 11 / 0.13), transparent 70%),
-    radial-gradient(60% 46% at 4% 100%, rgb(230 219 202 / 0.7), transparent 72%);
+    radial-gradient(46% 60% at 84% 42%, rgb(180 62 44 / 0.12), transparent 70%),
+    radial-gradient(60% 46% at 4% 100%, rgb(249 230 213 / 0.8), transparent 72%);
 }
 
 /* As faixas escuras da página de venda (22/12/2026): a barra do topo, o
@@ -246,9 +266,11 @@ details.drawer[open]::details-content {
    layout põe em data-fundo: "escuro" (quase preto) ou "azul" (marinho). A
    laranja aparece só de leve, atrás dos aparelhos. O .palco-claro de antes
    ficou para quem quiser voltar. */
+/* Desde a marca nova (22/12/2026) o escuro é o marrom da identidade, e o
+   brilho atrás dos aparelhos é o vermelho com um toque de amarelo. */
 .venda {
-  --fundo-topo: #0e0f12;
-  --fundo-topo-2: #16181d;
+  --fundo-topo: #2b1d19;
+  --fundo-topo-2: #362520;
 }
 .venda[data-fundo="azul"] {
   --fundo-topo: #0a1428;
@@ -258,50 +280,53 @@ details.drawer[open]::details-content {
 .palco-topo {
   background-color: var(--fundo-topo);
   background-image:
-    radial-gradient(70% 34% at 50% 96%, rgb(249 104 11 / 0.2), transparent 72%),
+    radial-gradient(70% 34% at 50% 96%, rgb(180 62 44 / 0.35), transparent 72%),
     linear-gradient(180deg, var(--fundo-topo), var(--fundo-topo-2));
 }
 @media (width >= 64rem) {
   .palco-topo {
     background-image:
-      radial-gradient(38% 55% at 76% 58%, rgb(249 104 11 / 0.16), transparent 72%),
+      radial-gradient(38% 55% at 76% 58%, rgb(180 62 44 / 0.3), transparent 72%),
+      radial-gradient(22% 30% at 90% 20%, rgb(237 186 85 / 0.1), transparent 72%),
       linear-gradient(180deg, var(--fundo-topo), var(--fundo-topo-2));
   }
 }
 
-/* a chamada final: a laranja cheia, mais clara no alto */
+/* a chamada final: o vermelho cheio, mais claro no alto */
 .palco-laranja {
   background-color: var(--color-brand);
-  background-image: radial-gradient(90% 100% at 50% 0%, #ff8a3d, transparent 62%);
+  background-image: radial-gradient(90% 100% at 50% 0%, #c9533f, transparent 62%);
 }
 
 /* A página de venda tem fonte própria desde 17/12/2026: a Inter, carregada
    em src/app/(home)/layout.tsx. O sistema inteiro continua na Nunito. */
+/* 22/12/2026: a página de venda volta à fonte do sistema, agora a Petrov
+   Sans da identidade. A Inter fica só de reserva. */
 .venda {
-  font-family: var(--font-corpo), var(--font-sans);
+  font-family: var(--font-sans), var(--font-corpo);
 }
 
 .venda h1,
 .venda h2,
 .venda h3 {
-  font-family: var(--font-corpo), var(--font-sans);
-  letter-spacing: -0.035em;
+  font-family: var(--font-sans), var(--font-corpo);
+  letter-spacing: -0.02em;
 }
 
 /* o fundo escuro da página de venda: o topo, a chamada final e o rodapé */
 /* o fundo escuro do vídeo: a mesma cor do topo desde 22/12/2026 */
 .palco-noite {
-  background-color: var(--fundo-topo, #0e0f12);
+  background-color: var(--fundo-topo, #2b1d19);
   background-image:
-    radial-gradient(55% 45% at 92% 88%, rgb(249 104 11 / 0.14), transparent 70%),
-    linear-gradient(168deg, var(--fundo-topo-2, #16181d), var(--fundo-topo, #0e0f12));
+    radial-gradient(55% 45% at 92% 88%, rgb(180 62 44 / 0.25), transparent 70%),
+    linear-gradient(168deg, var(--fundo-topo-2, #362520), var(--fundo-topo, #2b1d19));
 }
 
 /* o quadriculado leve das etiquetas de seção */
 .etiqueta-grade {
   background-image:
-    linear-gradient(rgb(249 104 11 / 0.1) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(249 104 11 / 0.1) 1px, transparent 1px);
+    linear-gradient(rgb(180 62 44 / 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(180 62 44 / 0.1) 1px, transparent 1px);
   background-size: 9px 9px;
 }
 
@@ -345,13 +370,13 @@ details.drawer[open]::details-content {
 /* A página de venda não entrou na mudança de 15/11/2026: ele disse que lá
    já está bom. Estes são os valores que o tema tinha até aquele dia. */
 .venda {
-  /* 22/12/2026: o creme saiu da página de venda. A identidade pedida por ele
-     é laranja, branco e grafite, com um cinza claro nos fundos de apoio. */
-  --color-surface: #f4f5f7;
-  --color-surface-2: #eceef1;
-  --color-surface-3: #e2e5e9;
-  --color-line: #e3e6ea;
-  --color-line-strong: #cdd2d8;
+  /* 22/12/2026, marca nova: os fundos de apoio voltam ao creme da
+     identidade ("fundos e respiro"), bem claro, com o branco mandando. */
+  --color-surface: #fcf5ef;
+  --color-surface-2: #f9ede2;
+  --color-surface-3: #f4e1d0;
+  --color-line: #efdfd1;
+  --color-line-strong: #dcc3ae;
 }
 
 /* O aplicativo do entregador, no escuro.
@@ -380,9 +405,9 @@ details.drawer[open]::details-content {
   --color-faint: #78818e;
 
   /* no escuro o toque clareia o laranja, em vez de escurecer */
-  --color-brand-hover: #ff7a24;
-  --color-brand-press: #ff8c42;
-  --color-brand-soft: rgb(249 104 11 / 0.18);
+  --color-brand-hover: #c9533f;
+  --color-brand-press: #d96a56;
+  --color-brand-soft: rgb(180 62 44 / 0.22);
 
   /* tons mais vivos: no escuro, o verde e o amarelo fechados somem */
   --color-success: #22c55e;
@@ -424,9 +449,9 @@ details.drawer[open]::details-content {
   --color-uva-line: #5c45a3;
   --color-uva-ink: #cbb8fc;
 
-  --color-brand-tint: #4a250d;
-  --color-brand-line: #8c4b21;
-  --color-brand-deep: #f7b082;
+  --color-brand-tint: #4a1a12;
+  --color-brand-line: #8c3326;
+  --color-brand-deep: #f0a497;
 
   background: var(--color-bg);
   color: var(--color-ink);
@@ -467,6 +492,11 @@ details.drawer[open]::details-content {
  * impressao (conta, fechamento, papel do caixa). Papel e branco. */
 .tema-brasa {
   color-scheme: dark;
+
+  /* o Brasa ficou como era quando a marca mudou (22/12/2026): mesmas
+     cores e a mesma Nunito */
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  font-family: var(--font-sans);
 
   --color-bg: #0a0a0c;
   --color-surface: #141417;

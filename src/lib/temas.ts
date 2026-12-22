@@ -26,10 +26,10 @@ export type Tema = {
 export const TEMAS: Tema[] = [
   {
     chave: "padrao",
-    nome: "MenuFácil",
-    descricao: "Branco, laranja e creme no miúdo.",
+    nome: "Menu Fácil",
+    descricao: "Branco, vermelho e creme, com o amarelo de apoio.",
     classe: "",
-    amostra: { fundo: "#ffffff", cartao: "#f6f1ea", acao: "#f9680b", texto: "#1d2026" },
+    amostra: { fundo: "#ffffff", cartao: "#f9e6d5", acao: "#b43e2c", texto: "#362520" },
   },
   {
     chave: "brasa",

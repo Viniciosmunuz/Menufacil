@@ -22,7 +22,7 @@ export function HowItWorks() {
         <ChefHat className="mt-0.5 size-6 shrink-0 text-ink sm:size-7" strokeWidth={1.6} aria-hidden="true" />
         <div>
           <h2 className="text-base font-extrabold sm:text-xl">Como funciona?</h2>
-          <p className="text-xs text-muted sm:text-sm">Em poucos passos você já pode estar no MenuFácil e receber pedidos.</p>
+          <p className="text-xs text-muted sm:text-sm">Em poucos passos você já pode estar no Menu Fácil e receber pedidos.</p>
         </div>
       </div>
       {/* quatro passos na mesma linha, também no celular */}
@@ -55,7 +55,7 @@ const reasons = [
 export function WhyMenuFacil() {
   return (
     <section className="rounded-card border border-line bg-surface p-5">
-      <h2 className="text-xl leading-tight font-extrabold">Por que usar o MenuFácil?</h2>
+      <h2 className="text-xl leading-tight font-extrabold">Por que usar o Menu Fácil?</h2>
       <ul className="mt-5 flex flex-col gap-5">
         {reasons.map(({ icon: Icon, title, text }) => (
           <li key={title} className="flex gap-3">

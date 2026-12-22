@@ -44,7 +44,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
             <div className="flex items-start gap-3">
               <LogoIcon className="mt-0.5 h-7 shrink-0" />
               <p>
-                <span className="block font-extrabold">MenuFácil</span>
+                <span className="block font-extrabold">Menu Fácil</span>
                 <span className="text-faint">Conectando sabores e pessoas.</span>
               </p>
             </div>

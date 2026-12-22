@@ -2,7 +2,7 @@ import { Mail, MessageCircle } from "lucide-react";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 
-import { LogoIcon } from "@/components/brand/logo";
+import { LogoIcon, LogoNome } from "@/components/brand/logo";
 import { EMAIL, FUNDO_ESCURO, linkDoWhatsapp, SECOES } from "@/components/venda/conteudo";
 import { MenuDoTopo, type LinkDoMenu } from "@/components/venda/menu-topo";
 import { formatPhone } from "@/lib/format";
@@ -56,10 +56,9 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
       <header className="sticky top-0 z-40 border-b border-white/10 bg-(--fundo-topo)/95 text-white backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
-            <LogoIcon className="h-6 shrink-0 lg:h-7" />
-            <span className="text-[1.05rem] font-extrabold tracking-tight lg:text-lg">
-              Menu<span className="text-brand">Fácil</span>
-            </span>
+            {/* no marrom, a versão creme da marca (22/12/2026) */}
+            <LogoIcon className="h-7 shrink-0 text-creme lg:h-8" title="Menu Fácil" />
+            <LogoNome className="h-[1.05rem] text-creme lg:h-[1.2rem]" />
           </Link>
 
           <MenuDoTopo links={LINKS} whatsapp={whatsapp} />
@@ -80,10 +79,8 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
         <div className="mx-auto max-w-6xl px-5 pt-8 pb-7 sm:px-6 lg:py-9">
           <div className="flex flex-col items-center gap-5 lg:flex-row lg:justify-between lg:gap-6">
             <Link href="/" className="flex w-fit items-center gap-2">
-              <LogoIcon className="h-7 shrink-0" />
-              <span className="text-lg font-extrabold tracking-tight">
-                Menu<span className="text-brand">Fácil</span>
-              </span>
+              <LogoIcon className="h-8 shrink-0 text-creme" title="Menu Fácil" />
+              <LogoNome className="h-[1.2rem] text-creme" />
             </Link>
 
             <nav aria-label="Rodapé">
@@ -131,7 +128,7 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
           </div>
 
           <p className="mt-6 border-t border-white/10 pt-5 text-center text-xs text-white/50 max-lg:leading-relaxed lg:mt-7 lg:text-left lg:text-white/40">
-            © {ano} MenuFácil · Presidente Figueiredo - AM. Todos os direitos reservados.
+            © {ano} Menu Fácil · Presidente Figueiredo - AM. Todos os direitos reservados.
           </p>
         </div>
       </footer>

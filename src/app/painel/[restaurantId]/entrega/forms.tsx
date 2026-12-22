@@ -168,7 +168,7 @@ export function DesconectarForm({ restaurantId }: { restaurantId: string }) {
         <Recado state={state} />
       </div>
       <p className="text-sm text-muted">
-        O MenuFácil para de falar com o Mercado Pago em nome deste restaurante, e o pedido volta a ser feito pelo WhatsApp. Os
+        O Menu Fácil para de falar com o Mercado Pago em nome deste restaurante, e o pedido volta a ser feito pelo WhatsApp. Os
         pagamentos que já entraram ficam na sua conta, como sempre estiveram.
       </p>
     </form>

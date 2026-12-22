@@ -36,4 +36,4 @@ export const ATRIBUICAO = '&copy; <a href="https://www.openstreetmap.org/copyrig
 // dois temas -- o verde precisa ser o vivo (`success` do escuro) mesmo
 // quando a página em volta está clara.
 export const COR_DA_MOTO = "#22c55e";
-export const COR_DO_DESTINO = "#f9680b";
+export const COR_DO_DESTINO = "#e0644c";

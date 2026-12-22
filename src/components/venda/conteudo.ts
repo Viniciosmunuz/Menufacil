@@ -47,7 +47,7 @@ export const VITRINE = ["papaleguas"];
  * Vazio = o botão não aparece na página.
  */
 export const WHATSAPP = WHATSAPP_MENUFACIL;
-export const WHATSAPP_MSG = "Olá! Quero saber mais sobre o MenuFácil para o meu restaurante.";
+export const WHATSAPP_MSG = "Olá! Quero saber mais sobre o Menu Fácil para o meu restaurante.";
 
 /** endereço do botão "Prefiro falar no WhatsApp"; null quando não há contato */
 export const linkDoWhatsapp = () => linkWhatsappMenuFacil(WHATSAPP_MSG);

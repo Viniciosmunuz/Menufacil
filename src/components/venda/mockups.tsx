@@ -62,7 +62,7 @@ export const TELAS = {
     src: "/venda/painel-computador.webp",
     w: 1600,
     h: 1120,
-    alt: "Painel do MenuFácil no computador, com o gráfico de vendas e os pedidos do dia",
+    alt: "Painel do Menu Fácil no computador, com o gráfico de vendas e os pedidos do dia",
   },
 } satisfies Record<string, Captura>;
 
@@ -102,7 +102,7 @@ export function Celular({
   return (
     <div
       className={cn(
-        "relative drop-shadow-[0_3px_5px_rgb(29_32_38/0.22)] [filter:drop-shadow(0_3px_5px_rgb(29_32_38/0.2))_drop-shadow(0_26px_34px_rgb(29_32_38/0.28))]",
+        "relative drop-shadow-[0_3px_5px_rgb(54_37_32/0.22)] [filter:drop-shadow(0_3px_5px_rgb(54_37_32/0.2))_drop-shadow(0_26px_34px_rgb(54_37_32/0.28))]",
         className,
       )}
     >
@@ -293,7 +293,7 @@ export function TabletDoSalao({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "relative rounded-[4.2%/5.6%] bg-gradient-to-br from-[#2a2d34] via-[#121418] to-[#2a2d34] p-[2.4%] shadow-[0_34px_60px_-28px_rgb(29_32_38/0.55)] ring-1 ring-black/40",
+        "relative rounded-[4.2%/5.6%] bg-gradient-to-br from-[#2a2d34] via-[#121418] to-[#2a2d34] p-[2.4%] shadow-[0_34px_60px_-28px_rgb(54_37_32/0.55)] ring-1 ring-black/40",
         className,
       )}
     >

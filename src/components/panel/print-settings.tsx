@@ -621,7 +621,7 @@ export function PrintSettings({
               <li>Deixe a impressora térmica como impressora padrão do Windows.</li>
               <li>Crie um atalho na área de trabalho com o comando abaixo e abra o painel por ele.</li>
               <li>
-                Para o atalho ficar com a logo do MenuFácil no lugar da do Chrome: baixe o ícone, clique com o botão direito no atalho, vá em
+                Para o atalho ficar com a logo do Menu Fácil no lugar da do Chrome: baixe o ícone, clique com o botão direito no atalho, vá em
                 Propriedades, Alterar ícone, Procurar, e escolha o arquivo baixado.
               </li>
               <li>

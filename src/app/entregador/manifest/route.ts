@@ -19,7 +19,7 @@
 // num link de fora abre no navegador, e não dentro do aplicativo.
 export function GET() {
   const manifest = {
-    name: "MenuFácil Entregas",
+    name: "Menu Fácil Entregas",
     short_name: "Entregas",
     description: "As entregas do seu restaurante, no seu celular.",
     lang: "pt-BR",

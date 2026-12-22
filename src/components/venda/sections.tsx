@@ -262,7 +262,7 @@ export function QuemJaUsa({ restaurantes }: { restaurantes: NaVitrine[] }) {
   return (
     <section className="border-y border-line py-7">
       <Miolo className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
-        <p className="text-[0.72rem] font-extrabold tracking-[0.14em] text-muted uppercase">Já usam o MenuFácil</p>
+        <p className="text-[0.72rem] font-extrabold tracking-[0.14em] text-muted uppercase">Já usam o Menu Fácil</p>
         {restaurantes.map((r) => (
           <Link key={r.slug} href={`/restaurante/${r.slug}`} className="flex items-center gap-2.5 hover:text-brand">
             <span className="relative grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-surface">
@@ -319,11 +319,11 @@ export function Beneficios() {
         <TituloComTraco etiqueta={BENEFICIOS_TEXTO.etiqueta} className="lg:sr-only">
           {BENEFICIOS_TEXTO.titulo}
         </TituloComTraco>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:relative lg:z-10 lg:-mt-10 lg:grid-cols-6 lg:gap-0 lg:rounded-[1.25rem] lg:border lg:border-line lg:bg-bg lg:py-2 lg:shadow-[0_30px_60px_-40px_rgb(29_32_38/0.45)]">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:relative lg:z-10 lg:-mt-10 lg:grid-cols-6 lg:gap-0 lg:rounded-[1.25rem] lg:border lg:border-line lg:bg-bg lg:py-2 lg:shadow-[0_30px_60px_-40px_rgb(54_37_32/0.45)]">
           {BENEFICIOS.map(({ titulo, texto, icon: Icon }) => (
             <li
               key={titulo}
-              className="surge flex flex-col rounded-2xl border border-line bg-bg p-4 shadow-[0_12px_30px_-24px_rgb(29_32_38/0.5)] lg:items-center lg:rounded-none lg:border-0 lg:border-l lg:bg-transparent lg:px-4 lg:py-5 lg:text-center lg:shadow-none lg:first:border-l-0"
+              className="surge flex flex-col rounded-2xl border border-line bg-bg p-4 shadow-[0_12px_30px_-24px_rgb(54_37_32/0.5)] lg:items-center lg:rounded-none lg:border-0 lg:border-l lg:bg-transparent lg:px-4 lg:py-5 lg:text-center lg:shadow-none lg:first:border-l-0"
             >
               <span className="grid size-10 place-items-center rounded-xl bg-brand-soft text-brand lg:size-11">
                 <Icon className="size-5" aria-hidden="true" />
@@ -361,7 +361,7 @@ export function ComoFunciona() {
             return (
               <li
                 key={titulo}
-                className="surge relative flex gap-4 pb-7 last:pb-0 lg:flex-col lg:rounded-[1.25rem] lg:border lg:border-line lg:bg-bg lg:p-5 lg:pb-6 lg:shadow-[0_20px_40px_-32px_rgb(29_32_38/0.45)] lg:last:pb-6"
+                className="surge relative flex gap-4 pb-7 last:pb-0 lg:flex-col lg:rounded-[1.25rem] lg:border lg:border-line lg:bg-bg lg:p-5 lg:pb-6 lg:shadow-[0_20px_40px_-32px_rgb(54_37_32/0.45)] lg:last:pb-6"
               >
                 {!ultimo && (
                   <span
@@ -369,9 +369,9 @@ export function ComoFunciona() {
                     aria-hidden="true"
                   />
                 )}
-                <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-brand text-brand-ink shadow-[0_10px_24px_-10px_rgb(249_104_11/0.7)]">
+                <span className="relative grid size-12 shrink-0 place-items-center rounded-2xl bg-brand text-brand-ink shadow-[0_10px_24px_-10px_rgb(180_62_44/0.7)]">
                   <Icon className="size-[1.35rem]" aria-hidden="true" />
-                  <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#1d2026] text-[0.7rem] font-extrabold text-white">
+                  <span className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-[#362520] text-[0.7rem] font-extrabold text-white">
                     {i + 1}
                   </span>
                 </span>
@@ -528,7 +528,7 @@ const ONDA = [34, 70, 46, 92, 58, 78, 38, 100, 64, 44, 86, 54, 76, 34, 90, 60, 4
 export function Lia() {
   return (
     <Secao id={SECOES.lia} tom="creme">
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-[1.5rem] bg-[#1d2026] px-5 pb-9 text-white shadow-[0_40px_80px_-40px_rgb(29_32_38/0.8)] max-lg:-mx-1 sm:px-10 lg:grid-cols-[0.72fr_1.18fr_0.7fr] lg:gap-10 lg:overflow-visible lg:rounded-[2rem] lg:px-12 lg:py-14">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-[1.5rem] bg-[#362520] px-5 pb-9 text-white shadow-[0_40px_80px_-40px_rgb(54_37_32/0.8)] max-lg:-mx-1 sm:px-10 lg:grid-cols-[0.72fr_1.18fr_0.7fr] lg:gap-10 lg:overflow-visible lg:rounded-[2rem] lg:px-12 lg:py-14">
         {/* computador: a Lia de corpo inteiro, de pé no pé do cartão */}
         <div className="relative hidden self-stretch lg:block" aria-hidden="true">
           <div className="absolute inset-x-0 top-[20%] bottom-[-3.5rem] rounded-t-full bg-brand/35 blur-3xl" />
@@ -554,7 +554,7 @@ export function Lia() {
               sizes="12rem"
               className="absolute top-4 left-1/2 h-auto w-[12rem] -translate-x-1/2"
             />
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1d2026] to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#362520] to-transparent" />
           </div>
 
           {/* A etiqueta "Lia, assistente virtual do Menu Fácil" saiu em
@@ -652,14 +652,14 @@ function CartaoDoPlano({ plano }: { plano: Plano }) {
       className={cn(
         "surge relative flex h-full flex-col rounded-[1.25rem] border p-6 sm:p-9",
         escuro
-          ? "border-brand bg-ink text-white shadow-[0_40px_80px_-40px_rgb(29_32_38/0.8)] ring-1 ring-brand"
-          : "border-line bg-bg shadow-[0_30px_60px_-45px_rgb(29_32_38/0.45)]",
+          ? "border-brand bg-ink text-white shadow-[0_40px_80px_-40px_rgb(54_37_32/0.8)] ring-1 ring-brand"
+          : "border-line bg-bg shadow-[0_30px_60px_-45px_rgb(54_37_32/0.45)]",
       )}
     >
       {/* o plano IA tem tudo do Delivery e mais a Lia: é o mais completo, e
           a etiqueta só diz isso (22/12/2026, como na referência dele) */}
       {escuro && (
-        <span className="absolute -top-3 right-6 rounded-full bg-brand px-3 py-1 text-[0.75rem] font-extrabold text-brand-ink shadow-[0_8px_20px_-8px_rgb(249_104_11/0.8)]">
+        <span className="absolute -top-3 right-6 rounded-full bg-brand px-3 py-1 text-[0.75rem] font-extrabold text-brand-ink shadow-[0_8px_20px_-8px_rgb(180_62_44/0.8)]">
           Mais completo
         </span>
       )}
@@ -752,7 +752,7 @@ export function Depoimentos() {
   if (!DEPOIMENTOS.length) return null;
   return (
     <Secao id={SECOES.depoimentos}>
-        <Titulo sub="Restaurantes que confiam no MenuFácil.">
+        <Titulo sub="Restaurantes que confiam no Menu Fácil.">
           Quem já usa
         </Titulo>
         <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

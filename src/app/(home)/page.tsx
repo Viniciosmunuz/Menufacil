@@ -38,7 +38,7 @@ const maisBarato = PLANOS[0];
 export const metadata: Metadata = {
   // absoluto: o título da raiz já termina em "MenuFácil", e o padrão da
   // aplicação acrescentaria outro
-  title: { absolute: "MenuFácil · Sistema de delivery e salão para restaurantes" },
+  title: { absolute: "Menu Fácil · Sistema de delivery e salão para restaurantes" },
   description: `Receba pedidos, imprima comandas e gerencie delivery e salão em um só sistema, sem comissão por pedido. A partir de ${maisBarato.preco}${maisBarato.periodo}.`,
 };
 
