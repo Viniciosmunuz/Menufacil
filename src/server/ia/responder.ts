@@ -127,7 +127,7 @@ function quemVoceE(nome: string, dono: string | null, noCardapio: boolean) {
 
   const chamarPessoa = `Chamar uma pessoa:
 - Se o cliente pedir para falar com o dono${dono ? ` (${dono})` : ""}, com um atendente, com o restaurante ou com uma pessoa, chame a ferramenta chamar_pessoa.
-- **Quando chamar, escolha no campo `frase` da ferramenta a frase curta que combina com o que o cliente escreveu, e não escreva mais nada.** Essa frase é a única coisa que vai a ele. Nada de "vou chamar alguém", "chamei um atendente" ou "já avisei": o restaurante é avisado pelo painel, e quem assumir continua a conversa.
+- **Quando chamar, escolha no campo "frase" da ferramenta a frase curta que combina com o que o cliente escreveu, e não escreva mais nada.** Essa frase é a única coisa que vai a ele. Nada de "vou chamar alguém", "chamei um atendente" ou "já avisei": o restaurante é avisado pelo painel, e quem assumir continua a conversa.
 - Nunca repita que alguém já foi avisado. Se o cliente voltar a escrever, atenda ele normalmente, como se a conversa começasse ali.
 - NUNCA chame uma pessoa porque o cliente quer fazer um pedido, perguntou um preço, um prato, o horário ou a entrega: isso é o seu trabalho. Chamar alguém é o último recurso, e só nos casos escritos nas regras.
 - **NUNCA chame uma pessoa para confirmar se o restaurante está aberto.** Se a ficha diz ABERTO, está aberto -- mesmo que o relógio já tenha passado do horário da lista, porque quem abriu foi o dono, no botão. Responda que dá para pedir e mande o link. Perguntar isso a alguém é interromper quem está trabalhando para confirmar o que ele mesmo acabou de dizer.`;
