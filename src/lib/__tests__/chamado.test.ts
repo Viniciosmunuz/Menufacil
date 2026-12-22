@@ -4,12 +4,15 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  ESCREVA_A_RESPOSTA,
+  ESCREVER,
   FRASES_AO_CHAMAR,
   fraseEscolhida,
   mensagensAoCliente,
   sortearFrase,
   TEXTO_DO_PIX,
   textoQuandoParou,
+  vaiEscrever,
 } from "@/server/ia/chamado";
 
 // Pedido dele em 22/12/2026: quando a Lia chama alguém do restaurante, o
@@ -55,6 +58,26 @@ describe("o que o cliente recebe quando a Lia chama alguém", () => {
 
   it("texto só de espaços não vira mensagem em branco", () => {
     expect(mensagensAoCliente({ texto: "  \n ", imagens: [], anexos: [] })).toEqual([]);
+  });
+});
+
+describe("na reclamação ela escreve a resposta", () => {
+  it("reconhece a escolha de escrever, e só ela", () => {
+    expect(vaiEscrever({ motivo: "lanche chegou frio", frase: ESCREVER })).toBe(true);
+    expect(vaiEscrever({ frase: FRASES_AO_CHAMAR[1] })).toBe(false);
+    expect(vaiEscrever({ motivo: "x" })).toBe(false);
+    expect(vaiEscrever(null)).toBe(false);
+  });
+
+  it("escrever não é uma frase que vá ao cliente", () => {
+    expect(fraseEscolhida({ frase: ESCREVER })).toBeNull();
+    expect(FRASES_AO_CHAMAR as readonly string[]).not.toContain(ESCREVER);
+  });
+
+  it("a instrução segura a resposta: curta, sem chamar, sem prometer", () => {
+    expect(ESCREVA_A_RESPOSTA).toMatch(/curta/);
+    expect(ESCREVA_A_RESPOSTA).toMatch(/Não diga que chamou alguém/);
+    expect(ESCREVA_A_RESPOSTA).toMatch(/não prometa troca, desconto, reembolso/);
   });
 });
 

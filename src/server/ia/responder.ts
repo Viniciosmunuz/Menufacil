@@ -6,7 +6,7 @@ import { registrarErro } from "@/server/erros/registrar";
 
 import type { TempoDoCache } from "./cache-regras";
 import type { Conhecimento } from "./conhecimento";
-import { FRASES_AO_CHAMAR, fraseEscolhida, textoQuandoParou } from "./chamado";
+import { ESCREVA_A_RESPOSTA, ESCREVER, FRASES_AO_CHAMAR, fraseEscolhida, textoQuandoParou, vaiEscrever } from "./chamado";
 import { executarFerramenta, FERRAMENTAS_DE_PEDIDO, type ContextoDoPedido } from "./pedido";
 
 // A resposta da IA a uma mensagem de cliente no WhatsApp.
@@ -92,15 +92,16 @@ const MAX_RODADAS = 8;
 const CHAMAR_PESSOA: Anthropic.Beta.BetaTool = {
   name: "chamar_pessoa",
   description:
-    "Passa a conversa para alguém do restaurante: avisa o dono no painel e você para de responder este cliente. A frase escolhida em `frase` é a única coisa que vai ao cliente. Use quando o cliente pedir para falar com o dono, com um atendente ou com uma pessoa, ou nos casos das regras.",
+    "Passa a conversa para alguém do restaurante: avisa o dono no painel e você para de responder este cliente. A frase escolhida em `frase` é a única coisa que vai ao cliente, a não ser que você escolha \"escrever\" (só em reclamação). Use quando o cliente pedir para falar com o dono, com um atendente ou com uma pessoa, ou nos casos das regras.",
   input_schema: {
     type: "object",
     properties: {
       motivo: { type: "string", description: "em poucas palavras, ex.: quer falar com o dono" },
       frase: {
         type: "string",
-        enum: [...FRASES_AO_CHAMAR],
-        description: "a frase que vai ao cliente: escolha a que combina com o que ele escreveu",
+        enum: [...FRASES_AO_CHAMAR, ESCREVER],
+        description:
+          "a frase que vai ao cliente: escolha a que combina com o que ele escreveu. Em reclamação, escolha \"escrever\" e escreva você mesma a resposta depois",
       },
     },
     required: ["motivo", "frase"],
@@ -128,6 +129,7 @@ function quemVoceE(nome: string, dono: string | null, noCardapio: boolean) {
   const chamarPessoa = `Chamar uma pessoa:
 - Se o cliente pedir para falar com o dono${dono ? ` (${dono})` : ""}, com um atendente, com o restaurante ou com uma pessoa, chame a ferramenta chamar_pessoa.
 - **Quando chamar, escolha no campo "frase" da ferramenta a frase curta que combina com o que o cliente escreveu, e não escreva mais nada.** Essa frase é a única coisa que vai a ele. Nada de "vou chamar alguém", "chamei um atendente" ou "já avisei": o restaurante é avisado pelo painel, e quem assumir continua a conversa.
+- **Reclamação é diferente.** Comida fria, errada ou faltando, atraso, cobrança errada, problema com o entregador: aí a frase pronta não combina. Escolha "escrever" no campo "frase" e, depois da ferramenta, escreva você mesma uma resposta curta e acolhedora ao que ele contou (por exemplo, lamentando que o lanche chegou frio). Uma ou duas frases, sem dizer que chamou alguém e sem prometer troca, desconto, reembolso ou prazo.
 - Nunca repita que alguém já foi avisado. Se o cliente voltar a escrever, atenda ele normalmente, como se a conversa começasse ali.
 - NUNCA chame uma pessoa porque o cliente quer fazer um pedido, perguntou um preço, um prato, o horário ou a entrega: isso é o seu trabalho. Chamar alguém é o último recurso, e só nos casos escritos nas regras.
 - **NUNCA chame uma pessoa para confirmar se o restaurante está aberto.** Se a ficha diz ABERTO, está aberto -- mesmo que o relógio já tenha passado do horário da lista, porque quem abriu foi o dono, no botão. Responda que dá para pedir e mande o link. Perguntar isso a alguém é interromper quem está trabalhando para confirmar o que ele mesmo acabou de dizer.`;
@@ -578,6 +580,7 @@ export async function responder(params: {
   let chamouPessoa = false;
   let motivoDaChamada: string | null = null;
   let fraseDaChamada: string | null = null;
+  let elaEscreve = false;
   /**
    * O bloco em cache, e de que ele é feito.
    *
@@ -673,7 +676,12 @@ ${params.conhecimento.fixo}`;
               ? ((chamouPessoa = true),
                 (motivoDaChamada = motivoDe(bloco.input)),
                 (fraseDaChamada = fraseEscolhida(bloco.input)),
-                { texto: "Pronto, o restaurante foi avisado no painel. Não diga ao cliente que chamou alguém: quem assumir fala com ele." })
+                (elaEscreve = vaiEscrever(bloco.input)),
+                {
+                  texto: elaEscreve
+                    ? ESCREVA_A_RESPOSTA
+                    : "Pronto, o restaurante foi avisado no painel. Não diga ao cliente que chamou alguém: quem assumir fala com ele.",
+                })
               : pedidos
                 ? await executarFerramenta(pedidos, bloco.name, bloco.input)
                 : { texto: "Ferramenta indisponível.", erro: true };
@@ -692,8 +700,11 @@ ${params.conhecimento.fixo}`;
          * modelo. Se a mesma volta fez outra coisa junto (criou um pedido,
          * gerou um Pix), ela ainda volta para contar ao cliente o que foi
          * feito, sem falar do chamado.
+         *
+         * Na reclamação ela escolheu escrever (ver `chamado.ts`): aí a volta
+         * a mais acontece, para ela responder ao que o cliente contou.
          */
-        if (chamouPessoa && chamadas.length === 1) {
+        if (chamouPessoa && chamadas.length === 1 && !elaEscreve) {
           return { texto: textoQuandoParou(anexos.length > 0, fraseDaChamada), anexos, imagens, chamouPessoa, motivoDaChamada, modelo: resposta.model, tokens };
         }
 
