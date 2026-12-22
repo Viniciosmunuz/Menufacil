@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { deveLembrar, LEMBRETES, textoDoLembrete } from "@/server/ia/lembrete-regras";
+import { deveLembrar, jaLembrado, LEMBRETES, textoDoLembrete } from "@/server/ia/lembrete-regras";
 
 // O lembrete de quem parou no resumo: um só, e só quando ninguém falou.
 
@@ -9,12 +9,14 @@ const agora = Date.parse("2026-12-20T23:30:00Z");
 const resumoHa = (min: number) => agora - min * MIN;
 
 describe("deveLembrar", () => {
-  it("lembra depois de 10 minutos sem resposta", () => {
-    expect(deveLembrar({ agora, resumoEm: resumoHa(12), depois: [{ papel: "IA", ehLembrete: false }] })).toBe(true);
+  it("lembra depois de 3 minutos sem resposta", () => {
+    expect(deveLembrar({ agora, resumoEm: resumoHa(3), depois: [{ papel: "IA", ehLembrete: false }] })).toBe(true);
+    expect(deveLembrar({ agora, resumoEm: resumoHa(4), depois: [] })).toBe(true);
   });
 
-  it("espera os 10 minutos", () => {
-    expect(deveLembrar({ agora, resumoEm: resumoHa(5), depois: [] })).toBe(false);
+  it("espera os 3 minutos", () => {
+    expect(deveLembrar({ agora, resumoEm: resumoHa(2), depois: [] })).toBe(false);
+    expect(deveLembrar({ agora, resumoEm: agora - 2 * MIN - 59_000, depois: [] })).toBe(false);
   });
 
   it("não lembra resumo que já venceu", () => {
@@ -28,6 +30,14 @@ describe("deveLembrar", () => {
 
   it("lembra uma vez só", () => {
     expect(deveLembrar({ agora, resumoEm: resumoHa(20), depois: [{ papel: "IA", ehLembrete: true }] })).toBe(false);
+  });
+});
+
+describe("jaLembrado", () => {
+  it("reconhece a marca no rascunho", () => {
+    expect(jaLembrado({ checkout: {}, itens: [], lembradoEm: "2026-12-22T23:00:00Z" })).toBe(true);
+    expect(jaLembrado({ checkout: {}, itens: [] })).toBe(false);
+    expect(jaLembrado(null)).toBe(false);
   });
 });
 

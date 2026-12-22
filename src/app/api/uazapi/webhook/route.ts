@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import { atender, type MensagemKapso } from "@/server/ia/atender";
 import { MARCA_LOCALIZACAO, pontoDoAviso } from "@/server/ia/localizacao";
 import { faxinaDaIa } from "@/server/ia/faxina";
-import { lembrarPeloToken } from "@/server/ia/lembrete";
 import { transcrever, transcricaoLigada } from "@/server/ia/transcrever";
 import { baixarMidia } from "@/server/ia/uazapi";
 
@@ -366,8 +365,8 @@ export async function POST(req: NextRequest) {
     console.info(`[uazapi/webhook] atendimento em ${Date.now() - comecou}ms`);
     // depois de responder, e só de vez em quando: ver o arquivo
     await faxinaDaIa();
-    // resumos sem resposta há uns minutos ganham um lembrete (ver o arquivo)
-    await lembrarPeloToken(token);
+    // o lembrete de resumo sem resposta saiu daqui: roda sozinho, de minuto
+    // em minuto (ver `src/server/ia/lembrete.ts`)
   });
 
   return NextResponse.json({ ok: true });

@@ -3,8 +3,13 @@
 
 import { RESUMO_SEM_RESPOSTA_MIN } from "./confirmacao";
 
-/** quanto tempo depois do resumo sem resposta o lembrete sai */
-export const LEMBRETE_DEPOIS_MIN = 10;
+/**
+ * Quanto tempo depois do resumo sem resposta o lembrete sai.
+ *
+ * Eram 10 minutos até 22/12/2026. Pedido dele: uns 3 minutos, enquanto o
+ * cliente ainda está com o WhatsApp na mão.
+ */
+export const LEMBRETE_DEPOIS_MIN = 3;
 
 const LEMBRETE_PIX =
   "Oi! Ficou alguma dúvida no pedido? Se estiver tudo certo, é só me responder *sim* que eu te mando o Pix 😊";
@@ -37,4 +42,9 @@ export function deveLembrar({ agora, resumoEm, depois }: { agora: number; resumo
   if (depois.some((f) => f.ehLembrete)) return false;
   if (depois.some((f) => f.papel === "CLIENTE" || f.papel === "HUMANO")) return false;
   return true;
+}
+
+/** o rascunho já leva a marca de lembrete mandado (ver `lembrete.ts`)? */
+export function jaLembrado(dados: unknown) {
+  return !!dados && typeof dados === "object" && "lembradoEm" in dados;
 }

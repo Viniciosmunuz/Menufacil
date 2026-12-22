@@ -2,10 +2,11 @@ import "server-only";
 
 import { db } from "@/lib/db";
 import { isOpenNow } from "@/lib/opening-hours";
+import { todosDormindo } from "@/server/sono";
 
 import { canalDo, enviarTexto } from "./canal";
 import { RESUMO_SEM_RESPOSTA_MIN } from "./confirmacao";
-import { deveLembrar, LEMBRETES, LEMBRETE_DEPOIS_MIN, textoDoLembrete } from "./lembrete-regras";
+import { deveLembrar, jaLembrado, LEMBRETES, LEMBRETE_DEPOIS_MIN, textoDoLembrete } from "./lembrete-regras";
 
 // O lembrete de quem parou no resumo.
 //
@@ -14,105 +15,129 @@ import { deveLembrar, LEMBRETES, LEMBRETE_DEPOIS_MIN, textoDoLembrete } from "./
 // O pedido morre ali sem ninguém ver. Um lembrete, um só, uns minutos
 // depois, recupera boa parte disso sem encher o saco de ninguém.
 //
-// **De carona nas mensagens que chegam, e não num agendamento.** O cron da
-// Vercel no plano atual é um por dia (ver `faxina.ts`). Então quem confere
-// os resumos parados é cada mensagem nova que chega ao restaurante, no
-// máximo uma vez por minuto. Numa noite de movimento chega mensagem a cada
-// poucos minutos, e o lembrete sai entre 10 e uns 15 minutos depois do
-// resumo. Numa noite parada ele pode atrasar, ou não sair -- e o pior caso
-// é o de hoje, sem lembrete.
+// **Num agendamento de minuto em minuto, desde 22/12/2026.** Antes ele ia
+// de carona nas mensagens que chegavam ao restaurante pela uazapi: sem
+// mensagem nova entre 10 e 30 minutos depois do resumo, o lembrete não
+// saía, e em restaurante da Kapso ou da Z-API nunca saía. Agora o cron da
+// Vercel (ver `vercel.json`) chama `/api/ia/lembretes` a cada minuto, e o
+// lembrete sai uns 3 minutos depois do resumo, chegue mensagem ou não.
+//
+// **Sem acordar o banco à toa.** Com todas as lojas dormindo (ver
+// `src/server/sono.ts`), a resposta sai da cópia dos horários guardada
+// pela Vercel, sem consulta nenhuma. Com alguma loja acordada é uma
+// consulta por minuto, e nessa hora o banco já está acordado pela
+// impressora. O texto é pronto: lembrete não gasta IA.
 
-/** no máximo uma conferida por minuto, por restaurante, por instância */
-const INTERVALO_MS = 60_000;
-const ultimaConferida = new Map<string, number>();
+export type ResultadoDosLembretes = { dormindo: boolean; mandados: number };
 
-/** a carona do webhook da uazapi: o restaurante vem pelo token da instância */
-export async function lembrarPeloToken(token: string | undefined) {
-  if (!token) return;
+export async function lembrarResumosParados(): Promise<ResultadoDosLembretes> {
+  if (await todosDormindo()) return { dormindo: true, mandados: 0 };
+
   const agora = Date.now();
-  if (agora - (ultimaConferida.get(token) ?? 0) < INTERVALO_MS) return;
-  ultimaConferida.set(token, agora);
-  try {
-    const ia = await db.atendenteIa.findUnique({ where: { uazapiToken: token }, select: { restaurantId: true } });
-    if (ia) await lembrarResumosParados(ia.restaurantId);
-  } catch (erro) {
-    console.error("[ia/lembrete] falhou:", erro);
-  }
-}
-
-export async function lembrarResumosParados(restaurantId: string) {
-  const agora = Date.now();
+  let mandados = 0;
   try {
     // os resumos que já passaram do tempo do lembrete e ainda valem
     const parados = await db.iaRascunho.findMany({
       where: {
-        restaurantId,
         createdAt: {
           lte: new Date(agora - LEMBRETE_DEPOIS_MIN * 60_000),
           gte: new Date(agora - RESUMO_SEM_RESPOSTA_MIN * 60_000),
         },
       },
-      select: { contato: true, createdAt: true, dados: true },
-      take: 10,
+      select: { id: true, restaurantId: true, contato: true, createdAt: true, dados: true },
+      orderBy: { createdAt: "asc" },
+      take: 50,
     });
-    if (parados.length === 0) return;
+    const pendentes = parados.filter((p) => !jaLembrado(p.dados));
+    if (pendentes.length === 0) return { dormindo: false, mandados };
 
-    const r = await db.restaurant.findUnique({
-      where: { id: restaurantId },
-      select: {
-        status: true,
-        openMode: true,
-        openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } },
-        atendenteIa: {
-          select: {
-            ativo: true,
-            fazPedidos: true,
-            phoneNumberId: true,
-            zapiChannelId: true,
-            uazapiBaseUrl: true,
-            uazapiToken: true,
-          },
-        },
-      },
-    });
-    const ia = r?.atendenteIa;
-    if (!r || !ia?.ativo || !ia.fazPedidos) return;
-    // loja fechada é loja fechada: ninguém recebe mensagem fora de hora
-    if (!(r.status === "ACTIVE" && isOpenNow(r.openMode, r.openingHours))) return;
-    const canal = canalDo(ia);
-    if (!canal) return;
+    const porRestaurante = new Map<string, typeof pendentes>();
+    for (const p of pendentes) porRestaurante.set(p.restaurantId, [...(porRestaurante.get(p.restaurantId) ?? []), p]);
 
-    for (const resumo of parados) {
-      // o telefone de quem conversa: sem número não há para onde mandar
-      if (!/^\d{10,15}$/.test(resumo.contato)) continue;
-
-      const depois = await db.iaMensagem.findMany({
-        where: { restaurantId, contato: resumo.contato, createdAt: { gt: resumo.createdAt } },
-        orderBy: { createdAt: "asc" },
-        select: { papel: true, texto: true },
-      });
-      const decisao = deveLembrar({
-        agora,
-        resumoEm: resumo.createdAt.getTime(),
-        depois: depois.map((m) => ({ papel: m.papel, ehLembrete: LEMBRETES.includes(m.texto) })),
-      });
-      if (!decisao) continue;
-
-      const checkout = (resumo.dados as { checkout?: { paymentMethod?: string } } | null)?.checkout;
-      const texto = textoDoLembrete(checkout?.paymentMethod === "PIX");
-      const foi = await enviarTexto(canal, { telefone: resumo.contato, texto }).catch((erro) => {
-        console.error("[ia/lembrete] falha ao mandar:", erro);
-        return false;
-      });
-      if (!foi) continue;
-      // texto pronto: não conta no teto de respostas e marca que o lembrete já foi
-      await db.iaMensagem.create({
-        data: { restaurantId, contato: resumo.contato, papel: "IA", texto, automatica: true },
-      });
-      console.info(`[ia/lembrete] lembrete do resumo mandado · …${resumo.contato.slice(-4)}`);
+    for (const [restaurantId, resumos] of porRestaurante) {
+      mandados += await lembrarNoRestaurante(restaurantId, resumos, agora);
     }
   } catch (erro) {
     // lembrete que falha não pode atrapalhar o atendimento
     console.error("[ia/lembrete] falhou:", erro);
   }
+  return { dormindo: false, mandados };
+}
+
+type Parado = { id: string; contato: string; createdAt: Date; dados: unknown };
+
+async function lembrarNoRestaurante(restaurantId: string, resumos: Parado[], agora: number) {
+  const r = await db.restaurant.findUnique({
+    where: { id: restaurantId },
+    select: {
+      status: true,
+      openMode: true,
+      openingHours: { select: { weekday: true, opensAt: true, closesAt: true, closed: true } },
+      atendenteIa: {
+        select: {
+          ativo: true,
+          fazPedidos: true,
+          phoneNumberId: true,
+          zapiChannelId: true,
+          uazapiBaseUrl: true,
+          uazapiToken: true,
+        },
+      },
+    },
+  });
+  const ia = r?.atendenteIa;
+  if (!r || !ia?.ativo || !ia.fazPedidos) return 0;
+  // loja fechada é loja fechada: ninguém recebe mensagem fora de hora
+  if (!(r.status === "ACTIVE" && isOpenNow(r.openMode, r.openingHours))) return 0;
+  const canal = canalDo(ia);
+  if (!canal) return 0;
+
+  let mandados = 0;
+  for (const resumo of resumos) {
+    // o telefone de quem conversa: sem número não há para onde mandar
+    if (!/^\d{10,15}$/.test(resumo.contato)) continue;
+
+    const depois = await db.iaMensagem.findMany({
+      where: { restaurantId, contato: resumo.contato, createdAt: { gt: resumo.createdAt } },
+      orderBy: { createdAt: "asc" },
+      select: { papel: true, texto: true },
+    });
+    const decisao = deveLembrar({
+      agora,
+      resumoEm: resumo.createdAt.getTime(),
+      depois: depois.map((m) => ({ papel: m.papel, ehLembrete: LEMBRETES.includes(m.texto) })),
+    });
+    if (!decisao) continue;
+
+    // **Uma vez só, mesmo com duas chamadas ao mesmo tempo.** A Vercel pode
+    // entregar o mesmo minuto do cron duas vezes. Quem marca o resumo
+    // primeiro manda; o outro não acha nada para marcar. A marca vai no
+    // próprio rascunho (`dados.lembradoEm`) para não precisar de coluna
+    // nova -- e um resumo novo (pedido mudou) troca os dados e zera a marca.
+    // `$queryRaw` e não `$executeRaw`: este último derruba a cópia da fila
+    // da impressora (ver `src/lib/fila-mudou.ts`), e aqui não há por quê.
+    const marcados = await db.$queryRaw<{ id: string }[]>`
+      UPDATE "IaRascunho"
+      SET "dados" = jsonb_set("dados", '{lembradoEm}', to_jsonb(now()))
+      WHERE "id" = ${resumo.id} AND "createdAt" = ${resumo.createdAt} AND NOT ("dados" ? 'lembradoEm')
+      RETURNING "id"`;
+    if (marcados.length === 0) continue;
+
+    const checkout = (resumo.dados as { checkout?: { paymentMethod?: string } } | null)?.checkout;
+    const texto = textoDoLembrete(checkout?.paymentMethod === "PIX");
+    // não tenta de novo se falhar: melhor um lembrete a menos do que dois
+    const foi = await enviarTexto(canal, { telefone: resumo.contato, texto }).catch((erro) => {
+      console.error("[ia/lembrete] falha ao mandar:", erro);
+      return false;
+    });
+    if (!foi) continue;
+    // texto pronto: não conta no teto de respostas e marca que o lembrete já foi
+    await db.iaMensagem.create({
+      data: { restaurantId, contato: resumo.contato, papel: "IA", texto, automatica: true },
+    });
+    mandados++;
+    const minutos = Math.round((agora - resumo.createdAt.getTime()) / 60_000);
+    console.info(`[ia/lembrete] lembrete do resumo mandado ${minutos} min depois · …${resumo.contato.slice(-4)}`);
+  }
+  return mandados;
 }
