@@ -1,4 +1,4 @@
-import { ArrowRight, Bot, Check, ChevronDown, CirclePlay, Mic } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, CirclePlay, Mic } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -337,36 +337,22 @@ export function Beneficios() {
   );
 }
 
-/** o botão que leva ao vídeo, no pé de Como funciona */
-function BotaoDoVideo({ className }: { className?: string }) {
-  return (
-    <a
-      href={`#${SECOES.filme}`}
-      className={cn(
-        "surge inline-flex h-13 items-center justify-center gap-2 rounded-control bg-[#1d2026] px-6 text-base font-bold text-white transition-colors hover:bg-black",
-        className,
-      )}
-    >
-      <CirclePlay className="size-5 text-brand" aria-hidden="true" />
-      Veja funcionando no vídeo
-    </a>
-  );
-}
-
 /**
  * Como funciona: o caminho do pedido, do link do cliente até a comanda no
  * balcão. No celular, etapas de cima para baixo ligadas por uma linha; no
  * computador, o título à esquerda e as quatro etapas lado a lado.
  *
- * O botão leva ao vídeo, que mostra o mesmo caminho acontecendo de verdade.
+ * Os botões "Veja funcionando no vídeo" saíram no mesmo dia, a pedido dele:
+ * o vídeo já vem logo abaixo.
  */
 export function ComoFunciona() {
   return (
     <section className="bg-surface py-14 sm:py-20 lg:py-24">
       <Miolo className="lg:grid lg:grid-cols-[0.8fr_2fr] lg:items-center lg:gap-12">
         <div>
-          <TituloComTraco etiqueta={COMO_FUNCIONA_TEXTO.etiqueta}>{COMO_FUNCIONA_TEXTO.titulo}</TituloComTraco>
-          <BotaoDoVideo className="hidden lg:inline-flex" />
+          <TituloComTraco etiqueta={COMO_FUNCIONA_TEXTO.etiqueta} className="lg:mb-0">
+            {COMO_FUNCIONA_TEXTO.titulo}
+          </TituloComTraco>
         </div>
         <ol className="flex flex-col lg:grid lg:grid-cols-4 lg:gap-4">
           {COMO_FUNCIONA.map(({ titulo, texto, icon: Icon }, i) => {
@@ -396,7 +382,6 @@ export function ComoFunciona() {
             );
           })}
         </ol>
-        <BotaoDoVideo className="mt-9 w-full sm:w-auto lg:hidden" />
       </Miolo>
     </section>
   );
@@ -558,7 +543,7 @@ export function Lia() {
 
         <div className="surge min-w-0 text-center lg:text-left">
           {/* celular: a Lia em destaque, cortada na cintura */}
-          <div className="relative mx-auto -mb-2 h-[15.5rem] w-full max-w-[19rem] overflow-hidden lg:hidden" aria-hidden="true">
+          <div className="relative mx-auto h-[15.5rem] w-full max-w-[19rem] overflow-hidden lg:hidden" aria-hidden="true">
             <div className="absolute inset-x-[12%] top-[18%] bottom-0 rounded-t-full bg-brand/40 blur-2xl" />
             <Image
               src="/venda/lia-recorte.webp"
@@ -571,12 +556,9 @@ export function Lia() {
             <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#1d2026] to-transparent" />
           </div>
 
-          <p className="inline-flex items-center gap-2 rounded-full border border-brand/40 bg-brand/15 px-3.5 py-1.5 text-[0.8rem] font-semibold text-[#ffb27f]">
-            <Bot className="size-4 text-brand" aria-hidden="true" />
-            {LIA.nome}, {LIA.papel}
-          </p>
-
-          <h2 className="mt-5 text-[1.95rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
+          {/* A etiqueta "Lia, assistente virtual do Menu Fácil" saiu em
+              22/12/2026, a pedido dele: no celular ela cortava a arte. */}
+          <h2 className="mt-2 lg:mt-0 text-[1.95rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
             {LIA.titulo} <span className="text-brand">{LIA.tituloDestaque}</span>
           </h2>
           <p className="mx-auto mt-4 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mx-0">
