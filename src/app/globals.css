@@ -292,6 +292,29 @@ details.drawer[open]::details-content {
   }
 }
 
+/* 23/12/2026, a pedido dele: o marrom escuro pesava na página e não
+   combinava com comida. O topo, a barra e o vídeo passam para o creme da
+   marca; o vermelho fica nos botões e nos detalhes. O .palco-topo e o
+   .palco-noite ficam para quem quiser voltar. */
+.palco-creme {
+  background-color: var(--color-creme);
+  background-image:
+    radial-gradient(70% 34% at 50% 96%, rgb(180 62 44 / 0.1), transparent 72%),
+    linear-gradient(180deg, #fbeee2, var(--color-creme));
+}
+@media (width >= 64rem) {
+  .palco-creme {
+    background-image:
+      radial-gradient(38% 55% at 76% 58%, rgb(180 62 44 / 0.12), transparent 72%),
+      radial-gradient(22% 30% at 90% 20%, rgb(237 186 85 / 0.18), transparent 72%),
+      linear-gradient(180deg, #fbeee2, var(--color-creme));
+  }
+}
+.palco-creme-claro {
+  background-color: var(--color-surface-2);
+  background-image: radial-gradient(55% 45% at 92% 88%, rgb(180 62 44 / 0.08), transparent 70%);
+}
+
 /* a chamada final: o vermelho cheio, mais claro no alto */
 .palco-laranja {
   background-color: var(--color-brand);

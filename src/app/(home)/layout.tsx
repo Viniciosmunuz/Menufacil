@@ -52,13 +52,14 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div data-fundo={FUNDO_ESCURO} className={`venda ${inter.variable} flex min-h-dvh flex-col overflow-x-clip`}>
-      {/* A barra tem a cor do topo escuro, emendando nele (22/12/2026). */}
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-(--fundo-topo)/95 text-white backdrop-blur">
+      {/* A barra tem a cor do topo, emendando nele: marrom em 22/12/2026,
+          creme desde 23/12/2026, a pedido dele. */}
+      <header className="sticky top-0 z-40 border-b border-line bg-[#fbeee2]/95 text-ink backdrop-blur">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
-            {/* no marrom, a versão creme da marca (22/12/2026) */}
-            <LogoIcon className="h-7 shrink-0 text-creme lg:h-8" title="Menu Fácil" />
-            <LogoNome className="h-[1.05rem] text-creme lg:h-[1.2rem]" />
+            {/* no creme, o símbolo vermelho e o nome marrom (23/12/2026) */}
+            <LogoIcon className="h-7 shrink-0 text-brand lg:h-8" title="Menu Fácil" />
+            <LogoNome className="h-[1.05rem] text-ink lg:h-[1.2rem]" />
           </Link>
 
           <MenuDoTopo links={LINKS} whatsapp={whatsapp} />

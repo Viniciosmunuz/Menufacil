@@ -134,7 +134,7 @@ function OndaDoTopo() {
         preserveAspectRatio="none"
       >
         <path d="M-20 860 C 100 790, 230 720, 420 610 L 420 760 C 270 800, 120 870, -20 930 Z" fill="url(#onda-topo)" />
-        <path d="M335 0 C 360 45, 380 80, 420 110" fill="none" stroke="#b43e2c" strokeOpacity="0.8" strokeWidth="2" />
+        <path d="M335 0 C 360 45, 380 80, 420 110" fill="none" stroke="#b43e2c" strokeOpacity="0.45" strokeWidth="2" />
       </svg>
       <svg
         aria-hidden="true"
@@ -143,14 +143,14 @@ function OndaDoTopo() {
         preserveAspectRatio="xMidYMid slice"
       >
         <path d="M-40 700 C 300 640, 700 560, 1000 470 C 1180 415, 1330 340, 1480 250 L 1480 470 C 1250 560, 1000 640, 700 700 C 400 755, 150 780, -40 800 Z" fill="url(#onda-topo)" />
-        <path d="M1130 0 C 1230 70, 1330 120, 1480 150" fill="none" stroke="#b43e2c" strokeOpacity="0.8" strokeWidth="2.5" />
+        <path d="M1130 0 C 1230 70, 1330 120, 1480 150" fill="none" stroke="#b43e2c" strokeOpacity="0.45" strokeWidth="2.5" />
       </svg>
       <svg aria-hidden="true" className="absolute size-0">
         <defs>
           <linearGradient id="onda-topo" x1="0" y1="1" x2="1" y2="0">
-            <stop offset="0" stopColor="#b43e2c" stopOpacity="0.15" />
-            <stop offset="0.55" stopColor="#b43e2c" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#d4553f" stopOpacity="0.95" />
+            <stop offset="0" stopColor="#b43e2c" stopOpacity="0.04" />
+            <stop offset="0.55" stopColor="#b43e2c" stopOpacity="0.22" />
+            <stop offset="1" stopColor="#d4553f" stopOpacity="0.3" />
           </linearGradient>
         </defs>
       </svg>
@@ -183,14 +183,14 @@ function CelularesDoTopo() {
 /** a faixa com os três selos, no pé do topo */
 function SelosDoTopo() {
   return (
-    <ul className="relative z-10 -mt-6 grid grid-cols-3 rounded-2xl border border-white/12 bg-[#241815]/95 py-3.5 shadow-[0_24px_50px_-24px_rgb(0_0_0/0.8)] backdrop-blur sm:py-4 lg:mt-0">
+    <ul className="relative z-10 -mt-6 grid grid-cols-3 rounded-2xl border border-line bg-white/90 py-3.5 shadow-[0_24px_50px_-24px_rgb(54_37_32/0.35)] backdrop-blur sm:py-4 lg:mt-0">
       {SELOS_DO_TOPO.map(({ titulo, icon: Icon }) => (
         <li
           key={titulo}
-          className="flex min-w-0 flex-col items-center gap-1.5 border-l border-white/12 px-2 text-center first:border-l-0 sm:flex-row sm:justify-center sm:gap-3 sm:text-left"
+          className="flex min-w-0 flex-col items-center gap-1.5 border-l border-line px-2 text-center first:border-l-0 sm:flex-row sm:justify-center sm:gap-3 sm:text-left"
         >
-          <Icon className="size-6 shrink-0 text-amarelo sm:size-7" strokeWidth={2} aria-hidden="true" />
-          <span className="text-[0.78rem] leading-tight font-semibold text-white/85 min-[400px]:text-[0.84rem] sm:text-[0.95rem]">
+          <Icon className="size-6 shrink-0 text-brand sm:size-7" strokeWidth={2} aria-hidden="true" />
+          <span className="text-[0.78rem] leading-tight font-semibold text-ink min-[400px]:text-[0.84rem] sm:text-[0.95rem]">
             {titulo}
           </span>
         </li>
@@ -211,7 +211,7 @@ function SelosDoTopo() {
  */
 export function Topo() {
   return (
-    <section id={SECOES.topo} className="palco-topo relative scroll-mt-20 overflow-hidden text-white">
+    <section id={SECOES.topo} className="palco-creme relative scroll-mt-20 overflow-hidden text-ink">
       <OndaDoTopo />
       <Miolo className="relative pt-10 pb-8 sm:pt-14 lg:pt-20 lg:pb-14">
         <div className="grid items-center lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
@@ -220,11 +220,11 @@ export function Topo() {
               <span className="block text-balance">{TOPO.titulo}</span> <span className="block text-balance text-brand">{TOPO.tituloDestaque}</span>
             </h1>
 
-            <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mt-6">{TOPO.texto}</p>
+            <p className="mt-5 max-w-md text-[1.05rem] leading-relaxed text-pretty text-muted sm:text-lg lg:mt-6">{TOPO.texto}</p>
 
             {/* um botão só, no meio no celular; no computador, alinhado ao texto */}
             <div className="mt-7 flex justify-center lg:mt-8 lg:justify-start">
-              <BotaoDoForm className="shadow-[0_14px_30px_-12px_rgb(180_62_44/0.8)]">
+              <BotaoDoForm className="shadow-[0_14px_30px_-12px_rgb(180_62_44/0.55)]">
                 {TOPO.botao}
                 <ArrowRight className="size-5" aria-hidden="true" />
               </BotaoDoForm>
@@ -255,22 +255,22 @@ export function Topo() {
  */
 export function Filme() {
   return (
-    <section id={SECOES.filme} className="palco-noite scroll-mt-20 py-16 text-white sm:py-24">
+    <section id={SECOES.filme} className="palco-creme-claro scroll-mt-20 py-16 text-ink sm:py-24">
       <Miolo>
         <div className="surge mx-auto mb-10 max-w-2xl text-center sm:mb-12">
           <h2 className="text-[2rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
             Veja o sistema <span className="text-brand">funcionando</span>
           </h2>
-          <p className="mt-4 text-[1.05rem] text-white/75 sm:text-lg">Do pedido no celular à comanda impressa, em 54 segundos.</p>
+          <p className="mt-4 text-[1.05rem] text-muted sm:text-lg">Do pedido no celular à comanda impressa, em 54 segundos.</p>
         </div>
         <figure className="surge mx-auto max-w-5xl">
-          <div className="overflow-hidden rounded-[1.25rem] border border-white/10 bg-[#0a0706] shadow-[0_50px_100px_-40px_rgb(0_0_0/0.9)]">
+          <div className="overflow-hidden rounded-[1.25rem] border border-line bg-[#0a0706] shadow-[0_50px_100px_-40px_rgb(54_37_32/0.5)]">
             <video className="block aspect-video w-full" controls playsInline preload="none" poster="/venda/demo-balcao-poster.jpg">
               <source src="/venda/demo-balcao.mp4" type="video/mp4" />
               O seu navegador não abre vídeo. Fale com a gente no WhatsApp que mostramos o sistema por chamada.
             </video>
           </div>
-          <figcaption className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-white/70">
+          <figcaption className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-muted">
             <CirclePlay className="size-4 text-brand" aria-hidden="true" />
             Aperte o play para assistir com som.
           </figcaption>
@@ -563,33 +563,33 @@ const ONDA = [34, 70, 46, 92, 58, 78, 38, 100, 64, 44, 86, 54, 76, 34, 90, 60, 4
 export function Lia() {
   return (
     <Secao id={SECOES.lia} tom="creme">
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-[1.5rem] bg-[#362520] px-5 pb-9 text-white shadow-[0_40px_80px_-40px_rgb(54_37_32/0.8)] max-lg:-mx-1 sm:px-10 lg:grid-cols-[0.72fr_1.18fr_0.7fr] lg:gap-10 lg:overflow-visible lg:rounded-[2rem] lg:px-12 lg:py-14">
+      <div className="relative mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-[1.5rem] border border-line bg-creme px-5 pb-9 text-ink shadow-[0_40px_80px_-40px_rgb(54_37_32/0.35)] max-lg:-mx-1 sm:px-10 lg:grid-cols-[0.72fr_1.18fr_0.7fr] lg:gap-10 lg:overflow-visible lg:rounded-[2rem] lg:px-12 lg:py-14">
         {/* computador: a Lia de corpo inteiro, de pé no pé do cartão */}
         <div className="relative hidden self-stretch lg:block" aria-hidden="true">
-          <div className="absolute inset-x-0 top-[20%] bottom-[-3.5rem] rounded-t-full bg-brand/35 blur-3xl" />
+          <div className="absolute inset-x-0 top-[20%] bottom-[-3.5rem] rounded-t-full bg-brand/15 blur-3xl" />
           <Image
-            src="/venda/lia-nova.webp"
+            src="/venda/lia-mascote.webp"
             alt=""
-            width={520}
-            height={979}
+            width={560}
+            height={1099}
             sizes="16rem"
-            className="absolute bottom-[-3.5rem] left-1/2 h-auto w-[16rem] max-w-none -translate-x-1/2 drop-shadow-[0_20px_30px_rgb(0_0_0/0.35)]"
+            className="absolute bottom-[-3.5rem] left-1/2 h-auto w-[16rem] max-w-none -translate-x-1/2 drop-shadow-[0_20px_30px_rgb(54_37_32/0.25)]"
           />
         </div>
 
         <div className="surge min-w-0 text-center lg:text-left">
           {/* celular: a Lia em destaque, cortada na cintura */}
           <div className="relative mx-auto h-[15.5rem] w-full max-w-[19rem] overflow-hidden lg:hidden" aria-hidden="true">
-            <div className="absolute inset-x-[12%] top-[18%] bottom-0 rounded-t-full bg-brand/40 blur-2xl" />
+            <div className="absolute inset-x-[12%] top-[18%] bottom-0 rounded-t-full bg-brand/15 blur-2xl" />
             <Image
-              src="/venda/lia-nova.webp"
+              src="/venda/lia-mascote.webp"
               alt=""
-              width={520}
-              height={979}
+              width={560}
+              height={1099}
               sizes="12rem"
               className="absolute top-4 left-1/2 h-auto w-[12rem] -translate-x-1/2"
             />
-            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#362520] to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-creme to-transparent" />
           </div>
 
           {/* A etiqueta "Lia, assistente virtual do Menu Fácil" saiu em
@@ -597,13 +597,13 @@ export function Lia() {
           <h2 className="mt-2 lg:mt-0 text-[1.95rem] leading-[1.1] font-extrabold tracking-tight text-balance sm:text-[2.6rem]">
             {LIA.titulo} <span className="text-brand">{LIA.tituloDestaque}</span>
           </h2>
-          <p className="mx-auto mt-4 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-white/75 sm:text-lg lg:mx-0">
+          <p className="mx-auto mt-4 max-w-lg text-[1.05rem] leading-relaxed text-pretty text-muted sm:text-lg lg:mx-0">
             {LIA.texto}
           </p>
 
           <ListaDeCheck itens={LIA.pontos} className="mx-auto mt-7 w-fit text-left font-bold lg:mx-0" />
 
-          <p className="mt-7 text-sm font-bold text-white/70">
+          <p className="mt-7 text-sm font-bold text-muted">
             {LIA.nota}{" "}
             <a
               href={`#${SECOES.planos}`}
