@@ -168,7 +168,7 @@ function CelularesDoTopo() {
   return (
     <div
       aria-hidden="true"
-      className="relative mx-auto h-[21rem] w-full max-w-[24rem] overflow-hidden min-[400px]:h-[23rem] sm:h-[26rem] sm:max-w-[28rem] lg:h-[34rem] lg:max-w-none lg:overflow-visible"
+      className="relative mx-auto h-[21rem] w-full max-w-[24rem] overflow-x-visible overflow-y-clip min-[400px]:h-[23rem] sm:h-[26rem] sm:max-w-[28rem] lg:h-[34rem] lg:max-w-none lg:overflow-visible"
     >
       <div className="absolute top-[11%] left-[2%] w-[47%] -rotate-[7deg]">
         <Celular tela={TELAS.cardapio} sizes="(min-width: 1024px) 15rem, 12rem" priority />
