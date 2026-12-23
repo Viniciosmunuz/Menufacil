@@ -53,7 +53,7 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
           <a
             key={href}
             href={href}
-            className="rounded-control px-3 py-2 text-sm font-bold text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink"
+            className="rounded-full px-3.5 py-2 text-sm font-bold text-ink/70 transition-colors hover:bg-ink/5 hover:text-ink"
           >
             {label}
           </a>
@@ -66,7 +66,7 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
           Entrar
         </Link>
 
-        <a href={`#${SECOES.cadastro}`} className={buttonClasses("primary", "sm", "shrink-0 max-lg:hidden")}>
+        <a href={`#${SECOES.cadastro}`} className={buttonClasses("primary", "sm", "shrink-0 rounded-full px-5 max-lg:hidden")}>
           Quero conhecer
         </a>
 
@@ -75,7 +75,7 @@ export function MenuDoTopo({ links, whatsapp }: { links: LinkDoMenu[]; whatsapp?
           onClick={() => setAberto(true)}
           aria-label="Abrir o menu"
           aria-expanded={aberto}
-          className="-mr-1.5 grid size-11 shrink-0 place-items-center rounded-control text-ink transition-colors hover:bg-ink/5 lg:hidden"
+          className="grid size-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-ink/5 lg:hidden"
         >
           <Menu className="size-6" aria-hidden="true" />
         </button>

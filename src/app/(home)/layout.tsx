@@ -52,10 +52,19 @@ export default function HomeLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div data-fundo={FUNDO_ESCURO} className={`venda ${inter.variable} flex min-h-dvh flex-col overflow-x-clip`}>
-      {/* A barra tem a cor do topo, emendando nele: marrom em 22/12/2026,
-          creme desde 23/12/2026, a pedido dele. */}
-      <header className="sticky top-0 z-40 border-b border-line bg-[#fbeee2]/95 text-ink backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-4 sm:px-6">
+      {/* A barra é uma pílula de vidro solta das bordas, no jeito do
+          cabeçalho do Template Hotel dele (23/12/2026): fina, cantos todos
+          arredondados, fundo quase transparente com desfoque. Continua
+          grudada no alto ao rolar, como antes. O -mb deixa o topo da página
+          passar por baixo dela em vez de começar depois. */}
+      <header className="sticky top-0 z-40 -mb-[4.25rem] px-3 pt-2.5 text-ink sm:px-4 lg:-mb-[4.5rem] lg:pt-3">
+        <div className="relative isolate mx-auto flex h-[3.25rem] max-w-6xl items-center gap-2 pr-2 pl-4 sm:pl-5 lg:h-14 lg:pr-2.5 lg:pl-6">
+          {/* O vidro fica numa camada à parte: com o desfoque na própria
+              barra, o menu do celular (fixed) ficaria preso dentro dela. */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 -z-10 rounded-full border border-white/70 bg-white/55 shadow-[0_8px_28px_-10px_rgb(54_37_32/0.28)] backdrop-blur-xl backdrop-saturate-150"
+          />
           <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2">
             {/* no creme, o símbolo vermelho e o nome marrom (23/12/2026) */}
             <LogoIcon className="h-7 shrink-0 text-brand lg:h-8" title="Menu Fácil" />

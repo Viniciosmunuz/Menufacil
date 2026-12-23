@@ -213,7 +213,7 @@ export function Topo() {
   return (
     <section id={SECOES.topo} className="palco-creme relative scroll-mt-20 overflow-hidden text-ink">
       <OndaDoTopo />
-      <Miolo className="relative pt-10 pb-8 sm:pt-14 lg:pt-20 lg:pb-14">
+      <Miolo className="relative pt-[6.75rem] pb-8 sm:pt-[7.75rem] lg:pt-[9.5rem] lg:pb-14">
         <div className="grid items-center lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
           <div className="min-w-0">
             <h1 className="text-[2.5rem] leading-[1.02] font-extrabold tracking-tight min-[400px]:text-[2.75rem] sm:text-[3.4rem] lg:text-[3.6rem] xl:text-[4rem]">
