@@ -14,6 +14,7 @@ import { pixDoPedido } from "@/server/pagamentos/pix";
 
 import { type Codigos, traduzirItem } from "./codigos";
 import { observacoesComAcrescimo } from "./acrescimo";
+import { detalhesDoPedido, minutosDesde, nomeBate } from "./andamento";
 import { comoMostrarResumo, resumoAindaVale } from "./confirmacao";
 import { EQUIPE_ASSUMIU_H } from "./equipe";
 import { divisaoDoPagamento, divisaoNasObservacoes, juntarObservacoes } from "./pagamento-dividido";
@@ -57,6 +58,8 @@ export type ContextoDoPedido = {
   telefone: string | null;
   /** os códigos curtos do cardápio que a IA leu ("p12" → código do banco); ver `codigos.ts` */
   codigos?: Codigos;
+  /** o nome do perfil do WhatsApp: a busca de pedidos tenta por ele quando o número não acha nada */
+  nomeDoPerfil?: string | null;
 };
 
 export type ResultadoDaFerramenta = {
@@ -152,7 +155,7 @@ export const FERRAMENTAS_DE_PEDIDO: Anthropic.Beta.BetaTool[] = [
   {
     name: "buscar_pedidos",
     description:
-      "Procura os pedidos de hoje deste cliente pelo número do WhatsApp dele. Se não achar, chame de novo com o nome que o cliente usou no pedido.",
+      "Procura os pedidos de hoje deste cliente pelo número do WhatsApp dele (e, se não achar, pelo nome do perfil). Pelo número, cada pedido vem com a hora em que foi feito, a hora em que saiu para entrega, o endereço e as observações. Se não achar, chame de novo com o nome que o cliente usou no pedido.",
     input_schema: {
       type: "object",
       properties: { nome: { type: "string", description: "só quando a busca pelo número não achou nada" } },
@@ -826,28 +829,61 @@ async function buscarPedidos(ctx: ContextoDoPedido, entrada: Record<string, unkn
     type: true,
     totalCents: true,
     paymentMethod: true,
+    createdAt: true,
     payment: { select: { status: true, cardType: true, changeForCents: true } },
   } as const;
 
+  /**
+   * Pelo número, o pedido vem com o que evita chamado à toa (ver
+   * `andamento.ts`): a hora em que foi feito e em que saiu, o endereço e as
+   * observações. Com isso ela responde "quanto tempo falta?" com a fase do
+   * pedido, confirma o endereço que o cliente mandou de novo e vê que a
+   * colher já estava pedida -- e só chama alguém quando passou do tempo ou
+   * o cliente quer mudar alguma coisa.
+   */
   const porNumero = ctx.telefone
     ? await db.order.findMany({
         where: { restaurantId: ctx.restaurantId, origin: DO_WHATSAPP, createdAt: { gte: desde() }, customerWhatsapp: { in: variantes(ctx.telefone) } },
         orderBy: { createdAt: "desc" },
         take: 3,
-        select,
+        select: {
+          ...select,
+          notes: true,
+          deliveryStreet: true,
+          deliveryNumber: true,
+          deliveryNeighborhood: true,
+          deliveryReference: true,
+          statusEvents: { where: { status: "OUT_FOR_DELIVERY" }, orderBy: { createdAt: "asc" }, take: 1, select: { createdAt: true } },
+        },
       })
     : [];
   if (porNumero.length > 0) {
+    const agora = new Date();
+    const restaurante = await db.restaurant.findUnique({ where: { id: ctx.restaurantId }, select: { deliveryTimeMax: true } });
     const linhas = porNumero.map(
       (o) =>
-        `#${o.number} — ${o.customerName} — ${orderStatusLabel[o.status]} — ${o.type === "DELIVERY" ? "entrega" : "retirada"} — ${formatCents(o.totalCents)} — ${paymentText({ method: o.paymentMethod, cardType: o.payment?.cardType, changeForCents: o.payment?.changeForCents })} (${o.payment ? paymentStatusLabel[o.payment.status] : "sem pagamento"})`,
+        `#${o.number} — ${o.customerName} — ${orderStatusLabel[o.status]} — ${o.type === "DELIVERY" ? "entrega" : "retirada"} — ${formatCents(o.totalCents)} — ${paymentText({ method: o.paymentMethod, cardType: o.payment?.cardType, changeForCents: o.payment?.changeForCents })} (${o.payment ? paymentStatusLabel[o.payment.status] : "sem pagamento"})\n` +
+        detalhesDoPedido({ ...o, saiuEm: o.statusEvents[0]?.createdAt ?? null }, agora, (d) => formatTime(d), restaurante?.deliveryTimeMax),
     );
     return { texto: `Pedidos de hoje deste número:\n${linhas.join("\n")}` };
   }
 
-  const nome = texto(entrada.nome)?.trim();
+  /**
+   * Sem nome dito, tenta o nome do perfil do WhatsApp antes de perguntar.
+   *
+   * Em 22/12/2026 a Elisangela fez o #14 pelo cardápio com o último dígito
+   * do número errado. Pelo número não achava nada; o perfil dela dizia
+   * "Elisangela Oliveira", e o pedido estava como "ELISANGELA DE OLIVEIRA
+   * AQUINO". Se o perfil não acha, ela pergunta o nome como antes.
+   */
+  const nomeDito = texto(entrada.nome)?.trim();
+  const nome = nomeDito || ctx.nomeDoPerfil?.trim();
   if (!nome) return { texto: "Nenhum pedido de hoje com este número. Pergunte o nome que o cliente usou no pedido e busque de novo." };
-  if (nome.length < 3) return erro("Nome curto demais para buscar. Peça o nome completo.");
+  if (nome.length < 3) {
+    return nomeDito
+      ? erro("Nome curto demais para buscar. Peça o nome completo.")
+      : { texto: "Nenhum pedido de hoje com este número. Pergunte o nome que o cliente usou no pedido e busque de novo." };
+  }
 
   /**
    * Pelo nome, e só com o primeiro nome de volta.
@@ -870,19 +906,29 @@ async function buscarPedidos(ctx: ContextoDoPedido, entrada: Record<string, unkn
    * metros dali. O que vaza no pior caso é que alguém pediu comida
    * hoje; o que se perdia era a cliente achando que ninguém anotou.
    */
-  const porNome = await db.order.findMany({
+  // Palavra por palavra, sem acento e em qualquer ordem (ver `nomeBate`).
+  // São os pedidos de hoje de um restaurante: poucas dezenas, e filtrar
+  // aqui é o que deixa "Elisangela Oliveira" achar "ELISANGELA DE OLIVEIRA
+  // AQUINO", coisa que o `contains` do banco não faz.
+  const deHoje = await db.order.findMany({
     where: {
       restaurantId: ctx.restaurantId,
       origin: DO_WHATSAPP,
       createdAt: { gte: desde() },
       status: { not: "CANCELED" },
-      customerName: { contains: nome, mode: "insensitive" },
     },
     orderBy: { createdAt: "desc" },
-    take: 3,
+    take: 200,
     select,
   });
-  if (porNome.length === 0) return { texto: "Nenhum pedido de hoje com esse nome. Chame alguém da equipe." };
+  const porNome = deHoje.filter((o) => nomeBate(nome, o.customerName)).slice(0, 3);
+  if (porNome.length === 0) {
+    return {
+      texto: nomeDito
+        ? "Nenhum pedido de hoje com esse nome. Chame alguém da equipe."
+        : "Nenhum pedido de hoje com este número nem com o nome do perfil. Pergunte o nome que o cliente usou no pedido e busque de novo.",
+    };
+  }
 
   const esperandoPix = (o: (typeof porNome)[number]) =>
     o.status === "AWAITING_PAYMENT" && o.paymentMethod === "PIX";
@@ -890,12 +936,12 @@ async function buscarPedidos(ctx: ContextoDoPedido, entrada: Record<string, unkn
   const linhas = porNome.map((o) =>
     esperandoPix(o)
       ? `#${o.number} — ${o.customerName.split(" ")[0]} — ${formatCents(o.totalCents)} — esperando o Pix`
-      : `#${o.number} — ${o.customerName.split(" ")[0]} — ${orderStatusLabel[o.status]}`,
+      : `#${o.number} — ${o.customerName.split(" ")[0]} — ${orderStatusLabel[o.status]} — feito há ${minutosDesde(o.createdAt, new Date())} min`,
   );
 
   return {
     texto:
-      `Achados pelo nome (o número do WhatsApp é outro, então o cliente não provou que o pedido é dele).\n` +
+      `Achados pelo nome${nomeDito ? "" : ` do perfil do WhatsApp ("${nome}")`} (o número do WhatsApp é outro, então o cliente não provou que o pedido é dele). Se for mais de um, ou se não tiver certeza de que é dele, confirme o número do pedido com o cliente antes de falar dele.\n` +
       `${linhas.join("\n")}\n\n` +
       `Pode dizer em que pé está o pedido. **Não diga endereço, itens, valor nem telefone** -- quem está perguntando pode não ser o dono do pedido. ` +
       `Só mande o Pix se a linha disser "esperando o Pix", e antes confirme com o cliente o número do pedido e o total. ` +

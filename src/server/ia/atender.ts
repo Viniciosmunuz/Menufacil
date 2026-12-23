@@ -104,6 +104,8 @@ const RESPOSTAS_POR_HORA = 20;
  * teto sobe, mas não some, porque conta alta continua sendo conta alta.
  */
 const RESPOSTAS_POR_HORA_FECHANDO = 30;
+/** pedido feito há menos que isto também dá a folga de trinta (ver o teto, lá embaixo) */
+const PEDIDO_FEITO_FOLGA_H = 6;
 /**
  * O mesmo teto para um número da lista de teste.
  *
@@ -787,8 +789,32 @@ export async function atender(evento: MensagemKapso) {
         where: { restaurantId, contato, createdAt: { gte: new Date(agora - RASCUNHO_VALE_MIN * 60_000) } },
       })) > 0;
 
+    /**
+     * Ou já tem pedido feito hoje: a conversa terminou, não está em laço.
+     *
+     * Em 22/12/2026 a Darly fechou o #16 com a Lia, pagou, e doze minutos
+     * depois mandou mais uma mensagem -- a vigésima primeira da hora. A
+     * Lia passou a conversa para a equipe só porque a conta estava cheia,
+     * com o pedido em preparo e nada para ninguém resolver. Mesma folga do
+     * rascunho: trinta, e não sem fim.
+     */
+    const pedidoFeito =
+      !fechandoPedido &&
+      telefone != null &&
+      respostasNaHora < RESPOSTAS_POR_HORA_FECHANDO &&
+      (await db.order.count({
+        where: {
+          restaurantId,
+          customerWhatsapp: { in: variantes(telefone) },
+          status: { not: "CANCELED" },
+          createdAt: { gte: new Date(agora - PEDIDO_FEITO_FOLGA_H * 60 * 60_000) },
+        },
+      })) > 0;
+
     if (fechandoPedido) {
       console.info(`[ia] teto de ${teto} passado: pedido conferido esperando o "sim" no restaurante ${restaurantId}`);
+    } else if (pedidoFeito) {
+      console.info(`[ia] teto de ${teto} passado: cliente com pedido feito hoje no restaurante ${restaurantId}`);
     } else {
       console.warn(`[ia] teto de ${teto} respostas por hora atingido no restaurante ${restaurantId}`);
       try {
@@ -1233,7 +1259,7 @@ export async function atender(evento: MensagemKapso) {
     resumoDireto: !atendente.ofertas && paraIa.at(-1)?.papel === "cliente" && semPergunta(paraIa.at(-1)!.texto),
     guardarPor,
     pedidos: atendente.fazPedidos
-      ? { restaurantId, slug: conhecimento.slug, contato, telefone, codigos: conhecimento.codigos }
+      ? { restaurantId, slug: conhecimento.slug, contato, telefone, codigos: conhecimento.codigos, nomeDoPerfil: evento.push_name }
       : undefined,
     oferece: atendente.ofertas,
   });
