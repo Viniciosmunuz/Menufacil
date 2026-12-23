@@ -1,0 +1,18 @@
+# /etc/systemd/system/menufacil.service
+# Instalar:  cp deploy/vps/menufacil.service /etc/systemd/system/ && systemctl daemon-reload && systemctl enable --now menufacil
+[Unit]
+Description=Menu Facil (Next.js)
+After=network.target postgresql.service
+
+[Service]
+User=menufacil
+WorkingDirectory=/srv/menufacil/app
+EnvironmentFile=/srv/menufacil/app/.env
+ExecStart=/usr/bin/npx next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+# tempo para as respostas longas da Lia terminarem antes de reiniciar
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

@@ -7,13 +7,17 @@ import path from "node:path";
 import { del, put } from "@vercel/blob";
 import sharp, { type Sharp } from "sharp";
 
+import { arquivoDaFoto, enderecoDaFoto, pastaDasFotos } from "@/lib/fotos-disco";
+
 // Fotos do restaurante e do cardápio. Toda imagem passa pelo sharp: gira
 // conforme a câmera, reduz para o tamanho de uso, vira WebP e perde os
 // metadados (inclusive a localização GPS que o celular grava na foto).
 //
 // O armazenamento fica atrás de um "driver": "local" grava em public/uploads
 // (só desenvolvimento); "vercel-blob" usa o Vercel Blob, ligado sozinho
-// quando existe BLOB_READ_WRITE_TOKEN. Outro provedor (S3/R2) entra aqui sem
+// quando existe BLOB_READ_WRITE_TOKEN; "disco" grava numa pasta do próprio
+// servidor (UPLOADS_DIR), para quando o site roda num VPS, e a rota
+// /fotos/... entrega o arquivo. Outro provedor (S3/R2) entra aqui sem
 // mudar quem chama saveImage.
 
 export type ImageKind = "logo" | "cover" | "banner" | "product" | "descanso" | "chat" | "entregador";
@@ -74,6 +78,29 @@ const localDriver: StorageDriver = {
   },
 };
 
+/**
+ * Fotos numa pasta do servidor (VPS).
+ *
+ * Não dá para gravar em public/: o `next start` só entrega o que já estava
+ * em public/ na hora do build. Por isso a pasta fica fora do projeto
+ * (UPLOADS_DIR, que sobrevive a cada publicação nova) e quem entrega é a
+ * rota /fotos/[...caminho] -- ou o Nginx, direto, se estiver configurado.
+ */
+const discoDriver: StorageDriver = {
+  async put(key, data) {
+    const file = arquivoDaFoto(pastaDasFotos(), key);
+    if (!file) throw new ImageError("Não consegui guardar a foto.");
+    await mkdir(path.dirname(file), { recursive: true });
+    await writeFile(file, data);
+    return enderecoDaFoto(key);
+  },
+  async remove(url) {
+    if (!url.startsWith("/fotos/")) return;
+    const file = arquivoDaFoto(pastaDasFotos(), url.slice("/fotos/".length));
+    if (file) await unlink(file).catch(() => {});
+  },
+};
+
 const vercelBlobDriver: StorageDriver = {
   async put(key, data, contentType) {
     const blob = await put(`menufacil/${key}`, data, {
@@ -96,6 +123,7 @@ function driver(): StorageDriver {
     (process.env.BLOB_READ_WRITE_TOKEN ? "vercel-blob" : process.env.NODE_ENV === "production" ? "" : "local");
   if (name === "local") return localDriver;
   if (name === "vercel-blob") return vercelBlobDriver;
+  if (name === "disco") return discoDriver;
   throw new ImageError("O envio de fotos ainda não está configurado neste servidor.");
 }
 

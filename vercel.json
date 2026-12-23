@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/ia/lembretes", "schedule": "* * * * *" }]
+  "crons": [{ "path": "/api/ia/lembretes", "schedule": "* * * * *" }],
+  "ignoreCommand": "echo 'branch do VPS: a Vercel não monta esta branch' && exit 0"
 }

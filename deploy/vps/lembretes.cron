@@ -1,0 +1,10 @@
+# crontab do usuário menufacil no VPS:  crontab -u menufacil deploy/vps/lembretes.cron
+# Instalar SÓ na troca de verdade, nunca na cópia de teste (sairia lembrete
+# para cliente de verdade).
+SHELL=/bin/bash
+
+# Lembrete da Lia para quem parou no resumo (era o cron da Vercel, vercel.json)
+* * * * * . /srv/menufacil/app/.env && curl -fsS -m 50 -o /dev/null -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/ia/lembretes
+
+# Backup do banco todo dia às 05:00 (Manaus = 09:00 UTC), guardando 14 dias
+0 9 * * * . /srv/menufacil/app/.env && /usr/lib/postgresql/18/bin/pg_dump --format=custom --file=/srv/menufacil/backups/diario-$(date +\%Y\%m\%d).dump "$DATABASE_URL_UNPOOLED" && find /srv/menufacil/backups -name 'diario-*.dump' -mtime +14 -delete
