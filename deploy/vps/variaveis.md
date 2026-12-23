@@ -13,12 +13,15 @@ pull`, que devolve vazio). Então cada uma vem de um destes lugares:
 Nenhum valor vai para o chat, para o GitHub ou para arquivo do projeto: só
 para `/srv/menufacil/app/.env` no servidor.
 
-## Críticas (precisam ser as mesmas de hoje)
+## Chaves novas (decidido em 23/12/2026: as de hoje não estão guardadas)
 
-| Variável | Por que importa | Se não tiver guardada |
+| Variável | Como gerar no servidor | O que muda |
 |---|---|---|
-| `TOTEM_TOKEN_KEY` | Tranca, no banco, o token do Mercado Pago de cada restaurante e os segredos do totem (não há `MP_TOKEN_KEY` na Vercel, então ela vale para os dois). | Gerar uma nova. O Papaléguas reconecta o Mercado Pago no painel (Entrega) e o totem é configurado de novo. |
-| `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` | Avisos de pedido novo no celular do restaurante. | Gerar um par novo. Quem usa os avisos liga de novo no painel. |
+| `TOTEM_TOKEN_KEY` | `openssl rand -base64 32` | Ela tranca, no banco, o token do Mercado Pago de cada restaurante e os segredos do totem. Com uma nova, o `chaves-novas.sql` limpa o que foi trancado com a antiga, e o Papaléguas reconecta o Mercado Pago. |
+| `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` | `npx web-push generate-vapid-keys` (dentro de /srv/menufacil/app) | Os avisos de pedido novo no celular são ligados de novo no painel. |
+
+Gerar uma vez só, já na cópia de teste, e manter as mesmas na troca de
+verdade.
 
 ## Do painel de cada serviço
 

@@ -18,6 +18,9 @@ sudo /usr/bin/systemctl stop menufacil || true
 /usr/lib/postgresql/18/bin/pg_restore --clean --if-exists --no-owner --no-privileges \
   --exit-on-error --dbname="$DATABASE_URL_UNPOOLED" "$ARQUIVO"
 
+# chaves novas no VPS: o que foi trancado com a chave antiga sai do banco
+/usr/lib/postgresql/18/bin/psql "$DATABASE_URL_UNPOOLED" -v ON_ERROR_STOP=1 -q -f deploy/vps/chaves-novas.sql
+
 /usr/lib/postgresql/18/bin/psql "$DATABASE_URL_UNPOOLED" -tAc \
   'SELECT count(*) || '"' restaurantes, '"' || (SELECT count(*) FROM "Order") || '"' pedidos'"' FROM "Restaurant"'
 

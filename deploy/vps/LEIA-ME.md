@@ -68,7 +68,8 @@ rm -f /etc/nginx/sites-enabled/default && nginx -t && systemctl reload nginx
 As chaves **não dá para puxar da Vercel**: quase todas estão marcadas como
 "sensitive" lá, e a Vercel nunca mostra esse tipo de valor de novo, nem pela
 linha de comando. A lista de cada uma, e de onde pegar, está em
-`variaveis.md`. Duas são críticas: `TOTEM_TOKEN_KEY` e as `VAPID_*`.
+`variaveis.md`. A `TOTEM_TOKEN_KEY` e as `VAPID_*` serão novas, porque as de
+hoje não estão guardadas fora da Vercel (item 5 diz o que reconectar).
 
 ## 4. Cópia de teste (o "Menu Fácil separado")
 
@@ -110,8 +111,17 @@ conferida antes do feriado.
 4. Assim que o domínio responder pelo VPS:
    `certbot --nginx -d menufacildelivery.com.br -d www.menufacildelivery.com.br`.
 5. Instalar o cron: `crontab -u menufacil lembretes.cron`.
-6. Conferir: site, painel, Print Fácil imprimindo, Lia respondendo no
-   WhatsApp, Pix gerando.
+6. Reconectar o que usava as chaves antigas (o `copiar-banco.sh` já deixou
+   desligado no banco do VPS):
+   - **Mercado Pago do delivery:** painel do Papaléguas → Entrega → Conectar,
+     entrar na conta do Mercado Pago do restaurante e autorizar. Sem isso o
+     Pix pelo site não sai.
+   - **Totem**, se estiver em uso: painel → Totem, colar de novo o Access
+     Token e a chave do webhook do Mercado Pago.
+   - **Avisos no celular:** em cada aparelho que recebia, abrir o painel e
+     ligar os avisos de novo.
+7. Conferir: site, painel, Print Fácil imprimindo, Lia respondendo no
+   WhatsApp, Pix gerando num pedido de teste pequeno.
 
 **Voltar atrás:** enquanto a Vercel estiver de pé, basta devolver os dois
 registros do registro.br para o que eram. O que entrar no VPS depois da troca
