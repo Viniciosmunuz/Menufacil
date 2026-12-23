@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PLANOS, competenciasSeguidas, receitaPrevista, situacaoDaCobranca } from "@/lib/cobranca";
+import { PLANOS, competenciasSeguidas, precoDoPlano, receitaPrevista, situacaoDaCobranca } from "@/lib/cobranca";
 
 // A mensalidade dos restaurantes. As datas são montadas ao meio-dia de
 // Manaus (16h UTC) para o dia não depender do fuso de quem roda o teste.
@@ -49,7 +49,7 @@ describe("receitaPrevista", () => {
 
 // O valor combinado na conversa, que manda sobre o preço de tabela, e os
 // meses pagos de uma vez. Os dois nasceram do mesmo acerto: seis meses
-// adiantados do Papaléguas, a R$ 150 em vez dos R$ 199,90 do plano.
+// adiantados do Papaléguas, a R$ 150 em vez do preço do plano.
 describe("mensalidade combinada", () => {
   it("o combinado manda sobre o preço do plano", () => {
     const s = situacaoDaCobranca({ plan: "IA", billingDay: 10, mensalidadeCents: 150_00 }, null, dia(2026, 11, 5));
@@ -82,5 +82,13 @@ describe("competenciasSeguidas", () => {
 
   it("menos de um mês não existe: vale um", () => {
     expect(competenciasSeguidas("2026-12", 0)).toEqual(["2026-12"]);
+  });
+});
+
+// O site mostra o preço que o sistema cobra (23/12/2026): os dois leem PLANOS.
+describe("precoDoPlano", () => {
+  it("mostra o preço de tabela com espaço comum", () => {
+    expect(precoDoPlano("DELIVERY")).toBe("R$ 119,90");
+    expect(precoDoPlano("IA")).toBe("R$ 279,90");
   });
 });

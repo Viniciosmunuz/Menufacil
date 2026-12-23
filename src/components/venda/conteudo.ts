@@ -1,3 +1,4 @@
+import { precoDoPlano } from "@/lib/cobranca";
 import { WHATSAPP_MENUFACIL, linkWhatsappMenuFacil } from "@/lib/contato";
 
 import {
@@ -261,13 +262,14 @@ export type Plano = {
 // Dois planos, e o que separa um do outro é a IA.
 //
 // Em 17/12/2026 ele tirou o Totem (não vai mais ser oferecido) e pôs o
-// Modo Salão dentro do plano Delivery, pelo mesmo preço. Os itens foram
+// Modo Salão dentro do plano Delivery, pelo mesmo preço. Desde 23/12/2026 o
+// preço vem de src/lib/cobranca.ts (o mesmo que o sistema cobra). Os itens foram
 // encurtados para caber de uma olhada: nenhum recurso novo entrou, e o que
 // saiu da lista continua no sistema.
 export const PLANOS: Plano[] = [
   {
     nome: 'Menu Fácil Delivery',
-    preco: 'R$ 149,90',
+    preco: precoDoPlano('DELIVERY'),
     periodo: '/mês',
     icone: Bike,
     resumo: 'Delivery e salão no mesmo sistema.',
@@ -281,12 +283,12 @@ export const PLANOS: Plano[] = [
       'Suporte e atualizações',
     ],
     botao: 'Quero o Menu Fácil Delivery',
-    mensagem: 'Olá! Quero o plano Menu Fácil Delivery (R$ 149,90/mês) para o meu restaurante.',
+    mensagem: `Olá! Quero o plano Menu Fácil Delivery (${precoDoPlano('DELIVERY')}/mês) para o meu restaurante.`,
     destaque: true,
   },
   {
     nome: 'Menu Fácil IA',
-    preco: 'R$ 349,90',
+    preco: precoDoPlano('IA'),
     periodo: '/mês',
     icone: Bot,
     resumo: 'Tudo do Delivery, com a Lia atendendo o WhatsApp.',
@@ -299,7 +301,7 @@ export const PLANOS: Plano[] = [
       'Chama você quando o cliente pede uma pessoa',
     ],
     botao: 'Quero a Lia no meu WhatsApp',
-    mensagem: 'Olá! Quero o plano Menu Fácil IA (R$ 349,90/mês), com a Lia, para o meu restaurante.',
+    mensagem: `Olá! Quero o plano Menu Fácil IA (${precoDoPlano('IA')}/mês), com a Lia, para o meu restaurante.`,
   },
 ];
 

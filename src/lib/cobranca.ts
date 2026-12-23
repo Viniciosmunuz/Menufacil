@@ -1,6 +1,6 @@
 import type { Plan } from "@/generated/prisma/enums";
 
-import { TIME_ZONE } from "./format";
+import { TIME_ZONE, formatCents } from "./format";
 
 // Mensalidade: em que plano o restaurante está, quanto deve e se está em dia.
 //
@@ -21,18 +21,29 @@ import { TIME_ZONE } from "./format";
  * restaurante (fullDeliveryEnabled, salaoEnabled, totemEnabled...), e é por
  * isso que trocar de plano não tira nada de ninguém.
  */
+/*
+ * Preços de 23/12/2026, escolhidos por ele depois da conta de custo (Vercel,
+ * banco, uazapi e o gasto da Lia medido no Papaléguas): R$ 119,90 e
+ * R$ 279,90. Antes o site dizia R$ 149,90 / R$ 349,90 e este arquivo
+ * R$ 120 / R$ 199,90. Agora o site lê daqui (precoDoPlano), então os dois
+ * não se separam mais. Quem tem valor combinado (mensalidadeCents, como o
+ * Papaléguas) continua com o combinado.
+ */
 export const PLANOS: Record<Plan, { nome: string; centavos: number; resumo: string }> = {
   DELIVERY: {
     nome: "Menu Fácil Delivery",
-    centavos: 120_00,
+    centavos: 119_90,
     resumo: "Cardápio digital, pedidos pelo link e Pix pago dentro do próprio aplicativo.",
   },
   IA: {
     nome: "Menu Fácil IA",
-    centavos: 199_90,
+    centavos: 279_90,
     resumo: "Tudo do Delivery, com a Menu Fácil IA atendendo o WhatsApp do restaurante.",
   },
 };
+
+/** "R$ 119,90": o preço de tabela do plano, como o site mostra (espaço comum, não o espaço fixo do Intl) */
+export const precoDoPlano = (plan: Plan) => formatCents(PLANOS[plan].centavos).replace(/\u00a0/g, " ");
 
 /** "2026-10": o mês a que uma mensalidade se refere */
 export function competenciaDe(date = new Date()) {
